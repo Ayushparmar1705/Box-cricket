@@ -47,6 +47,9 @@ public class Venuemodel implements java.io.Serializable {
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue")
     private List<Venueamenitiesmodel> venue_amenities;
 
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue")
+    private List<VenueCategoryModel> venue_categories;
+
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue", fetch = FetchType.LAZY)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private List<CourtEntity> courts;

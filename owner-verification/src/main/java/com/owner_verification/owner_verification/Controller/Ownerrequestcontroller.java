@@ -86,16 +86,32 @@ public class Ownerrequestcontroller {
     }
 
     /**
-     * Get the logged-in user's owner request status
+     * Get the logged-in user's owner request status along with uploaded documents
      */
     @GetMapping("/my-request")
-    public ResponseEntity<ApiResponse> getMyRequest(@RequestParam int userId) {
+    public ResponseEntity<ApiResponse> getMyRequest(
+            @RequestParam(required = false) Integer userId,
+            Authentication authentication) {
 
-        Ownerrequestmodel model = service.getRequestByUserId(userId);
-        if (model == null) {
+        Integer targetUserId = userId;
+        if (targetUserId == null && authentication != null && authentication.getName() != null) {
+            try {
+                targetUserId = Integer.parseInt(authentication.getName());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        if (targetUserId == null) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiResponse(false, "User ID is required", null));
+        }
+
+        com.owner_verification.owner_verification.Dto.Responsedto.OwnerRegistrationResponseDto dto =
+                service.getRequestWithDocumentsByUserId(targetUserId);
+        if (dto == null) {
             return ResponseEntity.ok(new ApiResponse(false, "No request found for current user", null));
         }
-        return ResponseEntity.ok(new ApiResponse(true, "Request fetched successfully", model));
+        return ResponseEntity.ok(new ApiResponse(true, "Request fetched successfully", dto));
     }
 
     /**

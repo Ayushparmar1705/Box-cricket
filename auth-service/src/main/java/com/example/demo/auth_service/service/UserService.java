@@ -161,4 +161,53 @@ public class UserService {
             throw new RuntimeException("Invalid role: " + role);
         }
     }
+
+    @Transactional
+    public Userresponsedto updateProfile(String principal, String name, String phone) {
+        User user = resolveUserByPrincipal(principal);
+
+        if (name != null && !name.trim().isEmpty()) {
+            user.setFullName(name.trim());
+        }
+        if (phone != null && !phone.trim().isEmpty()) {
+            String trimmedPhone = phone.trim();
+            if (!trimmedPhone.equals(user.getPhone()) && userrepo.existsByPhone(trimmedPhone)) {
+                throw new DuplicateResourceException("Phone number " + trimmedPhone + " is already in use");
+            }
+            user.setPhone(trimmedPhone);
+        }
+
+        User updated = userrepo.save(user);
+        return userMapper.toResponseDto(updated, "Profile updated successfully");
+    }
+
+    @Transactional
+    public void changePassword(String principal, String currentPassword, String newPassword) {
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new RuntimeException("New password must be at least 6 characters");
+        }
+        User user = resolveUserByPrincipal(principal);
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new RuntimeException("Current password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userrepo.save(user);
+    }
+
+    private User resolveUserByPrincipal(String principal) {
+        if (principal == null || principal.trim().isEmpty()) {
+            throw new RuntimeException("Principal cannot be empty");
+        }
+        if (principal.contains("@")) {
+            return userrepo.findByEmail(principal.trim())
+                    .orElseThrow(() -> new RuntimeException("User not found with email: " + principal));
+        }
+        try {
+            int id = Integer.parseInt(principal.trim());
+            return getUserById(id);
+        } catch (NumberFormatException e) {
+            return userrepo.findByEmail(principal.trim())
+                    .orElseThrow(() -> new RuntimeException("User not found with email: " + principal));
+        }
+    }
 }

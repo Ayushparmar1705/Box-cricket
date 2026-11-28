@@ -111,4 +111,37 @@ public class UserController {
             return ResponseEntity.status(401).body(err);
         }
     }
+
+    // ─── 6. Update Logged-in User Profile ──────────────────────────────────────
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(@RequestBody Map<String, String> body, Authentication authentication) {
+        try {
+            if (authentication == null || authentication.getName() == null) {
+                return ResponseEntity.status(401).body(Map.of("status", "401", "message", "User is not authenticated"));
+            }
+            String name = body.getOrDefault("name", body.get("fullName"));
+            String phone = body.get("phone");
+            Userresponsedto updated = userservice.updateProfile(authentication.getName(), name, phone);
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "400", "message", e.getMessage()));
+        }
+    }
+
+    // ─── 7. Change Password ────────────────────────────────────────────────────
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> body, Authentication authentication) {
+        try {
+            if (authentication == null || authentication.getName() == null) {
+                return ResponseEntity.status(401).body(Map.of("status", "401", "message", "User is not authenticated"));
+            }
+            userservice.changePassword(
+                    authentication.getName(),
+                    body.get("currentPassword"),
+                    body.get("newPassword"));
+            return ResponseEntity.ok(Map.of("status", "200", "message", "Password updated successfully"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "400", "message", e.getMessage()));
+        }
+    }
 }

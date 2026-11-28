@@ -23,6 +23,7 @@ public class BookingController {
     @PostMapping
     public ResponseEntity<?> createBooking(@RequestBody BookingModel booking) {
         try {
+            System.out.println("Booking controller = " + booking.toString());
             BookingModel savedBooking = bookingService.createBooking(booking);
             return new ResponseEntity<>(savedBooking, HttpStatus.CREATED);
         } catch (Exception e) {

@@ -138,6 +138,52 @@ public class Ownerrequestservice {
     }
 
     /**
+     * Get owner request WITH uploaded documents by User ID
+     */
+    public OwnerRegistrationResponseDto getRequestWithDocumentsByUserId(int userId) {
+        Ownerrequestmodel model = getRequestByUserId(userId);
+        if (model == null) {
+            return null;
+        }
+
+        List<com.owner_verification.owner_verification.Model.Ownerdocumentsmodel> docModels =
+                documentStorageService.getDocumentsByOwnerRequestId(model.getId());
+        if (docModels == null || docModels.isEmpty()) {
+            docModels = documentStorageService.getDocumentsByUserId(userId);
+        }
+
+        List<OwnerDocumentResponseDto> docDtos = new ArrayList<>();
+        if (docModels != null) {
+            for (com.owner_verification.owner_verification.Model.Ownerdocumentsmodel d : docModels) {
+                OwnerDocumentResponseDto dto = new OwnerDocumentResponseDto();
+                dto.setId(d.getId());
+                dto.setUser_id(d.getUser_id());
+                dto.setOwner_request_id(d.getOwner_request_id());
+                dto.setDocument_type(d.getDocument_type());
+                dto.setDocument_url(d.getDocument_url());
+                dto.setUploaded_at(d.getUploaded_at());
+                docDtos.add(dto);
+            }
+        }
+
+        OwnerRegistrationResponseDto responseDto = new OwnerRegistrationResponseDto();
+        responseDto.setId(model.getId());
+        responseDto.setUser_id(model.getUser_id());
+        responseDto.setBusiness_name(model.getBusiness_name());
+        responseDto.setGstn_number(model.getGstn_number());
+        responseDto.setContact_number(model.getContact_number());
+        responseDto.setContact_email(model.getContact_email());
+        responseDto.setBusiness_type(model.getBusiness_type());
+        responseDto.setStatus(model.getStatus());
+        responseDto.setAdmin_remark(model.getAdmin_remark());
+        responseDto.setApproved_by(model.getApproved_by());
+        responseDto.setCreated_at(model.getCreatedAt());
+        responseDto.setApproved_at(model.getApprovedAt());
+        responseDto.setDocuments(docDtos);
+        return responseDto;
+    }
+
+    /**
      * Get owner request by Request ID
      */
     public Ownerrequestmodel getRequestById(int id) {

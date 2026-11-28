@@ -13,9 +13,11 @@ public class Loginresponsedto {
     private String email;
     private String message;
 
-    public Loginresponsedto() {}
+    public Loginresponsedto() {
+    }
 
-    public Loginresponsedto(String status, String token, String role, List<String> roles, Integer userId, String fullName, String email, String message) {
+    public Loginresponsedto(String status, String token, String role, List<String> roles, Integer userId,
+            String fullName, String email, String message) {
         this.status = status;
         this.token = token;
         this.role = role;

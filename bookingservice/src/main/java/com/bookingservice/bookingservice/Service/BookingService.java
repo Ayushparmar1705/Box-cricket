@@ -20,6 +20,7 @@ public class BookingService {
     private final BookingRepositry bookingRepositry;
 
     public BookingModel createBooking(BookingModel booking) {
+        System.out.println("Booking information = " + booking);
 
         int courtId = booking.getCourtId();
         LocalDate bookingDate = booking.getBookingDate();
