@@ -7,7 +7,7 @@ const baseUrl = {
     venue: "https://backend-facility-service.onrender.com",
     facility: "https://backend-facility-service.onrender.com",
     category: "https://backend-category-service-em9j.onrender.com",
-    booking: "http://localhost:3038",
+    booking: "https://backend-booking-service-m0t4.onrender.com",
     staff: "http://localhost:3039"
 };
 
