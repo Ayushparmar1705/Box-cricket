@@ -15,8 +15,12 @@ import PlayerProfile from './features/pages/PlayerProfile';
 import OwnerDashboard from './features/pages/OwnerDashboard';
 import VenueManager from './features/pages/VenueManager';
 import CourtManager from './features/pages/CourtManager';
+import RoleManager from './features/pages/RoleManager';
 import SlotManager from './features/pages/SlotManager';
 import PricingManager from './features/pages/PricingManager';
+import OwnerProfile from './features/pages/OwnerProfile';
+import OwnerRegister from './features/pages/OwnerRegister';
+import OwnerPayouts from './features/pages/OwnerPayouts';
 
 function App() {
   return (
@@ -28,6 +32,7 @@ function App() {
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/player-login" element={<PlayerLogin />} />
         <Route path="/player-register" element={<PlayerRegister />} />
+        <Route path="/owner-register" element={<OwnerRegister />} />
         <Route path="/login" element={<Navigate to="/player-login" replace />} />
         <Route path="/register" element={<Navigate to="/player-register" replace />} />
 
@@ -43,7 +48,8 @@ function App() {
           <Route path="/owner-courts" element={<CourtManager />} />
           <Route path="/owner-slots" element={<SlotManager />} />
           <Route path="/owner-pricing" element={<PricingManager />} />
-          <Route path="/owner-profile" element={<PlayerProfile />} />
+          <Route path="/owner-payouts" element={<OwnerPayouts />} />
+          <Route path="/owner-profile" element={<OwnerProfile />} />
         </Route>
 
         {/* Super Admin Panel Routes - All share AdminLayout */}
@@ -55,6 +61,7 @@ function App() {
           <Route path="/cities" element={<CityManager />} />
           <Route path="/venues" element={<VenueManager />} />
           <Route path="/courts" element={<CourtManager />} />
+          <Route path="/roles" element={<RoleManager />} />
         </Route>
       </Routes>
     </div>

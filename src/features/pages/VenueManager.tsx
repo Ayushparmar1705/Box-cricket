@@ -20,6 +20,7 @@ import {
   createVenueApi,
   updateVenueApi,
   fetchMyVenuesApi,
+  fetchAdminVenuesPaginatedApi,
   searchVenueApi,
   updateVenueStatusApi,
   type VenueItem
@@ -60,8 +61,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   const location = useLocation();
   const isOwnerPanel = location.pathname.includes('/owner-') || isOwner();
   const currentOwnerId = isOwnerPanel ? getCurrentUserId() : null;
-  const isLight = isOwnerPanel;
-  const tableTheme: 'light' | 'dark' = isLight ? 'light' : 'dark';
+  const isLight = true;
+  const tableTheme: 'light' | 'dark' = 'light';
 
   // ============================================================================
   // SECTION 1: COMPONENT STATE
@@ -75,9 +76,13 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   // 2. Dropdown list of cities fetched from location-service
   const [availableCities, setAvailableCities] = useState<CityItem[]>([]);
 
-  // 3. Search and filter state
+  // 3. Search, filter, and admin pagination state
   const [searchQuery, setSearchQuery] = useState('');
   const [filterActive, setFilterActive] = useState<boolean>(true); // true = Active, false = Deactivated
+  const [currentPage, setCurrentPage] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalItems, setTotalItems] = useState<number>(0);
+  const pageSize = 10;
 
   // 4. Form state for adding / editing a venue
   const [venueForm, setVenueForm] = useState(initialVenueForm);
@@ -95,18 +100,26 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   // ============================================================================
 
   /**
-   * API CALL #1: Load Owner's Venues
-   * Calls: GET http://localhost:3040/api/venues?status=true/false&owner_id=...
+   * API CALL #1: Load Owner's Venues (or Paginated Venues for Admin)
    */
-  const loadVenues = async (status: boolean = filterActive) => {
+  const loadVenues = async (status: boolean = filterActive, pageToLoad: number = currentPage) => {
     setIsLoadingVenues(true);
     try {
-      const response = await fetchMyVenuesApi(status, currentOwnerId);
-      const list = Array.isArray(response) ? response : (response?.data || []);
-      const filteredList = currentOwnerId
-        ? list.filter((v: VenueItem) => Number(v.owner_id) === Number(currentOwnerId))
-        : list;
-      setVenues(filteredList);
+      if (!isOwnerPanel) {
+        const res = await fetchAdminVenuesPaginatedApi(status, pageToLoad, pageSize, searchQuery);
+        setVenues(res.data || []);
+        setCurrentPage(res.currentPage);
+        setTotalPages(Math.max(1, res.totalPages));
+        setTotalItems(res.totalItems);
+      } else {
+        const response = await fetchMyVenuesApi(status, currentOwnerId);
+        const list = Array.isArray(response) ? response : (response?.data || []);
+        const filteredList = currentOwnerId
+          ? list.filter((v: VenueItem) => Number(v.owner_id) === Number(currentOwnerId))
+          : list;
+        setVenues(filteredList);
+        setTotalItems(filteredList.length);
+      }
       if (onVenuesUpdated) onVenuesUpdated();
     } catch {
       setVenues([]);
@@ -745,10 +758,36 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
             isActive={filterActive}
             theme={tableTheme}
           />
-          <div className={`flex items-center justify-between text-xs px-2 ${
+          <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 text-xs px-2 ${
             isLight ? 'text-slate-500' : 'text-slate-400'
           }`}>
-            <span>Showing {venues.length} {filterActive ? 'active' : 'deactivated'} venue(s)</span>
+            <span>
+              Showing {venues.length} {filterActive ? 'active' : 'deactivated'} venue(s)
+              {!isOwnerPanel && totalItems > 0 ? ` out of ${totalItems} total` : ''}
+            </span>
+            {!isOwnerPanel && totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 0 || isLoadingVenues}
+                  onClick={() => loadVenues(filterActive, currentPage - 1)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+                >
+                  Previous
+                </button>
+                <span className="font-semibold text-slate-700">
+                  Page {currentPage + 1} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage + 1 >= totalPages || isLoadingVenues}
+                  onClick={() => loadVenues(filterActive, currentPage + 1)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

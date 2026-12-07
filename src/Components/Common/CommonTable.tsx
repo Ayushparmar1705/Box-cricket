@@ -29,7 +29,7 @@ export function CommonTable<T extends { id?: string | number }>({
   onRestore,
   onView,
   isActive = true,
-  theme = 'dark',
+  theme = 'light',
 }: CommonTableProps<T>) {
   const isLight = theme === 'light';
 

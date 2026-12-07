@@ -18,11 +18,13 @@ import {
   Phone,
   LogOut,
   BadgeCheck,
+  User,
+  Bell,
   X,
   Menu
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { logoutUser, type UserProfile } from '../../features/services/authService';
+import { logoutUser, isOwner, type UserProfile } from '../../features/services/authService';
 
 // ============================================================================
 // SIDEBAR NAV ITEMS
@@ -34,6 +36,8 @@ const NAV_ITEMS = [
   { label: 'Courts & Arena', icon: Layers, path: '/owner-courts' },
   { label: 'Slot Bookings', icon: Calendar, path: '/owner-slots' },
   { label: 'Pricing Rules', icon: DollarSign, path: '/owner-pricing' },
+  { label: 'Alerts & Payouts', icon: Bell, path: '/owner-payouts' },
+  { label: 'Profile & Business', icon: User, path: '/owner-profile' },
 ];
 
 // ============================================================================
@@ -46,7 +50,8 @@ const getPageTitle = (pathname: string): string => {
   if (p.includes('court')) return 'Courts & Arena';
   if (p.includes('slot')) return 'Slot Bookings';
   if (p.includes('pricing')) return 'Pricing Rules';
-  if (p.includes('profile')) return 'Profile';
+  if (p.includes('payout')) return 'Notifications & Payouts';
+  if (p.includes('profile')) return 'Owner Profile & Business Info';
   return 'Owner Dashboard';
 };
 
@@ -61,17 +66,24 @@ export default function OwnerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
 
-  // Load user info from localStorage
+  // Route Guard & Load user info from localStorage
   useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token || !isOwner()) {
+      toast.error('Owner access required. Please sign in with an Owner account.');
+      navigate('/player-login', { replace: true });
+      return;
+    }
+
     try {
-      const rawUser = localStorage.getItem('user_profile') || localStorage.getItem('user');
+      const rawUser = localStorage.getItem('user_profile') || localStorage.getItem('boxcricket_user') || localStorage.getItem('user');
       if (rawUser) {
         setUser(JSON.parse(rawUser));
       }
     } catch {
       // fallback
     }
-  }, []);
+  }, [navigate]);
 
   // Logout handler
   const handleLogout = () => {
@@ -182,18 +194,25 @@ export default function OwnerLayout() {
 
         {/* Sidebar Footer - User Info */}
         <div className="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
-          <div className="flex items-center gap-3 p-2 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-500 text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-xs">
+          <Link
+            to="/owner-profile"
+            onClick={() => setSidebarOpen(false)}
+            className="flex items-center gap-3 p-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 hover:border-emerald-300 shadow-xs transition-all cursor-pointer group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-500 text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-xs group-hover:scale-105 transition-transform">
               {ownerName.charAt(0).toUpperCase()}
             </div>
             <div className="truncate flex-1">
-              <div className="text-xs font-bold text-slate-900 truncate">{ownerName}</div>
+              <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                {ownerName}
+              </div>
               <div className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                 <BadgeCheck className="w-3 h-3" />
                 Verified Partner
               </div>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
+          </Link>
 
           <button
             onClick={handleLogout}

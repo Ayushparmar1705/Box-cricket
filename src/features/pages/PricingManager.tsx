@@ -47,7 +47,7 @@ export default function PricingManager() {
   // ── 1. Data States ──────────────────────────────────────────────────────────
   const [pricingRules, setPricingRules] = useState<PricingRuleItem[]>([]);
   const [courts, setCourts] = useState<CourtItem[]>([]);
-  const [venues, setVenues] = useState<VenueItem[]>([]);
+  const [, setVenues] = useState<VenueItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isActionLoading, setIsActionLoading] = useState<boolean>(false);
   const [togglingStatusRuleId, setTogglingStatusRuleId] = useState<number | null>(null);

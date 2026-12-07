@@ -301,7 +301,7 @@ const PlayerRegister: React.FC = () => {
               </form>
 
               {/* Bottom Footer Switch */}
-              <div className="mt-6 pt-4 border-t border-slate-200 text-center">
+              <div className="mt-6 pt-4 border-t border-slate-200 text-center space-y-2">
                 <p className="text-xs text-slate-600">
                   Already have an account?{' '}
                   <Link
@@ -309,6 +309,15 @@ const PlayerRegister: React.FC = () => {
                     className="font-bold text-emerald-600 hover:text-emerald-700 underline underline-offset-2 ml-1"
                   >
                     Sign In →
+                  </Link>
+                </p>
+                <p className="text-xs text-slate-600">
+                  Want to list your turf venue?{' '}
+                  <Link
+                    to="/owner-register"
+                    className="font-bold text-amber-600 hover:text-amber-700 underline underline-offset-2 ml-1"
+                  >
+                    Register as Turf Owner →
                   </Link>
                 </p>
               </div>

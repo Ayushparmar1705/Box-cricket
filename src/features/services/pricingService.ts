@@ -186,12 +186,9 @@ export const createPricingRuleApi = async (payload: PricingRulePayload): Promise
     validFrom: payload.valid_from || null,
     valid_to: payload.valid_to || null,
     validTo: payload.valid_to || null,
+    is_active: payload.is_active !== undefined ? Boolean(payload.is_active) : true,
+    isActive: payload.is_active !== undefined ? Boolean(payload.is_active) : true,
   };
-
-  if (payload.is_active !== undefined) {
-    bodyData.is_active = Boolean(payload.is_active);
-    bodyData.isActive = Boolean(payload.is_active);
-  }
 
   const response = await fetch(url, {
     method: 'POST',

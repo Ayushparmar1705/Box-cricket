@@ -59,7 +59,7 @@ export const CommonForm: React.FC<CommonFormProps> = ({
   submitText = 'Submit',
   isLoading = false,
   error = null,
-  theme = 'dark',
+  theme = 'light',
   gridCols = 1,
   children,
   onCancel,

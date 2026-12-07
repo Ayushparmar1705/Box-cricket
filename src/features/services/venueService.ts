@@ -333,3 +333,48 @@ export const searchVenueApi = async (search: string, ownerId?: number | null) =>
   }
   return result.data || [];
 };
+
+export interface PaginatedVenueResponse {
+  data: VenueItem[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+/**
+ * API #4: FETCH PAGINATED VENUES FOR ADMIN PANEL
+ * Endpoint: GET /api/venues?status=...&page=0&size=10
+ */
+export const fetchAdminVenuesPaginatedApi = async (
+  status: boolean = true,
+  page: number = 0,
+  size: number = 10,
+  search?: string
+): Promise<PaginatedVenueResponse> => {
+  const qp = new URLSearchParams();
+  qp.append('status', String(status));
+  qp.append('page', String(page));
+  qp.append('size', String(size));
+  if (search && search.trim()) {
+    qp.append('search', search.trim());
+  }
+
+  const url = `${baseUrl.venue}/api/venues?${qp.toString()}`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: getVenueAuthHeaders(),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.message || 'Failed to fetch venues');
+  }
+
+  const list = Array.isArray(result) ? result : result.data || [];
+  return {
+    data: list,
+    currentPage: typeof result.currentPage === 'number' ? result.currentPage : page,
+    totalItems: typeof result.totalItems === 'number' ? result.totalItems : list.length,
+    totalPages: typeof result.totalPages === 'number' ? result.totalPages : Math.max(1, Math.ceil(list.length / size)),
+  };
+};

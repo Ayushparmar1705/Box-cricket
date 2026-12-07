@@ -149,6 +149,56 @@ export const viewProfile = async () => {
 };
 
 /**
+ * Update logged-in user's profile (name, phone)
+ */
+export const updateProfileApi = async (payload: { name?: string; phone?: string }) => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    throw new Error('Please login first');
+  }
+
+  const response = await fetch(`${Api.auth}/api/users/profile`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Could not update profile');
+  }
+  return data;
+};
+
+/**
+ * Change logged-in user's password
+ */
+export const changePasswordApi = async (payload: { currentPassword: string; newPassword: string }) => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    throw new Error('Please login first');
+  }
+
+  const response = await fetch(`${Api.auth}/api/users/change-password`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Could not change password');
+  }
+  return data;
+};
+
+/**
  * Logout: Simply clear all stored session data from localStorage.
  */
 export const logoutUser = (): void => {

@@ -241,12 +241,12 @@ const CityManager: React.FC = () => {
       render: (item: CityData) => (
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${item.is_active
-            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-            : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border border-rose-200'
             }`}
         >
           <span
-            className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+            className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
               }`}
           />
           {item.is_active ? 'Active' : 'Inactive'}
@@ -257,7 +257,7 @@ const CityManager: React.FC = () => {
   ];
 
   return (
-    <div className="w-full text-slate-100 space-y-6 pb-12">
+    <div className="w-full text-slate-800 space-y-6 pb-12">
       {/* Top Navbar */}
       <Navbar
         pageName="Cities"
@@ -266,30 +266,30 @@ const CityManager: React.FC = () => {
         onButtonClick={openAddModel}
         dropdownValue={filterActive}
         onDropdownChange={handleFilterDropdown}
-        icon={<MapPin size={20} className="text-emerald-400" />}
+        icon={<MapPin size={20} className="text-emerald-600" />}
       />
 
       {/* Error Banner */}
       {apiError && (
-        <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-400 text-xs sm:text-sm font-medium flex items-center gap-3 shadow-lg">
+        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs sm:text-sm font-medium flex items-center gap-3 shadow-xs">
           <AlertTriangle size={18} className="shrink-0" />
           <span>API Error: {apiError}</span>
         </div>
       )}
 
       {/* Table Card */}
-      <div className="bg-[#0d1322] rounded-2xl border border-slate-800 shadow-xl overflow-hidden relative">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
         {/* Table Header Row */}
-        <div className="p-5 sm:p-6 border-b border-slate-800 flex items-center justify-between bg-[#090e1a]">
-          <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2.5">
+        <div className="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
             <span>All Cities</span>
-            <span className="text-xs bg-slate-900 border border-slate-700 text-slate-300 px-2.5 py-0.5 rounded-full font-bold shadow-sm">
+            <span className="text-xs bg-white border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full font-bold shadow-xs">
               {cities.length} Total
             </span>
           </h2>
           {loadingData && (
-            <span className="text-xs font-semibold text-emerald-400 animate-pulse flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" />
+            <span className="text-xs font-semibold text-emerald-600 animate-pulse flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
               Loading data...
             </span>
           )}
@@ -308,6 +308,7 @@ const CityManager: React.FC = () => {
               onDelete={handleDeleteClick}
               onEdit={handleEditClick}
               isActive={filterActive}
+              theme="light"
             />
           )}
         </div>
@@ -323,7 +324,7 @@ const CityManager: React.FC = () => {
             ? 'Update the city details below.'
             : 'Fill in the details below to add a new city.'
         }
-        theme="dark"
+        theme="light"
         maxWidth="md"
       >
         <CommonForm
@@ -336,6 +337,7 @@ const CityManager: React.FC = () => {
           onSubmit={handleSubmit}
           submitText={editingId ? 'Update City' : 'Save City'}
           onCancel={closeModal}
+          theme="light"
         />
       </CommonModal>
 
@@ -344,7 +346,7 @@ const CityManager: React.FC = () => {
         isOpen={Boolean(cityToDelete)}
         onClose={cancelDelete}
         title={cityToDelete?.is_active ? 'Confirm Deletion' : 'Confirm Restoration'}
-        theme="dark"
+        theme="light"
         maxWidth="sm"
       >
         {cityToDelete && (
@@ -352,23 +354,23 @@ const CityManager: React.FC = () => {
             <div
               className={`w-14 h-14 ${
                 cityToDelete.is_active
-                  ? 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-                  : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                  ? 'bg-rose-50 border-rose-100 text-rose-600'
+                  : 'bg-emerald-50 border-emerald-100 text-emerald-600'
               } rounded-2xl flex items-center justify-center mx-auto border`}
             >
               <AlertTriangle size={28} />
             </div>
 
-            <p className="text-slate-400 text-xs leading-relaxed">
+            <p className="text-slate-600 text-xs leading-relaxed">
               Are you sure you want to {cityToDelete.is_active ? 'deactivate' : 'restore'}{' '}
-              <span className="text-white font-bold">{cityToDelete.name}</span>?
+              <span className="text-slate-900 font-bold">{cityToDelete.name}</span>?
             </p>
 
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={cancelDelete}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -377,9 +379,9 @@ const CityManager: React.FC = () => {
                 onClick={confirmDelete}
                 className={`flex-1 ${
                   cityToDelete.is_active
-                    ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-600/20'
-                    : 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20'
-                } text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow-md cursor-pointer`}
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : 'bg-emerald-600 hover:bg-emerald-700'
+                } text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer`}
               >
                 {cityToDelete.is_active ? 'Delete' : 'Restore'}
               </button>

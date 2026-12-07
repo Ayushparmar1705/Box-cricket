@@ -23,6 +23,11 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
   XAxis,
   YAxis,
   Tooltip,
@@ -33,59 +38,36 @@ import {
 import { type UserProfile, getCurrentUserId, isOwner } from '../services/authService';
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchCourtsApi, type CourtItem } from '../services/courtService';
+import { fetchAllBookingsApi } from '../services/bookingService';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
-// ============================================================================
-// DUMMY DATA (Replace with real API data later)
-// ============================================================================
+interface DashboardBookingRow {
+  id: string;
+  playerName: string;
+  turfName: string;
+  date: string;
+  timeSlot: string;
+  amount: number;
+  status: string;
+}
 
-const WEEKLY_ANALYTICS_DATA = [
-  { day: 'Mon', revenue: 8400, slots: 6 },
-  { day: 'Tue', revenue: 11200, slots: 8 },
-  { day: 'Wed', revenue: 9800, slots: 7 },
-  { day: 'Thu', revenue: 14500, slots: 10 },
-  { day: 'Fri', revenue: 21000, slots: 14 },
-  { day: 'Sat', revenue: 32500, slots: 21 },
-  { day: 'Sun', revenue: 38900, slots: 25 },
-];
+interface WeeklyPoint {
+  day: string;
+  revenue: number;
+  slots: number;
+}
 
-const RECENT_BOOKINGS = [
-  {
-    id: 'BK-9041',
-    playerName: 'Rohit Verma',
-    turfName: 'Apex Arena Court A',
-    date: 'Today',
-    timeSlot: '07:00 PM - 09:00 PM',
-    amount: 3200,
-    status: 'CONFIRMED',
-  },
-  {
-    id: 'BK-9042',
-    playerName: 'Aditya Sharma',
-    turfName: 'Apex Arena Court B',
-    date: 'Today',
-    timeSlot: '09:00 PM - 11:00 PM',
-    amount: 3600,
-    status: 'PENDING',
-  },
-  {
-    id: 'BK-9043',
-    playerName: 'Kunal Patil',
-    turfName: 'Champions Cricket Turf',
-    date: 'Tomorrow',
-    timeSlot: '06:00 AM - 08:00 AM',
-    amount: 2400,
-    status: 'CONFIRMED',
-  },
-  {
-    id: 'BK-9044',
-    playerName: 'Siddharth Roy',
-    turfName: 'Apex Arena Court A',
-    date: 'Tomorrow',
-    timeSlot: '08:00 PM - 10:00 PM',
-    amount: 3200,
-    status: 'CANCELLED',
-  },
-];
+interface VenueChartPoint {
+  name: string;
+  revenue: number;
+  bookings: number;
+}
+
+interface StatusChartPoint {
+  name: string;
+  value: number;
+  color: string;
+}
 
 // ============================================================================
 // DASHBOARD COMPONENT — Only dashboard UI, no sidebar/header/layout
@@ -98,6 +80,19 @@ export default function OwnerDashboard() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [venues, setVenues] = useState<VenueItem[]>([]);
   const [courts, setCourts] = useState<CourtItem[]>([]);
+  const [recentBookings, setRecentBookings] = useState<DashboardBookingRow[]>([]);
+  const [totalBookingsCount, setTotalBookingsCount] = useState<number>(0);
+  const [totalRevenueAmount, setTotalRevenueAmount] = useState<number>(0);
+  const [isLoadingBookings, setIsLoadingBookings] = useState<boolean>(true);
+  const [chartMetric, setChartMetric] = useState<'revenue' | 'slots'>('revenue');
+  const [weeklyChartData, setWeeklyChartData] = useState<WeeklyPoint[]>([]);
+  const [venueRevenueData, setVenueRevenueData] = useState<VenueChartPoint[]>([]);
+  const [statusChartData, setStatusChartData] = useState<StatusChartPoint[]>([]);
+  const [liveInsights, setLiveInsights] = useState({
+    peakHour: '—',
+    confirmedRate: '0%',
+    avgRatePerHour: 0,
+  });
 
   // Load user and stats on page load
   useEffect(() => {
@@ -113,9 +108,10 @@ export default function OwnerDashboard() {
     const loadStats = async () => {
       try {
         const ownerId = isOwner() ? getCurrentUserId() : null;
-        const [venuesRes, courtsRes] = await Promise.all([
+        const [venuesRes, courtsRes, bookingsRes] = await Promise.all([
           fetchMyVenuesApi(true, ownerId).catch(() => ({ data: [] })),
           fetchCourtsApi().catch(() => []),
+          fetchAllBookingsApi().catch(() => []),
         ]);
         const venueList = Array.isArray(venuesRes) ? venuesRes : (venuesRes?.data || []);
         setVenues(venueList);
@@ -124,8 +120,122 @@ export default function OwnerDashboard() {
           ownerVenueIds.has(String(c.venue_id))
         );
         setCourts(ownerCourts);
+
+        if (Array.isArray(bookingsRes)) {
+          const venueMap = new Map<string, string>();
+          venueList.forEach((v: any) => venueMap.set(String(v.id), v.venue_name || v.name || `Venue #${v.id}`));
+
+          const ownerBookings = ownerId && ownerVenueIds.size > 0
+            ? bookingsRes.filter((b) => ownerVenueIds.has(String(b.venueId)))
+            : bookingsRes;
+
+          setTotalBookingsCount(ownerBookings.length);
+          const rev = ownerBookings.reduce(
+            (sum, b) => (b.bookingStatus?.toUpperCase() !== 'CANCELLED' ? sum + Number(b.total || 0) : sum),
+            0
+          );
+          setTotalRevenueAmount(rev);
+
+          // ── 1. Build Last 7 Days Weekly Chart Data from Live Bookings ──
+          const last7Days: { iso: string; label: string; revenue: number; slots: number }[] = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const iso = d.toISOString().split('T')[0];
+            const label = d.toLocaleDateString('en-IN', { weekday: 'short' });
+            last7Days.push({ iso, label, revenue: 0, slots: 0 });
+          }
+
+          // ── 2. Build Per-Venue Revenue & Booking Status Counts ──
+          const venueStats = new Map<string, { name: string; revenue: number; bookings: number }>();
+          venueList.forEach((v: any) => {
+            const vName = v.venue_name || v.name || `Venue #${v.id}`;
+            venueStats.set(String(v.id), {
+              name: vName.length > 16 ? `${vName.slice(0, 15)}…` : vName,
+              revenue: 0,
+              bookings: 0,
+            });
+          });
+
+          const statusCounts = { CONFIRMED: 0, PENDING: 0, BLOCKED: 0, CANCELLED: 0 };
+          const hourFreq = new Map<string, number>();
+          let totalHours = 0;
+
+          ownerBookings.forEach((b) => {
+            const st = (b.bookingStatus || 'PENDING').toUpperCase();
+            const amt = Number(b.total || 0);
+
+            if (st === 'CONFIRMED') statusCounts.CONFIRMED += 1;
+            else if (st === 'BLOCKED') statusCounts.BLOCKED += 1;
+            else if (st === 'CANCELLED') statusCounts.CANCELLED += 1;
+            else statusCounts.PENDING += 1;
+
+            if (st !== 'CANCELLED' && st !== 'BLOCKED') {
+              totalHours += Number(b.duration || 1);
+
+              const dayBucket = last7Days.find((d) => d.iso === b.bookingDate);
+              if (dayBucket) {
+                dayBucket.revenue += amt;
+                dayBucket.slots += 1;
+              }
+
+              const vEntry = venueStats.get(String(b.venueId));
+              if (vEntry) {
+                vEntry.revenue += amt;
+                vEntry.bookings += 1;
+              }
+            }
+
+            if (b.startTime) {
+              const hr = b.startTime.slice(0, 5);
+              hourFreq.set(hr, (hourFreq.get(hr) || 0) + 1);
+            }
+          });
+
+          setWeeklyChartData(last7Days.map(({ label, revenue, slots }) => ({ day: label, revenue, slots })));
+          setVenueRevenueData(Array.from(venueStats.values()));
+          setStatusChartData(
+            [
+              { name: 'Confirmed', value: statusCounts.CONFIRMED, color: '#10b981' },
+              { name: 'Pending', value: statusCounts.PENDING, color: '#f59e0b' },
+              { name: 'Blocked', value: statusCounts.BLOCKED, color: '#64748b' },
+              { name: 'Cancelled', value: statusCounts.CANCELLED, color: '#f43f5e' },
+            ].filter((item) => item.value > 0)
+          );
+
+          let topHour = '—';
+          let maxFreq = 0;
+          hourFreq.forEach((cnt, hr) => {
+            if (cnt > maxFreq) {
+              maxFreq = cnt;
+              topHour = hr;
+            }
+          });
+          const confPct =
+            ownerBookings.length > 0
+              ? `${Math.round((statusCounts.CONFIRMED / ownerBookings.length) * 100)}%`
+              : '0%';
+          const avgHr = totalHours > 0 ? Math.round(rev / totalHours) : 0;
+          setLiveInsights({ peakHour: topHour, confirmedRate: confPct, avgRatePerHour: avgHr });
+
+          const mapped = ownerBookings.slice(0, 6).map((b) => {
+            const st = (b.bookingStatus || 'PENDING').toUpperCase();
+            return {
+              id: `#${b.id}`,
+              playerName: st === 'BLOCKED' ? 'Maintenance Block' : b.cancellationReason || `Player #${b.userId}`,
+              turfName: `${venueMap.get(String(b.venueId)) || `Venue #${b.venueId}`} (Court #${b.courtId})`,
+              date: b.bookingDate || '—',
+              timeSlot: `${b.startTime || ''} (${b.duration || 1} hr)`,
+              amount: Number(b.total || 0),
+              status: st,
+            };
+          });
+          setRecentBookings(mapped);
+        }
       } catch {
-        // fallback
+        setRecentBookings([]);
+      } finally {
+        setIsLoadingBookings(false);
       }
     };
 
@@ -233,10 +343,10 @@ export default function OwnerDashboard() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">176</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{totalBookingsCount}</span>
             <span className="text-xs font-semibold text-emerald-700 flex items-center gap-0.5 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
               <ArrowUpRight className="w-3 h-3" />
-              +18%
+              Live
             </span>
           </div>
           <p className="text-[11px] text-slate-400">Night & day matches scheduled</p>
@@ -254,7 +364,9 @@ export default function OwnerDashboard() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">₹1,57,400</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              ₹{totalRevenueAmount.toLocaleString('en-IN')}
+            </span>
             <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
               Verified
             </span>
@@ -271,65 +383,98 @@ export default function OwnerDashboard() {
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
-                <span>Weekly Slot Revenue & Booking Trends</span>
+                <span>Last 7 Days Live Revenue & Slot Trends</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Daily match reservations and payout collection trends
+                Live match reservations and revenue computed directly from database bookings
               </p>
             </div>
-            <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl self-start sm:self-auto">
-              Last 7 Days
-            </span>
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setChartMetric('revenue')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                  chartMetric === 'revenue'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Revenue (₹)
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMetric('slots')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                  chartMetric === 'slots'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Slots
+              </button>
+            </div>
           </div>
 
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={WEEKLY_ANALYTICS_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#059669" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="day" stroke="#94a3b8" fontSize={12} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderColor: '#e2e8f0',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    color: '#0f172a'
-                  }}
-                  formatter={(value: any) => [`₹${Number(value).toLocaleString()}`, 'Revenue']}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#059669"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#revenueGradient)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {isLoadingBookings ? (
+              <div className="h-full flex items-center justify-center">
+                <CommonLoadingBar />
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#059669" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="day" stroke="#94a3b8" fontSize={12} tickLine={false} />
+                  <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e2e8f0',
+                      borderRadius: '12px',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                      color: '#0f172a'
+                    }}
+                    formatter={(value: any) =>
+                      chartMetric === 'revenue'
+                        ? [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']
+                        : [Number(value), 'Booked Slots']
+                    }
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey={chartMetric}
+                    stroke="#059669"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#revenueGradient)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-100 text-center">
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="text-[11px] text-slate-500 font-medium">Peak Slot Time</div>
-              <div className="text-sm font-bold text-slate-900 mt-0.5">08:00 - 11:00 PM</div>
+              <div className="text-[11px] text-slate-500 font-medium">Peak Slot Start</div>
+              <div className="text-sm font-bold text-slate-900 mt-0.5">{liveInsights.peakHour}</div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="text-[11px] text-slate-500 font-medium">Turf Occupancy</div>
-              <div className="text-sm font-bold text-emerald-700 mt-0.5">88.4% Capacity</div>
+              <div className="text-[11px] text-slate-500 font-medium">Confirmed Rate</div>
+              <div className="text-sm font-bold text-emerald-700 mt-0.5">{liveInsights.confirmedRate}</div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
               <div className="text-[11px] text-slate-500 font-medium">Average Rate</div>
-              <div className="text-sm font-bold text-slate-900 mt-0.5">₹1,450 / hr</div>
+              <div className="text-sm font-bold text-slate-900 mt-0.5">
+                ₹{liveInsights.avgRatePerHour.toLocaleString('en-IN')} / hr
+              </div>
             </div>
           </div>
         </div>
@@ -389,6 +534,118 @@ export default function OwnerDashboard() {
         </div>
       </div>
 
+      {/* ── Live Venue Revenue & Booking Status Graphs ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Per-Venue Revenue Bar Chart */}
+        <div className="lg:col-span-7 p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-emerald-600" />
+                <span>Revenue by Venue</span>
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Total booking revenue across each of your grounds
+              </p>
+            </div>
+          </div>
+          <div className="h-60 w-full">
+            {isLoadingBookings ? (
+              <div className="h-full flex items-center justify-center">
+                <CommonLoadingBar />
+              </div>
+            ) : venueRevenueData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                No venue revenue data available yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={venueRevenueData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e2e8f0',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                    }}
+                    formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
+                  />
+                  <Bar dataKey="revenue" fill="#10b981" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Booking Status Donut Chart */}
+        <div className="lg:col-span-5 p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-amber-500" />
+              <span>Booking Status Breakdown</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Distribution of confirmed, pending, blocked & cancelled slots
+            </p>
+          </div>
+          <div className="h-52 w-full">
+            {isLoadingBookings ? (
+              <div className="h-full flex items-center justify-center">
+                <CommonLoadingBar />
+              </div>
+            ) : statusChartData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                No booking records yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusChartData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={48}
+                    outerRadius={78}
+                    paddingAngle={4}
+                  >
+                    {statusChartData.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e2e8f0',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+          {statusChartData.length > 0 && (
+            <div className="flex items-center justify-center gap-4 flex-wrap text-xs">
+              {statusChartData.map((s) => (
+                <div key={s.name} className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                  <span>
+                    {s.name} ({s.value})
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* ── Recent Bookings Table ── */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
@@ -423,7 +680,20 @@ export default function OwnerDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {RECENT_BOOKINGS.map((b) => (
+              {isLoadingBookings ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center">
+                    <CommonLoadingBar />
+                  </td>
+                </tr>
+              ) : recentBookings.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                    No bookings found in database yet.
+                  </td>
+                </tr>
+              ) : (
+                recentBookings.map((b) => (
                 <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3.5 px-4 font-bold text-emerald-700 font-mono">{b.id}</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{b.playerName}</td>
@@ -437,14 +707,17 @@ export default function OwnerDashboard() {
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : b.status === 'PENDING'
                             ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            : b.status === 'BLOCKED'
+                              ? 'bg-slate-100 text-slate-700 border border-slate-300'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
                       }`}
                     >
                       {b.status}
                     </span>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>
