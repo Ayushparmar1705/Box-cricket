@@ -7,7 +7,8 @@ const baseUrl = {
     venue: "https://backend-facility-service.onrender.com",
     facility: "https://backend-facility-service.onrender.com",
     category: "https://backend-category-service-em9j.onrender.com",
-    booking: "http://localhost:3038"
+    booking: "http://localhost:3038",
+    staff: "http://localhost:3039"
 };
 
 export default baseUrl;

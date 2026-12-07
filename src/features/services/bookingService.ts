@@ -126,3 +126,15 @@ export const fetchOwnerSummaryApi = async (venueIds: number[]): Promise<OwnerSum
   }
   return await response.json();
 };
+
+export const checkInBookingApi = async (bookingId: number | string) => {
+  const response = await fetch(`${baseUrl.booking}/api/bookings/${bookingId}/checkin`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(errText || 'Failed to check in booking');
+  }
+  return await response.json();
+};

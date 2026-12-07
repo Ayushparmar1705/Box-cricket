@@ -378,3 +378,32 @@ export const fetchAdminVenuesPaginatedApi = async (
     totalPages: typeof result.totalPages === 'number' ? result.totalPages : Math.max(1, Math.ceil(list.length / size)),
   };
 };
+
+export interface OwnerVenueReviewItem {
+  id: number;
+  venueId: number;
+  userId: number;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt?: string;
+}
+
+export interface OwnerVenueReviewSummary {
+  venueId: number;
+  averageRating: number;
+  totalReviews: number;
+  reviews: OwnerVenueReviewItem[];
+}
+
+export const fetchVenueReviewsApi = async (venueId: number | string): Promise<OwnerVenueReviewSummary> => {
+  const response = await fetch(`${baseUrl.venue}/api/reviews/venue/${venueId}`, {
+    method: 'GET',
+    headers: getVenueAuthHeaders(),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.data) {
+    return { venueId: Number(venueId), averageRating: 0, totalReviews: 0, reviews: [] };
+  }
+  return result.data;
+};

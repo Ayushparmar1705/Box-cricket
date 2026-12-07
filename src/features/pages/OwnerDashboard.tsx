@@ -393,22 +393,20 @@ export default function OwnerDashboard() {
               <button
                 type="button"
                 onClick={() => setChartMetric('revenue')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                  chartMetric === 'revenue'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${chartMetric === 'revenue'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Revenue (₹)
               </button>
               <button
                 type="button"
                 onClick={() => setChartMetric('slots')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                  chartMetric === 'slots'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${chartMetric === 'slots'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Slots
               </button>
@@ -694,29 +692,28 @@ export default function OwnerDashboard() {
                 </tr>
               ) : (
                 recentBookings.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-emerald-700 font-mono">{b.id}</td>
-                  <td className="py-3.5 px-4 font-bold text-slate-900">{b.playerName}</td>
-                  <td className="py-3.5 px-4 text-slate-600">{b.turfName}</td>
-                  <td className="py-3.5 px-4 text-slate-700 font-semibold">{b.timeSlot}</td>
-                  <td className="py-3.5 px-4 font-extrabold text-slate-900">₹{b.amount}</td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        b.status === 'CONFIRMED'
+                  <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-emerald-700 font-mono">{b.id}</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-900">{b.playerName}</td>
+                    <td className="py-3.5 px-4 text-slate-600">{b.turfName}</td>
+                    <td className="py-3.5 px-4 text-slate-700 font-semibold">{b.timeSlot}</td>
+                    <td className="py-3.5 px-4 font-extrabold text-slate-900">₹{b.amount}</td>
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${b.status === 'CONFIRMED'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : b.status === 'PENDING'
                             ? 'bg-amber-50 text-amber-700 border border-amber-200'
                             : b.status === 'BLOCKED'
                               ? 'bg-slate-100 text-slate-700 border border-slate-300'
                               : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}
-                    >
-                      {b.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
+                          }`}
+                      >
+                        {b.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

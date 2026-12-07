@@ -21,6 +21,8 @@ import PricingManager from './features/pages/PricingManager';
 import OwnerProfile from './features/pages/OwnerProfile';
 import OwnerRegister from './features/pages/OwnerRegister';
 import OwnerPayouts from './features/pages/OwnerPayouts';
+import StaffManager from './features/pages/StaffManager';
+import OwnerReviews from './features/pages/OwnerReviews';
 
 function App() {
   return (
@@ -48,6 +50,8 @@ function App() {
           <Route path="/owner-courts" element={<CourtManager />} />
           <Route path="/owner-slots" element={<SlotManager />} />
           <Route path="/owner-pricing" element={<PricingManager />} />
+          <Route path="/owner-staff" element={<StaffManager />} />
+          <Route path="/owner-reviews" element={<OwnerReviews />} />
           <Route path="/owner-payouts" element={<OwnerPayouts />} />
           <Route path="/owner-profile" element={<OwnerProfile />} />
         </Route>

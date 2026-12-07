@@ -20,6 +20,8 @@ import {
   BadgeCheck,
   User,
   Bell,
+  Users,
+  Star,
   X,
   Menu
 } from 'lucide-react';
@@ -36,6 +38,8 @@ const NAV_ITEMS = [
   { label: 'Courts & Arena', icon: Layers, path: '/owner-courts' },
   { label: 'Slot Bookings', icon: Calendar, path: '/owner-slots' },
   { label: 'Pricing Rules', icon: DollarSign, path: '/owner-pricing' },
+  { label: 'Staff & Check-In', icon: Users, path: '/owner-staff' },
+  { label: 'Ratings & Reviews', icon: Star, path: '/owner-reviews' },
   { label: 'Alerts & Payouts', icon: Bell, path: '/owner-payouts' },
   { label: 'Profile & Business', icon: User, path: '/owner-profile' },
 ];
@@ -50,6 +54,8 @@ const getPageTitle = (pathname: string): string => {
   if (p.includes('court')) return 'Courts & Arena';
   if (p.includes('slot')) return 'Slot Bookings';
   if (p.includes('pricing')) return 'Pricing Rules';
+  if (p.includes('staff')) return 'Staff & Gate Check-In';
+  if (p.includes('review')) return 'Ratings & Reviews';
   if (p.includes('payout')) return 'Notifications & Payouts';
   if (p.includes('profile')) return 'Owner Profile & Business Info';
   return 'Owner Dashboard';
