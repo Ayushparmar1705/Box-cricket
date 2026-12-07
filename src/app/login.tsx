@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import {
@@ -20,7 +21,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { login } from '../services/authService';
 
 const { width } = Dimensions.get('window');
@@ -63,7 +63,6 @@ export default function LoginScreen() {
   };
 
   const handleSignIn = async () => {
-
     setErrorMessage(null);
 
     const trimmedEmail = formData.email.trim();
@@ -104,6 +103,9 @@ export default function LoginScreen() {
       setIsLoading(false);
       triggerHaptic(Haptics.ImpactFeedbackStyle.Heavy);
       if (result) {
+        if (result.decodedToken) {
+          console.log('User signed in with decoded JWT:', result.decodedToken);
+        }
         router.replace('/home');
       }
     } catch (err: any) {
@@ -123,7 +125,7 @@ export default function LoginScreen() {
 
   const handleSignUpNavigation = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert('Create Account', 'Sign up screen will open here.');
+    router.push('/signup');
   };
 
   const handleGuestExplore = () => {
@@ -134,9 +136,9 @@ export default function LoginScreen() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={styles.container}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
 
-        {/* Ambient lighting backdrop with zIndex -1 so it never intercepts touches */}
+        {/* Subtle decorative background glow circles */}
         <View style={styles.ambientTopGlow} pointerEvents="none" />
         <View style={styles.ambientBottomGlow} pointerEvents="none" />
 
@@ -155,7 +157,7 @@ export default function LoginScreen() {
               <View style={styles.topBar}>
                 <View style={styles.venueBadge}>
                   <View style={styles.venueIndicatorDot} />
-                  <Text style={styles.venueBadgeText}>TURF BOOKING SYSTEM</Text>
+                  <Text style={styles.venueBadgeText}>BOX CRICKET ARENA</Text>
                 </View>
 
                 <TouchableOpacity
@@ -164,7 +166,7 @@ export default function LoginScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.guestLinkText}>Browse Turfs</Text>
-                  <Ionicons name="arrow-forward" size={13} color="#94A3B8" />
+                  <Ionicons name="arrow-forward" size={14} color="#059669" />
                 </TouchableOpacity>
               </View>
 
@@ -172,7 +174,7 @@ export default function LoginScreen() {
               <View style={styles.headerSection}>
                 <View style={styles.brandIconWrapper}>
                   <LinearGradient
-                    colors={['#10B981', '#065F46']}
+                    colors={['#10B981', '#059669']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.brandIconGradient}
@@ -187,12 +189,12 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              {/* Main Login Card */}
+              {/* Main Login Card - Pure White with Clean Border */}
               <View style={styles.loginCard}>
                 {/* Error Banner */}
                 {errorMessage ? (
                   <View style={styles.errorBanner}>
-                    <Ionicons name="alert-circle" size={18} color="#EF4444" />
+                    <Ionicons name="alert-circle" size={18} color="#DC2626" />
                     <Text style={styles.errorBannerText}>{errorMessage}</Text>
                   </View>
                 ) : null}
@@ -209,15 +211,15 @@ export default function LoginScreen() {
                   >
                     <Ionicons
                       name="mail-outline"
-                      size={19}
-                      color={focusedField === 'email' ? '#10B981' : '#64748B'}
+                      size={20}
+                      color={focusedField === 'email' ? '#059669' : '#64748B'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
                       ref={emailInputRef}
                       style={styles.inputControl}
                       placeholder="player@boxcricket.com"
-                      placeholderTextColor="#475569"
+                      placeholderTextColor="#94A3B8"
                       keyboardType="email-address"
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -241,7 +243,7 @@ export default function LoginScreen() {
                         }}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       >
-                        <Ionicons name="close-circle" size={18} color="#64748B" />
+                        <Ionicons name="close-circle" size={18} color="#94A3B8" />
                       </TouchableOpacity>
                     )}
                   </Pressable>
@@ -265,15 +267,15 @@ export default function LoginScreen() {
                   >
                     <Ionicons
                       name="lock-closed-outline"
-                      size={19}
-                      color={focusedField === 'password' ? '#10B981' : '#64748B'}
+                      size={20}
+                      color={focusedField === 'password' ? '#059669' : '#64748B'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
                       ref={passwordInputRef}
                       style={styles.inputControl}
                       placeholder="Enter your password"
-                      placeholderTextColor="#475569"
+                      placeholderTextColor="#94A3B8"
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -294,7 +296,7 @@ export default function LoginScreen() {
                     >
                       <Ionicons
                         name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                        size={19}
+                        size={20}
                         color="#64748B"
                       />
                     </TouchableOpacity>
@@ -311,7 +313,7 @@ export default function LoginScreen() {
                   }}
                 >
                   <View style={[styles.customCheckbox, rememberMe && styles.customCheckboxActive]}>
-                    {rememberMe && <Ionicons name="checkmark-sharp" size={12} color="#0A0F0D" />}
+                    {rememberMe && <Ionicons name="checkmark-sharp" size={13} color="#FFFFFF" />}
                   </View>
                   <Text style={styles.rememberText}>Keep me signed in on this device</Text>
                 </TouchableOpacity>
@@ -330,11 +332,11 @@ export default function LoginScreen() {
                     style={styles.signInButton}
                   >
                     {isLoading ? (
-                      <ActivityIndicator color="#0A0F0D" size="small" />
+                      <ActivityIndicator color="#FFFFFF" size="small" />
                     ) : (
                       <>
                         <Text style={styles.signInButtonText}>Sign In</Text>
-                        <Ionicons name="arrow-forward" size={17} color="#0A0F0D" />
+                        <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
                       </>
                     )}
                   </LinearGradient>
@@ -350,9 +352,9 @@ export default function LoginScreen() {
                   </Text>
                 </Text>
 
-                {/* Security & Support Note */}
+                {/* Security Note */}
                 <View style={styles.securityIndicator}>
-                  <Ionicons name="shield-checkmark-outline" size={14} color="#64748B" />
+                  <Ionicons name="shield-checkmark-outline" size={15} color="#059669" />
                   <Text style={styles.securityText}>
                     Secure 256-bit encrypted authentication
                   </Text>
@@ -369,7 +371,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0F0D',
+    backgroundColor: '#FFFFFF',
   },
   safeArea: {
     flex: 1,
@@ -383,16 +385,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 
-  /* Ambient light gradients */
+  /* Decorative soft ambient glows */
   ambientTopGlow: {
     position: 'absolute',
     top: -80,
     left: width * 0.1,
     width: width * 0.8,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#10B981',
-    opacity: 0.12,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: '#ECFDF5',
+    opacity: 0.8,
     transform: [{ scaleX: 1.4 }],
     zIndex: -1,
   },
@@ -403,8 +405,8 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: '#047857',
-    opacity: 0.08,
+    backgroundColor: '#F0FDF4',
+    opacity: 0.6,
     zIndex: -1,
   },
 
@@ -418,23 +420,23 @@ const styles = StyleSheet.create({
   venueBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    borderColor: '#DCFCE7',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 20,
-    gap: 6,
+    gap: 7,
   },
   venueIndicatorDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
     backgroundColor: '#10B981',
   },
   venueBadgeText: {
-    color: '#94A3B8',
-    fontSize: 10,
+    color: '#065F46',
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
   },
@@ -442,13 +444,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   guestLinkText: {
-    color: '#94A3B8',
+    color: '#059669',
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
   },
 
   /* Brand / Header */
@@ -459,61 +465,61 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   brandIconGradient: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+    width: 54,
+    height: 54,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#10B981',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
   },
   mainTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.5,
   },
   subtitle: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
     marginTop: 6,
   },
 
-  /* Login Card */
+  /* Login Card - Clean White */
   loginCard: {
-    backgroundColor: '#121A15',
-    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    shadowColor: '#000000',
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.06,
     shadowRadius: 16,
-    elevation: 4,
+    elevation: 3,
   },
 
   /* Error Banner */
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
+    borderColor: '#FECACA',
     borderRadius: 12,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     marginBottom: 16,
     gap: 8,
   },
   errorBannerText: {
-    color: '#FCA5A5',
+    color: '#DC2626',
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
     flex: 1,
   },
 
@@ -527,14 +533,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fieldLabel: {
-    color: '#CBD5E1',
+    color: '#334155',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.7,
     marginBottom: 8,
   },
   forgotPasswordText: {
-    color: '#10B981',
+    color: '#059669',
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 8,
@@ -542,20 +548,21 @@ const styles = StyleSheet.create({
   inputFieldContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0A0F0D',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1.2,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 12,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
     paddingHorizontal: 14,
     height: 52,
   },
   inputFieldFocused: {
     borderColor: '#10B981',
-    backgroundColor: '#0D1511',
+    backgroundColor: '#FFFFFF',
     shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 2,
   },
   fieldIcon: {
     marginRight: 10,
@@ -563,9 +570,10 @@ const styles = StyleSheet.create({
   inputControl: {
     flex: 1,
     height: '100%',
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     paddingVertical: 0,
+    fontWeight: '500',
   },
 
   /* Remember Me */
@@ -576,47 +584,48 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   customCheckbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.8,
+    borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
   },
   customCheckboxActive: {
     backgroundColor: '#10B981',
     borderColor: '#10B981',
   },
   rememberText: {
-    color: '#94A3B8',
+    color: '#475569',
     fontSize: 13,
-    fontWeight: '400',
+    fontWeight: '500',
   },
 
   /* Primary Button */
   signInButtonContainer: {
     marginTop: 24,
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: 'hidden',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 5,
   },
   signInButton: {
-    height: 50,
+    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   signInButtonText: {
-    color: '#0A0F0D',
-    fontSize: 15,
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
   },
 
   /* Footer */
@@ -626,11 +635,11 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   footerPrompt: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 14,
   },
   signUpLink: {
-    color: '#10B981',
+    color: '#059669',
     fontWeight: '700',
   },
   securityIndicator: {
@@ -640,7 +649,7 @@ const styles = StyleSheet.create({
   },
   securityText: {
     color: '#64748B',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
   },
 });

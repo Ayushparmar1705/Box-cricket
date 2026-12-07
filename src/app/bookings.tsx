@@ -45,9 +45,18 @@ export default function BookingsScreen() {
   };
 
   useEffect(() => {
-    // Clear old offline mock cache so only real database bookings appear
-    AsyncStorage.removeItem('user_bookings').catch(() => {});
-    fetchMyBookings();
+    let isMounted = true;
+    AsyncStorage.removeItem('user_bookings')
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) {
+          fetchMyBookings();
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const onRefresh = () => {

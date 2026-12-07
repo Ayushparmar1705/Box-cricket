@@ -1,7 +1,7 @@
-import LIVE_URL from '../../Api';
-import { getValidToken } from '../utils/auth';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import LIVE_URL from '../../Api';
+import { getValidToken } from '../utils/auth';
 
 // -------------------------------------------------------------
 // 1. DATA TYPES (Simple definitions of what our data looks like)
@@ -23,9 +23,9 @@ export interface BookingItem {
 }
 
 // -------------------------------------------------------------
-// Helper: Get Base URL for Booking Service (Docker Port 3038)
+// Helper: Get Base URL for Booking Service
 // -------------------------------------------------------------
-const BASE_URL = LIVE_URL.booking_service || 'http://192.168.1.4:3038';
+const BASE_URL = LIVE_URL.booking_service || 'https://backend-booking-service-m0t4.onrender.com';
 
 // -------------------------------------------------------------
 // 2. HELPER: Format 12-hour time ("06:00 PM") to 24-hour ("18:00:00")
@@ -250,7 +250,7 @@ export const processBookingWithPayment = async (params: {
 
   try {
     await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUrl);
-  } catch (err) {
+  } catch {
     // Fallback if auth session is cancelled or not supported
     await WebBrowser.openBrowserAsync(checkoutUrl);
   }

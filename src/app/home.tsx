@@ -1,5 +1,5 @@
 import BottomNavbar from '@/components/BottomNavbar';
-import { fetchCategory, fetchVenue } from '@/services/venueService';
+import { fetchCategory, fetchVenue, fetchVenueRatingsSummary } from '@/services/venueService';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -27,6 +27,7 @@ export default function Home() {
   const [location, setLocation] = useState('Detecting location...');
   const [category, setCategory] = useState<any[]>([]);
   const [venue, setVenue] = useState<any[]>([]);
+  const [ratingMap, setRatingMap] = useState<Record<string, { averageRating: number; totalReviews: number }>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -111,12 +112,13 @@ export default function Home() {
     };
   }, []);
 
-  // 2. Fetch categories and venues
+  // 2. Fetch categories, venues, and rating summaries
   const loadData = () => {
-    return Promise.all([fetchCategory(), fetchVenue()])
-      .then(([categoryData, venueData]) => {
+    return Promise.all([fetchCategory(), fetchVenue(), fetchVenueRatingsSummary()])
+      .then(([categoryData, venueData, ratingsData]) => {
         setCategory(categoryData || []);
         setVenue(venueData || []);
+        setRatingMap(ratingsData || {});
       })
       .catch((err) => {
         console.log('Error fetching data:', err);
@@ -285,10 +287,28 @@ export default function Home() {
 
                   {/* 2. Card Body Details */}
                   <View style={styles.cardBody}>
-                    {/* Venue Name */}
-                    <Text style={styles.venueTitle} numberOfLines={1}>
-                      {venueName}
-                    </Text>
+                    {/* Venue Name & Rating */}
+                    <View style={styles.titleRatingRow}>
+                      <Text style={styles.venueTitle} numberOfLines={1}>
+                        {venueName}
+                      </Text>
+                      {(() => {
+                        const rInfo = ratingMap[String(item.id)];
+                        const avg = rInfo?.averageRating || item.rating || 0;
+                        const count = rInfo?.totalReviews || 0;
+                        return (
+                          <View style={styles.cardRatingBadge}>
+                            <Ionicons name="star" size={12} color="#F59E0B" />
+                            <Text style={styles.cardRatingText}>
+                              {avg > 0 ? avg.toFixed(1) : 'New'}
+                            </Text>
+                            {count > 0 && (
+                              <Text style={styles.cardRatingCount}>({count})</Text>
+                            )}
+                          </View>
+                        );
+                      })()}
+                    </View>
 
                     {/* Address */}
                     <View style={styles.row}>
@@ -533,11 +553,38 @@ const styles = StyleSheet.create({
   cardBody: {
     padding: 14,
   },
+  titleRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 4,
+  },
   venueTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#183D30',
-    marginBottom: 4,
+    flex: 1,
+  },
+  cardRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  cardRatingText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  cardRatingCount: {
+    fontSize: 11,
+    color: '#B45309',
   },
   row: {
     flexDirection: 'row',

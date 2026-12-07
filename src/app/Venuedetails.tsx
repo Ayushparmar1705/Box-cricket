@@ -1,10 +1,15 @@
+import LiveVenueMap from '@/components/LiveVenueMap';
 import {
   convertDateToBackendFormat,
   convertTo24HourTime,
-  createBooking,
-  processBookingWithPayment,
+  processBookingWithPayment
 } from '@/services/bookingService';
-import { venueDescription } from '@/services/venueService';
+import {
+  venueDescription,
+  fetchVenueReviews,
+  submitVenueReview,
+  type VenueReview,
+} from '@/services/venueService';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,12 +19,12 @@ import {
   Alert,
   Dimensions,
   Image,
-  Linking,
   Modal,
   ScrollView,
   Share,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -66,6 +71,23 @@ export default function Venuedetails() {
   // Booking confirmation modal
   const [bookingSuccessData, setBookingSuccessData] = useState<any>(null);
 
+  // Ratings & Reviews state
+  const [reviews, setReviews] = useState<VenueReview[]>([]);
+  const [averageRating, setAverageRating] = useState<number>(0);
+  const [totalReviews, setTotalReviews] = useState<number>(0);
+  const [showReviewForm, setShowReviewForm] = useState<boolean>(false);
+  const [userRating, setUserRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
+
+  const loadReviews = async () => {
+    if (!id) return;
+    const summary = await fetchVenueReviews(Number(id));
+    setReviews(summary.reviews || []);
+    setAverageRating(summary.averageRating || 0);
+    setTotalReviews(summary.totalReviews || 0);
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -83,10 +105,56 @@ export default function Venuedetails() {
         }
       });
 
+    fetchVenueReviews(Number(id))
+      .then((summary) => {
+        if (isMounted) {
+          setReviews(summary.reviews || []);
+          setAverageRating(summary.averageRating || 0);
+          setTotalReviews(summary.totalReviews || 0);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
   }, [id]);
+
+  const handleSubmitReview = async () => {
+    if (userRating < 1 || userRating > 5) {
+      Alert.alert('Select Rating', 'Please tap 1 to 5 stars to rate this venue.');
+      return;
+    }
+
+    setIsSubmittingReview(true);
+    try {
+      const rawUser = await AsyncStorage.getItem('userData');
+      let userName = 'Player';
+      let userId: number | string | undefined;
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        userName = parsed?.user?.name || parsed?.name || parsed?.username || 'Player';
+        userId = parsed?.user?.id || parsed?.id || parsed?.userId;
+      }
+
+      await submitVenueReview({
+        venueId: Number(id),
+        rating: userRating,
+        comment: reviewComment.trim(),
+        userName,
+        userId,
+      });
+
+      setReviewComment('');
+      setShowReviewForm(false);
+      await loadReviews();
+      Alert.alert('Thank You!', 'Your rating & review has been saved.');
+    } catch (err: any) {
+      Alert.alert('Review Failed', err?.message || 'Could not submit review. Please sign in first.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   // Fallback courts if venue has no courts in backend
   const courts = useMemo(() => {
@@ -226,17 +294,6 @@ export default function Venuedetails() {
     }
   };
 
-  // Open Google Maps
-  const handleOpenMap = () => {
-    if (result?.google_map_link) {
-      Linking.openURL(result.google_map_link);
-    } else if (result?.address) {
-      Linking.openURL(
-        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(result.address)}`
-      );
-    }
-  };
-
   // Open booking modal
   const handleOpenBookingModal = () => {
     setIsBookingModalVisible(true);
@@ -373,8 +430,11 @@ export default function Venuedetails() {
 
           {/* Rating Pill (Bottom Left) */}
           <View style={styles.ratingPill}>
-            <Ionicons name="star" size={13} color="#183D30" />
-            <Text style={styles.ratingPillText}>4.8 (124 reviews)</Text>
+            <Ionicons name="star" size={13} color="#F59E0B" />
+            <Text style={styles.ratingPillText}>
+              {averageRating > 0 ? averageRating.toFixed(1) : 'New'} ({totalReviews}{' '}
+              {totalReviews === 1 ? 'review' : 'reviews'})
+            </Text>
           </View>
 
           {/* Image Counter (Bottom Right) */}
@@ -477,21 +537,136 @@ export default function Venuedetails() {
             })}
           </View>
 
-          {/* Address Card */}
-          <TouchableOpacity style={styles.addressCard} activeOpacity={0.8} onPress={handleOpenMap}>
-            <View style={styles.addressIconCircle}>
-              <Ionicons name="location-sharp" size={18} color="#183D30" />
+          {/* Live Venue & Court Location Map */}
+          <LiveVenueMap
+            venueName={result.name || 'Box Cricket Turf'}
+            courtName={currentCourt?.court_name}
+            address={result.address || ''}
+            latitude={Number(result.latitude || result.lat) || undefined}
+            longitude={Number(result.longitude || result.lng) || undefined}
+            googleMapLink={result.google_map_link}
+          />
+        </View>
+
+        {/* 5b. Ratings & Reviews Section */}
+        <View style={styles.reviewsSection}>
+          <View style={styles.reviewsHeaderRow}>
+            <View>
+              <Text style={styles.sectionTitle}>Ratings & Reviews</Text>
+              <View style={styles.ratingSummaryRow}>
+                <Ionicons name="star" size={16} color="#F59E0B" />
+                <Text style={styles.ratingSummaryScore}>
+                  {averageRating > 0 ? averageRating.toFixed(1) : '0.0'}
+                </Text>
+                <Text style={styles.ratingSummaryCount}>
+                  ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})
+                </Text>
+              </View>
             </View>
-            <View style={styles.addressTextBox}>
-              <Text style={styles.addressTitle} numberOfLines={1}>
-                {result.address ? result.address.split(',')[0] : '12th Main Road, Indiranagar'}
+
+            <TouchableOpacity
+              style={styles.writeReviewBtn}
+              onPress={() => setShowReviewForm((prev) => !prev)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name={showReviewForm ? 'close' : 'create-outline'} size={15} color="#FFFFFF" />
+              <Text style={styles.writeReviewBtnText}>
+                {showReviewForm ? 'Cancel' : 'Rate Venue'}
               </Text>
-              <Text style={styles.addressSub} numberOfLines={1}>
-                {result.address || 'Bengaluru, Karnataka 560038'}
+            </TouchableOpacity>
+          </View>
+
+          {showReviewForm && (
+            <View style={styles.reviewFormCard}>
+              <Text style={styles.reviewFormLabel}>Tap stars to rate</Text>
+              <View style={styles.starSelectorRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <TouchableOpacity
+                    key={star}
+                    onPress={() => setUserRating(star)}
+                    activeOpacity={0.7}
+                    style={styles.starTapBtn}
+                  >
+                    <Ionicons
+                      name={star <= userRating ? 'star' : 'star-outline'}
+                      size={28}
+                      color={star <= userRating ? '#F59E0B' : '#CBD5E1'}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TextInput
+                style={styles.reviewInput}
+                placeholder="Share your experience (turf quality, floodlights, staff)..."
+                placeholderTextColor="#9CA3AF"
+                multiline
+                numberOfLines={3}
+                value={reviewComment}
+                onChangeText={setReviewComment}
+              />
+
+              <TouchableOpacity
+                style={[styles.submitReviewBtn, isSubmittingReview && { opacity: 0.6 }]}
+                onPress={handleSubmitReview}
+                disabled={isSubmittingReview}
+                activeOpacity={0.85}
+              >
+                {isSubmittingReview ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitReviewBtnText}>Submit Review</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {reviews.length === 0 ? (
+            <View style={styles.emptyReviewsBox}>
+              <Ionicons name="chatbubble-ellipses-outline" size={26} color="#9CA3AF" />
+              <Text style={styles.emptyReviewsText}>
+                No reviews yet. Be the first player to rate this turf!
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#888888" />
-          </TouchableOpacity>
+          ) : (
+            <View style={styles.reviewsList}>
+              {reviews.map((rev) => (
+                <View key={rev.id} style={styles.reviewCard}>
+                  <View style={styles.reviewCardTop}>
+                    <View style={styles.reviewUserRow}>
+                      <View style={styles.reviewAvatar}>
+                        <Text style={styles.reviewAvatarText}>
+                          {(rev.userName || 'P').charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={styles.reviewUserName}>{rev.userName || 'Player'}</Text>
+                        <View style={styles.reviewStarsRow}>
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Ionicons
+                              key={s}
+                              name={s <= rev.rating ? 'star' : 'star-outline'}
+                              size={12}
+                              color={s <= rev.rating ? '#F59E0B' : '#D1D5DB'}
+                            />
+                          ))}
+                        </View>
+                      </View>
+                    </View>
+                    {rev.createdAt && (
+                      <Text style={styles.reviewDate}>
+                        {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                        })}
+                      </Text>
+                    )}
+                  </View>
+                  {!!rev.comment && <Text style={styles.reviewComment}>{rev.comment}</Text>}
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -1559,5 +1734,155 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+  reviewsSection: {
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 28,
+  },
+  reviewsHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  ratingSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+  },
+  ratingSummaryScore: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#183D30',
+  },
+  ratingSummaryCount: {
+    fontSize: 13,
+    color: '#6B7280',
+  },
+  writeReviewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#183D30',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  writeReviewBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  reviewFormCard: {
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+    gap: 10,
+  },
+  reviewFormLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#374151',
+  },
+  starSelectorRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  starTapBtn: {
+    padding: 2,
+  },
+  reviewInput: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 10,
+    padding: 10,
+    fontSize: 13,
+    color: '#111827',
+    minHeight: 74,
+    textAlignVertical: 'top',
+  },
+  submitReviewBtn: {
+    backgroundColor: '#10B981',
+    borderRadius: 10,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  submitReviewBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  emptyReviewsBox: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: 20,
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyReviewsText: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  reviewsList: {
+    gap: 10,
+  },
+  reviewCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  reviewCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewUserRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  reviewAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewAvatarText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  reviewUserName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#183D30',
+  },
+  reviewStarsRow: {
+    flexDirection: 'row',
+    gap: 2,
+    marginTop: 2,
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: '#9CA3AF',
+  },
+  reviewComment: {
+    fontSize: 13,
+    color: '#4B5563',
+    lineHeight: 18,
   },
 });

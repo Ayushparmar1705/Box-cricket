@@ -178,3 +178,86 @@ export const venueDescription = async (id: number | string) => {
     console.log(err);
   }
 }
+
+export interface VenueReview {
+  id: number;
+  venueId: number;
+  userId: number;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt?: string;
+}
+
+export interface VenueReviewSummary {
+  venueId: number;
+  averageRating: number;
+  totalReviews: number;
+  reviews: VenueReview[];
+}
+
+export const fetchVenueReviews = async (venueId: number | string): Promise<VenueReviewSummary> => {
+  try {
+    const response = await fetch(`${baseUrl}/api/reviews/venue/${venueId}`, {
+      headers: { Accept: 'application/json' },
+    });
+    const result = await response.json();
+    if (result?.data) {
+      return result.data;
+    }
+  } catch (err) {
+    console.log('fetchVenueReviews error:', err);
+  }
+  return {
+    venueId: Number(venueId),
+    averageRating: 0,
+    totalReviews: 0,
+    reviews: [],
+  };
+};
+
+export const submitVenueReview = async (payload: {
+  venueId: number | string;
+  rating: number;
+  comment: string;
+  userName?: string;
+  userId?: number | string;
+}) => {
+  const token = await getValidToken();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${baseUrl}/api/reviews`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.message || 'Failed to submit review');
+  }
+  return result.data;
+};
+
+export const fetchVenueRatingsSummary = async (): Promise<
+  Record<string, { averageRating: number; totalReviews: number }>
+> => {
+  try {
+    const response = await fetch(`${baseUrl}/api/reviews/summary`, {
+      headers: { Accept: 'application/json' },
+    });
+    const result = await response.json();
+    if (result?.data && typeof result.data === 'object') {
+      return result.data;
+    }
+  } catch (err) {
+    console.log('fetchVenueRatingsSummary error:', err);
+  }
+  return {};
+};

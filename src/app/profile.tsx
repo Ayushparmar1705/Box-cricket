@@ -3,7 +3,7 @@ import { clearAuthData } from '@/utils/auth';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -69,7 +69,7 @@ export default function ProfileScreen() {
       icon: 'notifications-outline' as const,
       title: 'Notifications',
       subtitle: 'Match updates & offers',
-      onPress: () => {},
+      onPress: () => { },
     },
     {
       icon: 'help-circle-outline' as const,
@@ -81,7 +81,7 @@ export default function ProfileScreen() {
       icon: 'shield-checkmark-outline' as const,
       title: 'Privacy & Terms',
       subtitle: 'Terms of service & booking rules',
-      onPress: () => {},
+      onPress: () => { },
     },
   ];
 
