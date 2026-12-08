@@ -127,4 +127,11 @@ public class Pricingruleentity implements Serializable {
     @Column(name = "updated_at")
     @JsonProperty("updated_at")
     private Date updatedAt;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.isActive == null) {
+            this.isActive = Boolean.TRUE;
+        }
+    }
 }

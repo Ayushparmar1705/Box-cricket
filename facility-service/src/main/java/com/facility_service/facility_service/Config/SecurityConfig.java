@@ -58,7 +58,8 @@ public class SecurityConfig {
             "/api/venues/**",
             "/api/court/**",
             "/api/courts/**",
-            "/api/pricing/**"
+            "/api/pricing/**",
+            "/api/reviews/**"
     };
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {

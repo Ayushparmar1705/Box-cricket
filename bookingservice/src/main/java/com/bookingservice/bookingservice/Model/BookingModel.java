@@ -32,6 +32,12 @@ public class BookingModel {
     @Column(name = "court_id")
     private Integer courtId;
 
+    @Column(name = "venue_name")
+    private String venueName;
+
+    @Column(name = "court_name")
+    private String courtName;
+
     @Column(name = "booking_date")
     private LocalDate bookingDate;
 
@@ -55,6 +61,9 @@ public class BookingModel {
 
     @Column(name = "cancellation_reason")
     private String cancellationReason;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

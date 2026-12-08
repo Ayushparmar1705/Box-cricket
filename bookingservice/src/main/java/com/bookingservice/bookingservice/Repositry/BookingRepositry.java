@@ -18,4 +18,7 @@ public interface BookingRepositry extends JpaRepository<BookingModel, Integer> {
 
     // Find all bookings by venue
     List<BookingModel> findByVenueId(int venueId);
+
+    // Find all bookings for a list of venues (newest first)
+    List<BookingModel> findByVenueIdInOrderByCreatedAtDesc(List<Integer> venueIds);
 }

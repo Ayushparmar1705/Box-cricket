@@ -2,22 +2,35 @@ package com.bookingservice.bookingservice.Service;
 
 import com.bookingservice.bookingservice.Model.BookingModel;
 import com.bookingservice.bookingservice.Repositry.BookingRepositry;
+import com.bookingservice.bookingservice.Repositry.PaymentRepositry;
 import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 @Service
 @RequiredArgsConstructor
 public class BookingService {
 
-    private final RedissonClient redissonClient;
+    private final ObjectProvider<RedissonClient> redissonClientProvider;
     private final BookingRepositry bookingRepositry;
+    private final PaymentRepositry paymentRepositry;
+    private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
 
     public BookingModel createBooking(BookingModel booking) {
         System.out.println("Booking information = " + booking);
@@ -30,12 +43,18 @@ public class BookingService {
         int duration = booking.getDuration() > 0 ? booking.getDuration() : 1;
         LocalTime newEndTime = newStartTime.plusHours(duration);
 
-        // Lock for this specific court & date
+        // Lock for this specific court & date (Redisson if Redis is available, otherwise local ReentrantLock)
         String lockKey = "lock:court:" + courtId + ":" + bookingDate;
-        RLock lock = redissonClient.getLock(lockKey);
+        RedissonClient redissonClient = redissonClientProvider.getIfAvailable();
+        RLock redisLock = (redissonClient != null) ? redissonClient.getLock(lockKey) : null;
+        ReentrantLock localLock = (redisLock == null)
+                ? localLocks.computeIfAbsent(lockKey, k -> new ReentrantLock())
+                : null;
 
         try {
-            boolean isLocked = lock.tryLock(5, 10, TimeUnit.SECONDS);
+            boolean isLocked = (redisLock != null)
+                    ? redisLock.tryLock(5, 10, TimeUnit.SECONDS)
+                    : localLock.tryLock(5, TimeUnit.SECONDS);
 
             if (!isLocked) {
                 throw new RuntimeException("Another booking is in progress for this court. Please try again.");
@@ -63,15 +82,23 @@ public class BookingService {
                 }
             }
 
-            booking.setBookingStatus("PENDING");
+            // If caller didn't specify an owner block status, default to PENDING
+            if (booking.getBookingStatus() == null || booking.getBookingStatus().isBlank()) {
+                booking.setBookingStatus("PENDING");
+            }
+            if (booking.getPaymentStatus() == null || booking.getPaymentStatus().isBlank()) {
+                booking.setPaymentStatus("PENDING");
+            }
             return bookingRepositry.save(booking);
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Booking request was interrupted. Please try again.");
         } finally {
-            if (lock.isHeldByCurrentThread()) {
-                lock.unlock();
+            if (redisLock != null && redisLock.isHeldByCurrentThread()) {
+                redisLock.unlock();
+            } else if (localLock != null && localLock.isHeldByCurrentThread()) {
+                localLock.unlock();
             }
         }
     }
@@ -89,15 +116,192 @@ public class BookingService {
         return bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
     }
 
+    /**
+     * Owner Walk-In Booking or Maintenance Slot Block.
+     * Reuses the same Redisson lock + overlap check so online players cannot double-book.
+     *
+     * blockType = "MAINTENANCE" -> bookingStatus = "BLOCKED", paymentStatus = "N/A"
+     * blockType = "WALK_IN"     -> bookingStatus = "CONFIRMED", paymentStatus = "PAID"
+     */
+    public BookingModel createOwnerSlotBlock(BookingModel booking, String blockType) {
+        if ("MAINTENANCE".equalsIgnoreCase(blockType)) {
+            booking.setBookingStatus("BLOCKED");
+            booking.setPaymentStatus("N/A");
+            if (booking.getTotal() == null) {
+                booking.setTotal(java.math.BigDecimal.ZERO);
+            }
+        } else {
+            booking.setBookingStatus("CONFIRMED");
+            booking.setPaymentStatus("PAID");
+        }
+        return createBooking(booking);
+    }
+
     public List<BookingModel> getBookingsByUserId(int userId) {
         return bookingRepositry.findByUserId(userId);
     }
 
+    @Transactional
     public BookingModel cancelBooking(int id, int cancelledBy, String reason) {
         BookingModel booking = getBookingById(id);
+        String currentStatus = booking.getBookingStatus() != null
+                ? booking.getBookingStatus().toUpperCase()
+                : "PENDING";
+
+        if ("CANCELLED".equals(currentStatus)) {
+            throw new RuntimeException("Booking #" + id + " is already cancelled.");
+        }
+        if ("CHECKED_IN".equals(currentStatus)) {
+            throw new RuntimeException("Cannot cancel a booking that has already been checked in.");
+        }
+
+        // Prevent players from cancelling after the booked slot has already started
+        if (!"BLOCKED".equals(currentStatus)
+                && booking.getBookingDate() != null
+                && booking.getStartTime() != null) {
+            LocalDateTime slotStart = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
+            if (slotStart.isBefore(LocalDateTime.now())) {
+                throw new RuntimeException("Cannot cancel a booking after its slot start time has passed.");
+            }
+        }
+
+        String payStatus = booking.getPaymentStatus() != null
+                ? booking.getPaymentStatus().toUpperCase()
+                : "PENDING";
+
+        if ("SUCCESS".equals(payStatus) || "PAID".equals(payStatus)) {
+            booking.setPaymentStatus("REFUND_INITIATED");
+            paymentRepositry.findByBookingId(id).ifPresent(payment -> {
+                if ("SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())) {
+                    payment.setPaymentStatus("REFUND_INITIATED");
+                    paymentRepositry.save(payment);
+                }
+            });
+        } else if (!"N/A".equals(payStatus)) {
+            booking.setPaymentStatus("CANCELLED");
+        }
+
         booking.setBookingStatus("CANCELLED");
         booking.setCancelledBy(cancelledBy);
-        booking.setCancellationReason(reason);
+        booking.setCancellationReason(
+                (reason != null && !reason.isBlank()) ? reason.trim() : "Cancelled by user");
+        booking.setCancelledAt(LocalDateTime.now());
         return bookingRepositry.save(booking);
+    }
+
+    // Mark a confirmed booking as CHECKED_IN at the turf gate
+    public BookingModel checkInBooking(int id) {
+        BookingModel booking = getBookingById(id);
+        if ("CANCELLED".equalsIgnoreCase(booking.getBookingStatus()) ||
+                "BLOCKED".equalsIgnoreCase(booking.getBookingStatus())) {
+            throw new RuntimeException("Cannot check in a cancelled or blocked slot");
+        }
+        booking.setBookingStatus("CHECKED_IN");
+        return bookingRepositry.save(booking);
+    }
+
+    /**
+     * Owner Notifications, Upcoming Matches Today & Per-Venue Payout Summary
+     * Simple, beginner-friendly logic using plain loops.
+     */
+    public Map<String, Object> getOwnerNotificationsAndPayouts(List<Integer> venueIds) {
+        List<BookingModel> bookings;
+        if (venueIds != null && !venueIds.isEmpty()) {
+            bookings = bookingRepositry.findByVenueIdInOrderByCreatedAtDesc(venueIds);
+        } else {
+            bookings = bookingRepositry.findAll();
+        }
+
+        LocalDate today = LocalDate.now();
+        List<Map<String, Object>> notifications = new ArrayList<>();
+        List<BookingModel> upcomingToday = new ArrayList<>();
+
+        // Per-venue payout accumulator
+        Map<Integer, Map<String, Object>> venuePayoutMap = new HashMap<>();
+        BigDecimal totalGross = BigDecimal.ZERO;
+
+        for (BookingModel b : bookings) {
+            String status = b.getBookingStatus() != null ? b.getBookingStatus().toUpperCase() : "PENDING";
+            BigDecimal amount = b.getTotal() != null ? b.getTotal() : BigDecimal.ZERO;
+
+            // 1. Build notification alert item (latest 15 bookings)
+            if (notifications.size() < 15) {
+                Map<String, Object> alert = new HashMap<>();
+                alert.put("bookingId", b.getId());
+                alert.put("venueId", b.getVenueId());
+                alert.put("courtId", b.getCourtId());
+                alert.put("status", status);
+                alert.put("amount", amount);
+                alert.put("bookingDate", b.getBookingDate());
+                alert.put("startTime", b.getStartTime());
+                alert.put("createdAt", b.getCreatedAt());
+
+                String title;
+                if ("CANCELLED".equals(status)) {
+                    title = "Booking #" + b.getId() + " was cancelled";
+                } else if ("BLOCKED".equals(status)) {
+                    title = "Maintenance block set on Court #" + b.getCourtId();
+                } else if ("CONFIRMED".equals(status)) {
+                    title = "Confirmed booking #" + b.getId() + " (₹" + amount + ")";
+                } else {
+                    title = "New booking request #" + b.getId() + " (₹" + amount + ")";
+                }
+                alert.put("message", title);
+                notifications.add(alert);
+            }
+
+            // 2. Upcoming matches today (CONFIRMED or PENDING)
+            if (today.equals(b.getBookingDate()) && ("CONFIRMED".equals(status) || "PENDING".equals(status))) {
+                upcomingToday.add(b);
+            }
+
+            // 3. Payout calculation (exclude CANCELLED and BLOCKED)
+            if (!"CANCELLED".equals(status) && !"BLOCKED".equals(status) && b.getVenueId() != null) {
+                totalGross = totalGross.add(amount);
+
+                int vId = b.getVenueId();
+                Map<String, Object> vp = venuePayoutMap.get(vId);
+                if (vp == null) {
+                    vp = new HashMap<>();
+                    vp.put("venueId", vId);
+                    vp.put("totalBookings", 0);
+                    vp.put("grossAmount", BigDecimal.ZERO);
+                    vp.put("lastBookingDate", b.getBookingDate());
+                    venuePayoutMap.put(vId, vp);
+                }
+
+                vp.put("totalBookings", ((Integer) vp.get("totalBookings")) + 1);
+                BigDecimal currentGross = (BigDecimal) vp.get("grossAmount");
+                vp.put("grossAmount", currentGross.add(amount));
+            }
+        }
+
+        // Compute 5% platform fee and net payout per venue
+        BigDecimal feeRate = new BigDecimal("0.05");
+        List<Map<String, Object>> venuePayouts = new ArrayList<>();
+        for (Map<String, Object> vp : venuePayoutMap.values()) {
+            BigDecimal gross = (BigDecimal) vp.get("grossAmount");
+            BigDecimal fee = gross.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal net = gross.subtract(fee).setScale(2, RoundingMode.HALF_UP);
+            vp.put("platformFee", fee);
+            vp.put("netPayout", net);
+            vp.put("settlementStatus", "READY");
+            venuePayouts.add(vp);
+        }
+
+        BigDecimal totalFee = totalGross.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalNet = totalGross.subtract(totalFee).setScale(2, RoundingMode.HALF_UP);
+
+        Map<String, Object> payoutSummary = new HashMap<>();
+        payoutSummary.put("totalGrossRevenue", totalGross);
+        payoutSummary.put("totalPlatformFee", totalFee);
+        payoutSummary.put("totalNetPayout", totalNet);
+        payoutSummary.put("venuePayouts", venuePayouts);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("notifications", notifications);
+        response.put("upcomingToday", upcomingToday);
+        response.put("payoutSummary", payoutSummary);
+        return response;
     }
 }

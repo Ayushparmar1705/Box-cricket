@@ -31,6 +31,19 @@ public class BookingController {
         }
     }
 
+    // 1b. Owner Walk-In Booking or Maintenance Slot Block
+    @PostMapping("/owner-block")
+    public ResponseEntity<?> createOwnerSlotBlock(
+            @RequestBody BookingModel booking,
+            @RequestParam(defaultValue = "WALK_IN") String type) {
+        try {
+            BookingModel saved = bookingService.createOwnerSlotBlock(booking, type);
+            return new ResponseEntity<>(saved, HttpStatus.CREATED);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     // 2. Get all bookings
     @GetMapping
     public ResponseEntity<List<BookingModel>> getAllBookings() {
@@ -70,6 +83,23 @@ public class BookingController {
             @RequestParam(defaultValue = "User cancelled booking") String reason) {
         try {
             return ResponseEntity.ok(bookingService.cancelBooking(id, cancelledBy, reason));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    // 7. Owner Notifications, Upcoming Matches Today & Per-Venue Payout Summary
+    @GetMapping("/owner-summary")
+    public ResponseEntity<?> getOwnerSummary(
+            @RequestParam(required = false) List<Integer> venueIds) {
+        return ResponseEntity.ok(bookingService.getOwnerNotificationsAndPayouts(venueIds));
+    }
+
+    // 8. Gate Check-In for a booking
+    @PutMapping("/{id}/checkin")
+    public ResponseEntity<?> checkInBooking(@PathVariable int id) {
+        try {
+            return ResponseEntity.ok(bookingService.checkInBooking(id));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }

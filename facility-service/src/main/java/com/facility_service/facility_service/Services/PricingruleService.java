@@ -58,6 +58,11 @@ public class PricingruleService {
             }
         }
 
+        // Step 4: Ensure is_active is never null (default true)
+        if (pricing.getIsActive() == null) {
+            pricing.setIsActive(Boolean.TRUE);
+        }
+
         // Step 5: Save record into database and return saved entity with generated
         // Integer ID
         return pricingRepository.save(pricing);

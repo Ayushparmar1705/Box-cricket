@@ -16,11 +16,26 @@ public class RedissonConfig {
     @Value("${spring.data.redis.port:6379}")
     private int redisPort;
 
+    @Value("${REDIS_URL:}")
+    private String redisUrl;
+
     @Bean(destroyMethod = "shutdown")
     public RedissonClient redissonClient() {
-        Config config = new Config();
-        config.useSingleServer()
-                .setAddress("redis://" + redisHost + ":" + redisPort);
-        return Redisson.create(config);
+        try {
+            Config config = new Config();
+            String address = (redisUrl != null && !redisUrl.isBlank())
+                    ? redisUrl.trim()
+                    : "redis://" + redisHost + ":" + redisPort;
+
+            config.useSingleServer()
+                    .setAddress(address)
+                    .setConnectTimeout(3000)
+                    .setRetryAttempts(1);
+
+            return Redisson.create(config);
+        } catch (Exception e) {
+            System.out.println("WARNING: Redis not reachable (" + e.getMessage() + "). Falling back to in-memory lock.");
+            return null;
+        }
     }
 }
