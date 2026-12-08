@@ -155,13 +155,23 @@ export const cancelBooking = async (
   reason: string = 'User cancelled booking'
 ) => {
   try {
+    const token = await getValidToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
     const response = await fetch(
       `${BASE_URL}/api/bookings/${bookingId}/cancel?cancelledBy=${cancelledBy}&reason=${encodeURIComponent(
         reason
       )}`,
-      { method: 'PUT' }
+      { method: 'PUT', headers }
     );
-    return await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.message || (typeof data === 'string' ? data : 'Failed to cancel booking'));
+    }
+    return data;
   } catch (error: any) {
     console.error('Error in cancelBooking:', error.message);
     throw error;

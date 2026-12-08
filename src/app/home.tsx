@@ -1,6 +1,7 @@
 import BottomNavbar from '@/components/BottomNavbar';
 import { fetchCategory, fetchVenue, fetchVenueRatingsSummary } from '@/services/venueService';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -28,11 +29,48 @@ export default function Home() {
   const [category, setCategory] = useState<any[]>([]);
   const [venue, setVenue] = useState<any[]>([]);
   const [ratingMap, setRatingMap] = useState<Record<string, { averageRating: number; totalReviews: number }>>({});
+  const [savedVenueIds, setSavedVenueIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   // Animated loading progress bar
   const [progressAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    AsyncStorage.getItem('saved_turfs')
+      .then((stored) => {
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setSavedVenueIds(parsed.map((v: any) => String(v.id)));
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleSaveVenue = async (item: any) => {
+    const vid = String(item.id);
+    try {
+      const stored = await AsyncStorage.getItem('saved_turfs');
+      const current: any[] = stored ? JSON.parse(stored) : [];
+      const exists = current.some((v) => String(v.id) === vid);
+      const next = exists
+        ? current.filter((v) => String(v.id) !== vid)
+        : [
+            ...current,
+            {
+              id: item.id,
+              venue_name: item.venue_name || item.name || 'Box Cricket Turf',
+              address: item.address || '',
+            },
+          ];
+      await AsyncStorage.setItem('saved_turfs', JSON.stringify(next));
+      setSavedVenueIds(next.map((v) => String(v.id)));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     let animation: Animated.CompositeAnimation | null = null;
@@ -266,6 +304,22 @@ export default function Home() {
                       style={styles.venueImage}
                       resizeMode="cover"
                     />
+
+                    {/* Favorite / Save Turf Button (Top Left) */}
+                    <TouchableOpacity
+                      style={styles.favoriteBtn}
+                      activeOpacity={0.85}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        toggleSaveVenue(item);
+                      }}
+                    >
+                      <Ionicons
+                        name={savedVenueIds.includes(String(item.id)) ? 'heart' : 'heart-outline'}
+                        size={18}
+                        color={savedVenueIds.includes(String(item.id)) ? '#EF4444' : '#FFFFFF'}
+                      />
+                    </TouchableOpacity>
 
                     {/* Active / Closed Badge (Top Right) */}
                     <View
@@ -525,6 +579,17 @@ const styles = StyleSheet.create({
   venueImage: {
     width: '100%',
     height: '100%',
+  },
+  favoriteBtn: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   statusBadge: {
     position: 'absolute',

@@ -1,13 +1,16 @@
 import BottomNavbar from '@/components/BottomNavbar';
-import { getUserBookings } from '@/services/bookingService';
+import { cancelBooking, getUserBookings } from '@/services/bookingService';
+import { fetchVenue } from '@/services/venueService';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,26 +18,72 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+type BookingFilter = 'ALL' | 'CONFIRMED' | 'PENDING' | 'CHECKED_IN' | 'CANCELLED';
+
+const STATUS_STYLE_MAP: Record<
+  string,
+  { bg: string; dot: string; text: string; label: string }
+> = {
+  CONFIRMED: { bg: '#ECFDF5', dot: '#10B981', text: '#065F46', label: 'CONFIRMED' },
+  CHECKED_IN: { bg: '#EFF6FF', dot: '#3B82F6', text: '#1D4ED8', label: 'CHECKED IN' },
+  CANCELLED: { bg: '#FEE2E2', dot: '#EF4444', text: '#991B1B', label: 'CANCELLED' },
+  PENDING: { bg: '#FFFBEB', dot: '#F59E0B', text: '#B45309', label: 'PENDING' },
+};
+
 export default function BookingsScreen() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<'ALL' | 'CONFIRMED' | 'PENDING'>('ALL');
+  const [activeFilter, setActiveFilter] = useState<BookingFilter>('ALL');
+  const [currentUserId, setCurrentUserId] = useState<number>(1);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
 
   // Load bookings from Backend API (with local fallback)
   const fetchMyBookings = async () => {
     try {
       // 1. Get logged-in user id
-      let currentUserId = 1;
+      let uid = 1;
       const storedUser = await AsyncStorage.getItem('userData');
       if (storedUser) {
         const parsed = JSON.parse(storedUser);
-        currentUserId = parsed?.user?.id || parsed?.id || 1;
+        uid = parsed?.user?.id || parsed?.id || 1;
+      }
+      setCurrentUserId(uid);
+
+      // 2. Fetch bookings + venues in parallel so even older bookings resolve real venue & court names
+      const [remoteBookings, venuesList] = await Promise.all([
+        getUserBookings(uid),
+        fetchVenue().catch(() => []),
+      ]);
+
+      const venueMap = new Map<number, string>();
+      const courtMap = new Map<number, string>();
+      if (Array.isArray(venuesList)) {
+        venuesList.forEach((v: any) => {
+          const vid = Number(v.id);
+          const vName = v.venue_name || v.name;
+          if (vid && vName) venueMap.set(vid, vName);
+          if (Array.isArray(v.courts)) {
+            v.courts.forEach((c: any) => {
+              const cid = Number(c.id);
+              const cName = c.court_name || c.name;
+              if (cid && cName) courtMap.set(cid, cName);
+            });
+          }
+        });
       }
 
-      // 2. Fetch directly from database backend API
-      const remoteBookings = await getUserBookings(currentUserId);
-      setBookings(Array.isArray(remoteBookings) ? remoteBookings : []);
+      const enrichedBookings = (Array.isArray(remoteBookings) ? remoteBookings : []).map((b: any) => {
+        const vid = Number(b.venueId || b.venue_id);
+        const cid = Number(b.courtId || b.court_id);
+        return {
+          ...b,
+          venueName: b.venueName || b.venue_name || (vid ? venueMap.get(vid) : undefined),
+          courtName: b.courtName || b.court_name || (cid ? courtMap.get(cid) : undefined),
+        };
+      });
+
+      setBookings(enrichedBookings);
     } catch (err) {
       console.warn('Error loading bookings from database:', err);
       setBookings([]);
@@ -64,6 +113,43 @@ export default function BookingsScreen() {
     fetchMyBookings();
   };
 
+  const handleCancelBooking = (booking: any) => {
+    const rawId = booking.id || booking.bookingid || booking.bookingId;
+    if (!rawId) return;
+    const numericId = Number(rawId);
+
+    Alert.alert(
+      'Cancel Booking',
+      `Are you sure you want to cancel booking #BC-${numericId}?`,
+      [
+        { text: 'Keep Booking', style: 'cancel' },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setCancellingId(numericId);
+              await cancelBooking(
+                numericId,
+                currentUserId,
+                'Cancelled by player from mobile app'
+              );
+              Alert.alert('Cancelled', `Booking #BC-${numericId} has been cancelled.`);
+              await fetchMyBookings();
+            } catch (err: any) {
+              Alert.alert(
+                'Cancellation Failed',
+                err?.message || 'Could not cancel this booking. Please try again.'
+              );
+            } finally {
+              setCancellingId(null);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const filteredBookings = bookings.filter((b) => {
     if (activeFilter === 'ALL') return true;
     return (b.bookingStatus || b.booking_status || 'PENDING').toUpperCase() === activeFilter;
@@ -71,9 +157,11 @@ export default function BookingsScreen() {
 
   const renderBookingItem = ({ item }: { item: any }) => {
     const status = (item.bookingStatus || item.booking_status || 'PENDING').toUpperCase();
-    const isConfirmed = status === 'CONFIRMED';
+    const statusMeta = STATUS_STYLE_MAP[status] || STATUS_STYLE_MAP.PENDING;
     const bookingId = item.id || item.bookingid || item.bookingId || 'N/A';
-    const venueName = item.venueName || item.venue_name || (item.venueId ? `Venue #${item.venueId}` : 'Box Cricket Turf');
+    const numericBookingId = Number(bookingId);
+    const venueId = item.venueId || item.venue_id;
+    const venueName = item.venueName || item.venue_name || (venueId ? `Venue #${venueId}` : 'Box Cricket Turf');
     const courtName = item.courtName || item.court_name || (item.courtId ? `Court #${item.courtId}` : 'Pitch 1');
     const date = item.bookingDate || item.booking_date || item.date || 'N/A';
     const time =
@@ -84,6 +172,9 @@ export default function BookingsScreen() {
         ? `${item.startTime} (${item.duration || 1} hr)`
         : 'Time N/A');
     const price = item.total || item.totalPrice || item.total_price || item.totalAmount || item.price || 0;
+    const canCancel = status === 'CONFIRMED' || status === 'PENDING';
+    const canRate = (status === 'CONFIRMED' || status === 'CHECKED_IN') && !!venueId;
+    const isCancelling = cancellingId === numericBookingId;
 
     return (
       <View style={styles.card}>
@@ -91,25 +182,10 @@ export default function BookingsScreen() {
           <View style={styles.idBox}>
             <Text style={styles.idText}>#BC-{bookingId}</Text>
           </View>
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: isConfirmed ? '#ECFDF5' : '#FFFBEB' },
-            ]}
-          >
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: isConfirmed ? '#10B981' : '#F59E0B' },
-              ]}
-            />
-            <Text
-              style={[
-                styles.statusText,
-                { color: isConfirmed ? '#065F46' : '#B45309' },
-              ]}
-            >
-              {status}
+          <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
+            <View style={[styles.statusDot, { backgroundColor: statusMeta.dot }]} />
+            <Text style={[styles.statusText, { color: statusMeta.text }]}>
+              {statusMeta.label}
             </Text>
           </View>
         </View>
@@ -146,6 +222,44 @@ export default function BookingsScreen() {
           <Text style={styles.totalLabel}>Total Amount</Text>
           <Text style={styles.totalValue}>₹{price}</Text>
         </View>
+
+        {(canRate || canCancel) && (
+          <View style={styles.actionsRow}>
+            {canRate && (
+              <TouchableOpacity
+                style={styles.rateBtn}
+                activeOpacity={0.8}
+                onPress={() =>
+                  router.push({
+                    pathname: '/Venuedetails',
+                    params: { id: String(venueId) },
+                  })
+                }
+              >
+                <Ionicons name="star-outline" size={14} color="#B45309" />
+                <Text style={styles.rateBtnText}>Rate Turf</Text>
+              </TouchableOpacity>
+            )}
+
+            {canCancel && (
+              <TouchableOpacity
+                style={[styles.cancelBtn, isCancelling && { opacity: 0.6 }]}
+                activeOpacity={0.8}
+                disabled={isCancelling}
+                onPress={() => handleCancelBooking(item)}
+              >
+                {isCancelling ? (
+                  <ActivityIndicator size="small" color="#DC2626" />
+                ) : (
+                  <>
+                    <Ionicons name="close-circle-outline" size={14} color="#DC2626" />
+                    <Text style={styles.cancelBtnText}>Cancel</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
       </View>
     );
   };
@@ -161,26 +275,40 @@ export default function BookingsScreen() {
       </View>
 
       {/* Filter Tabs */}
-      <View style={styles.filterRow}>
-        {(['ALL', 'CONFIRMED', 'PENDING'] as const).map((filter) => (
-          <TouchableOpacity
-            key={filter}
-            style={[
-              styles.filterTab,
-              activeFilter === filter && styles.filterTabActive,
-            ]}
-            onPress={() => setActiveFilter(filter)}
-          >
-            <Text
+      <View style={styles.filterContainer}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {(
+            [
+              { key: 'ALL', label: 'All' },
+              { key: 'CONFIRMED', label: 'Confirmed' },
+              { key: 'PENDING', label: 'Pending' },
+              { key: 'CHECKED_IN', label: 'Checked In' },
+              { key: 'CANCELLED', label: 'Cancelled' },
+            ] as const
+          ).map((filter) => (
+            <TouchableOpacity
+              key={filter.key}
               style={[
-                styles.filterTabText,
-                activeFilter === filter && styles.filterTabTextActive,
+                styles.filterTab,
+                activeFilter === filter.key && styles.filterTabActive,
               ]}
+              onPress={() => setActiveFilter(filter.key)}
             >
-              {filter === 'ALL' ? 'All' : filter === 'CONFIRMED' ? 'Confirmed' : 'Pending'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.filterTabText,
+                  activeFilter === filter.key && styles.filterTabTextActive,
+                ]}
+              >
+                {filter.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
       {/* Bookings List */}
@@ -251,11 +379,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#F3F4F6',
   },
+  filterContainer: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
   filterRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
     gap: 8,
   },
   filterTab: {
@@ -390,6 +522,44 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#10B981',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  rateBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#FFFBEB',
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  rateBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  cancelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#FEE2E2',
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  cancelBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#DC2626',
   },
   centerBox: {
     flex: 1,
