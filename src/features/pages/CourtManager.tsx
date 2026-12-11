@@ -11,7 +11,7 @@
 // Supports multiple court images upload via Cloudinary & http://localhost:3040/api/court/create
 // ============================================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Layers,
   Plus,
@@ -159,6 +159,9 @@ export default function CourtManager({
 
   const [formData, setFormData] = useState<CourtPayload>(initialForm);
 
+  const isFirstFilterRun = useRef(true);
+  const venuesRef = useRef<VenueItem[]>([]);
+
   // Fetch courts from backend using active filters: venueId, isActive, search
   const fetchFilteredCourts = async (
     vFilter = selectedVenueFilter,
@@ -177,11 +180,19 @@ export default function CourtManager({
       });
 
       if (isOwnerPanel) {
-        const ownerVenueIds = new Set(venues.map((v) => String(v.id)));
-        const scopedCourts = fetched.filter((c) => ownerVenueIds.has(String(c.venue_id)));
-        setCourts(scopedCourts);
-        if (onCourtsUpdated) {
-          onCourtsUpdated(scopedCourts.length);
+        const currentVenues = venuesRef.current;
+        if (currentVenues.length > 0) {
+          const ownerVenueIds = new Set(currentVenues.map((v) => String(v.id)));
+          const scopedCourts = fetched.filter((c) => ownerVenueIds.has(String(c.venue_id)));
+          setCourts(scopedCourts);
+          if (onCourtsUpdated) {
+            onCourtsUpdated(scopedCourts.length);
+          }
+        } else {
+          setCourts(fetched);
+          if (onCourtsUpdated) {
+            onCourtsUpdated(fetched.length);
+          }
         }
       } else {
         setCourts(fetched);
@@ -194,8 +205,12 @@ export default function CourtManager({
     }
   };
 
-  // Debounce backend query on filter/search change
+  // Debounce backend query on filter/search change (skip initial mount since loadData() handles it)
   useEffect(() => {
+    if (isFirstFilterRun.current) {
+      isFirstFilterRun.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       fetchFilteredCourts(selectedVenueFilter, statusFilter, searchTerm);
     }, 300);
@@ -213,6 +228,7 @@ export default function CourtManager({
       ]);
 
       const venueList = Array.isArray(venuesRes) ? venuesRes : (venuesRes?.data || []);
+      venuesRef.current = venueList;
       setVenues(venueList);
       setCategories(fetchedCategories);
 

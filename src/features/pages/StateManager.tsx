@@ -207,14 +207,14 @@ const StateManager: React.FC = () => {
       header: 'State Name',
       accessor: 'state_name',
       render: (item) => (
-        <span className="font-bold text-white">{item.state_name || item.name}</span>
+        <span className="font-semibold text-[#111827]">{item.state_name || item.name}</span>
       )
     },
     {
       header: 'Code',
       accessor: 'state_code',
       render: (item) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300 font-mono text-xs font-bold">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E5E7EB] text-[#111827] font-mono text-xs font-semibold">
           {item.state_code || 'N/A'}
         </span>
       )

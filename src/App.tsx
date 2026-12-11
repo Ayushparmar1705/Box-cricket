@@ -23,6 +23,8 @@ import OwnerRegister from './features/pages/OwnerRegister';
 import OwnerPayouts from './features/pages/OwnerPayouts';
 import StaffManager from './features/pages/StaffManager';
 import OwnerReviews from './features/pages/OwnerReviews';
+import TermsOfService from './features/pages/TermsOfService';
+import SupportPage from './features/pages/SupportPage';
 
 function App() {
   return (
@@ -37,6 +39,8 @@ function App() {
         <Route path="/owner-register" element={<OwnerRegister />} />
         <Route path="/login" element={<Navigate to="/player-login" replace />} />
         <Route path="/register" element={<Navigate to="/player-register" replace />} />
+        <Route path="/terms-service" element={<TermsOfService />} />
+        <Route path="/support" element={<SupportPage />} />
 
         {/* Player App Routes */}
         <Route path="/player-dashboard" element={<PlayerDashboard />} />

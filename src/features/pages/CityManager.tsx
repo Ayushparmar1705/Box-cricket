@@ -212,15 +212,15 @@ const CityManager: React.FC = () => {
       header: 'City Name',
       accessor: 'name',
       render: (item: CityData) => (
-        <span className="font-bold text-white">{item.name}</span>
+        <span className="font-semibold text-[#111827]">{item.name}</span>
       )
     },
     {
       header: 'State',
       accessor: 'stateName',
       render: (item: CityData) => (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold">
-          <Building2 size={12} className="text-slate-400" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-[#111827] text-xs font-medium">
+          <Building2 size={12} className="text-[#64748B]" />
           <span>{item.stateName || 'State Region'}</span>
         </span>
       )
@@ -229,8 +229,8 @@ const CityManager: React.FC = () => {
       header: 'Country',
       accessor: 'countryName',
       render: (item: CityData) => (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/60 border border-slate-700 text-slate-400 text-xs font-medium">
-          <Globe2 size={12} className="text-slate-500" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-[#64748B] text-xs font-medium">
+          <Globe2 size={12} className="text-[#64748B]" />
           <span>{item.countryName || 'Global'}</span>
         </span>
       )

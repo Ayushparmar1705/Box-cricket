@@ -200,38 +200,36 @@ const OwnerRequestManager: React.FC = () => {
     return null;
   };
 
-  return (
-    <div className="w-full text-slate-800 space-y-6 pb-12">
-      {/* Header Banner */}
-      <div className="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-8 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold tracking-wide uppercase">
-              <FileCheck size={14} />
-              Turf Owner Applications
+    return (
+      <div className="w-full text-[#111827] space-y-6 pb-10">
+        {/* Header Card */}
+        <div className="rounded-xl bg-[#FFFFFF] border border-[#E5E7EB] p-6 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[#4F46E5] text-[11px] font-semibold">
+                <FileCheck size={13} />
+                <span>Turf Owner Applications</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-[#111827] tracking-tight">
+                Turf Owner Requests
+              </h1>
+              <p className="text-[#64748B] text-xs sm:text-sm max-w-xl">
+                Review incoming registrations from prospective turf owners and verify tax and KYC document images.
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Turf Owner Requests
-            </h1>
-            <p className="text-slate-500 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Review and manage incoming registrations from prospective turf owners, verify tax and KYC document images.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={fetchRequests}
-              className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
-            >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-              Refresh Data
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={fetchRequests}
+                className="flex items-center gap-2 bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[#111827] px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                <span>Refresh Data</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
       {/* Error Alert */}
       {apiError && (
@@ -243,20 +241,20 @@ const OwnerRequestManager: React.FC = () => {
 
       {/* Analytics Counter Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold mb-2">
             <span>Total Requests</span>
-            <FileText size={18} className="text-emerald-600" />
+            <FileText size={17} className="text-[#4F46E5]" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900">{requests.length}</div>
+          <div className="text-2xl font-bold text-[#111827]">{requests.length}</div>
         </div>
 
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold mb-2">
             <span>Pending Approvals</span>
-            <Clock size={18} className="text-amber-500" />
+            <Clock size={17} className="text-amber-500" />
           </div>
-          <div className="text-2xl font-extrabold text-amber-600">
+          <div className="text-2xl font-bold text-amber-600">
             {requests.filter(r => !r.status || r.status.toUpperCase() === 'PENDING').length}
           </div>
         </div>

@@ -35,9 +35,9 @@ export function CommonTable<T extends { id?: string | number }>({
 
   return (
     <div
-      className={`w-full rounded-2xl border overflow-hidden transition-all ${
+      className={`w-full rounded-xl border overflow-hidden transition-all ${
         isLight
-          ? 'bg-white border-slate-200 shadow-sm text-slate-800'
+          ? 'bg-[#FFFFFF] border-[#E5E7EB] shadow-xs text-[#111827]'
           : 'bg-[#0d1322] border-slate-800/80 shadow-xl text-slate-100'
       }`}
     >
@@ -45,19 +45,19 @@ export function CommonTable<T extends { id?: string | number }>({
         <table className="w-full text-left text-xs sm:text-sm border-collapse">
           {/* --- TABLE HEADER --- */}
           <thead
-            className={`border-b text-[11px] font-bold uppercase tracking-wider ${
+            className={`border-b text-[11px] font-semibold uppercase tracking-wider ${
               isLight
-                ? 'bg-slate-50/90 border-slate-200 text-slate-500'
+                ? 'bg-[#F8FAFC] border-[#E5E7EB] text-[#64748B]'
                 : 'bg-[#090e1a] border-slate-800 text-slate-400'
             }`}
           >
             <tr>
-              <th className="px-5 py-4 w-14 text-center">#</th>
+              <th className="px-5 py-3.5 w-14 text-center">#</th>
               {columns.map((col, index) => (
                 <th
                   key={index}
-                  className={`px-5 py-4 font-bold ${
-                    isLight ? 'text-slate-700' : 'text-slate-300'
+                  className={`px-5 py-3.5 font-semibold ${
+                    isLight ? 'text-[#64748B]' : 'text-slate-300'
                   }`}
                 >
                   {col.header}
@@ -115,15 +115,15 @@ export function CommonTable<T extends { id?: string | number }>({
                   key={item.id ?? rowIndex}
                   className={`transition-colors group ${
                     isLight
-                      ? 'hover:bg-slate-50/90 border-b border-slate-100/60'
+                      ? 'hover:bg-[#F8FAFC]'
                       : 'hover:bg-slate-800/50'
                   }`}
                 >
                   {/* Row Number */}
                   <td
-                    className={`px-5 py-4 text-center font-mono text-xs transition-colors ${
+                    className={`px-5 py-3.5 text-center font-mono text-xs transition-colors ${
                       isLight
-                        ? 'text-slate-400 group-hover:text-emerald-600'
+                        ? 'text-[#64748B] group-hover:text-[#4F46E5]'
                         : 'text-slate-500 group-hover:text-emerald-400'
                     }`}
                   >
@@ -148,9 +148,9 @@ export function CommonTable<T extends { id?: string | number }>({
                               <button
                                 type="button"
                                 onClick={() => onView(item)}
-                                className={`p-2 rounded-xl transition-all border cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
                                   isLight
-                                    ? 'text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border-slate-200'
+                                    ? 'text-[#64748B] hover:text-[#4F46E5] bg-white hover:bg-indigo-50 border-[#E5E7EB]'
                                     : 'text-slate-300 hover:text-emerald-400 bg-slate-900/60 hover:bg-emerald-500/10 border-slate-800'
                                 }`}
                                 title="View Details"
@@ -165,9 +165,9 @@ export function CommonTable<T extends { id?: string | number }>({
                                   <button
                                     type="button"
                                     onClick={() => onEdit(item)}
-                                    className={`p-2 rounded-xl transition-all border cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                    className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
                                       isLight
-                                        ? 'text-cyan-700 bg-cyan-50/80 hover:bg-cyan-100/90 border-cyan-200'
+                                        ? 'text-[#4F46E5] bg-indigo-50/70 hover:bg-indigo-100 border-indigo-200'
                                         : 'text-cyan-400 bg-cyan-950/40 hover:bg-cyan-900/50 border-cyan-800/60'
                                     }`}
                                     title="Edit Record"
@@ -180,9 +180,9 @@ export function CommonTable<T extends { id?: string | number }>({
                                   <button
                                     type="button"
                                     onClick={() => onDelete(item)}
-                                    className={`p-2 rounded-xl transition-all border cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                    className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
                                       isLight
-                                        ? 'text-rose-700 bg-rose-50/80 hover:bg-rose-100/90 border-rose-200'
+                                        ? 'text-rose-600 bg-rose-50/70 hover:bg-rose-100 border-rose-200'
                                         : 'text-rose-400 bg-rose-950/40 hover:bg-rose-900/50 border-rose-800/60'
                                     }`}
                                     title="Delete Record"
@@ -198,9 +198,9 @@ export function CommonTable<T extends { id?: string | number }>({
                                   onClick={() =>
                                     onRestore ? onRestore(item) : onDelete ? onDelete(item) : undefined
                                   }
-                                  className={`p-2 rounded-xl transition-all border cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                  className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
                                     isLight
-                                      ? 'text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100/90 border-emerald-200'
+                                      ? 'text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100 border-emerald-200'
                                       : 'text-emerald-400 bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-800/60'
                                   }`}
                                   title="Restore Record"

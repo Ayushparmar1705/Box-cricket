@@ -140,39 +140,39 @@ const RoleManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in text-slate-800">
+    <div className="space-y-6 text-[#111827]">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shadow-xs">
-            <Shield className="w-6 h-6 stroke-[2.2]" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 text-[#4F46E5] flex items-center justify-center">
+            <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Role & Permission Management</h1>
-            <p className="text-xs text-slate-500">Manage available system roles and user assignments</p>
+            <h1 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">Role & Permission Management</h1>
+            <p className="text-xs text-[#64748B]">Manage available system roles and user assignments</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={loadRoles}
-            className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors border border-slate-200 cursor-pointer"
+            className="p-2 rounded-lg bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#111827] transition-colors border border-[#E5E7EB] cursor-pointer"
             title="Refresh Roles"
           >
-            <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={() => setIsAssignModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 font-semibold text-xs border border-emerald-200 transition-all shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4F46E5] font-semibold text-xs border border-indigo-200 transition-colors cursor-pointer"
           >
-            <UserPlus size={16} />
+            <UserPlus size={15} />
             Assign Role
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
-            <Plus size={16} />
+            <Plus size={15} />
             New Role
           </button>
         </div>
@@ -204,18 +204,18 @@ const RoleManager: React.FC = () => {
               {roles.map((r) => (
                 <div
                   key={r.id}
-                  className="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-emerald-500/40 hover:shadow-md transition-all group relative overflow-hidden shadow-xs"
+                  className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-5 hover:border-[#4F46E5]/40 transition-colors group shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center font-bold text-xs">
-                        <CheckCircle2 size={16} />
+                      <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#4F46E5] border border-indigo-100 flex items-center justify-center font-bold text-xs">
+                        <CheckCircle2 size={15} />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                        <h3 className="text-sm font-bold text-[#111827] group-hover:text-[#4F46E5] transition-colors">
                           {r.name}
                         </h3>
-                        <span className="text-[10px] font-mono text-slate-400">ID: {String(r.id || '').substring(0, 8)}...</span>
+                        <span className="text-[10px] font-mono text-[#64748B]">ID: {String(r.id || '').substring(0, 8)}...</span>
                       </div>
                     </div>
 
@@ -248,10 +248,10 @@ const RoleManager: React.FC = () => {
             Inspect User Assignments
           </h2>
 
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-sm">
+          <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xs">
             <form onSubmit={handleSearchUserRoles} className="space-y-3">
-              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                <Users size={14} className="text-emerald-600" />
+              <label className="text-xs font-semibold text-[#111827] flex items-center gap-1.5">
+                <Users size={14} className="text-[#4F46E5]" />
                 Find Roles by User ID
               </label>
               <div className="flex gap-2">

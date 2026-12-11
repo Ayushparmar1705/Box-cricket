@@ -68,9 +68,9 @@ export const CommonForm: React.FC<CommonFormProps> = ({
   const isLight = theme === 'light';
 
   // Base styling for form controls
-  const inputClass = `w-full rounded-xl border py-2.5 text-xs sm:text-sm font-medium transition-all focus:outline-none focus:ring-2 ${
+  const inputClass = `w-full rounded-lg border py-2 text-xs sm:text-sm font-medium transition-all focus:outline-none focus:ring-2 ${
     isLight
-      ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-emerald-500/20 focus:border-emerald-500'
+      ? 'bg-[#F8FAFC] border-[#E5E7EB] text-[#111827] placeholder-[#64748B] focus:bg-white focus:ring-[#4F46E5]/15 focus:border-[#4F46E5]'
       : 'bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:bg-slate-900 focus:ring-emerald-500/30 focus:border-emerald-500'
   }`;
 
@@ -263,7 +263,7 @@ export const CommonForm: React.FC<CommonFormProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            className="flex items-center justify-center py-2.5 px-6 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-md shadow-emerald-600/20"
+            className="flex items-center justify-center py-2 px-5 rounded-lg text-xs font-semibold text-white bg-[#4F46E5] hover:bg-indigo-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-xs"
           >
             {isLoading ? (
               <div className="flex items-center gap-2">

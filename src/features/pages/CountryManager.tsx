@@ -178,14 +178,14 @@ const CountryManager: React.FC = () => {
       header: 'Country Name',
       accessor: 'country_name',
       render: (item) => (
-        <span className="font-bold text-white">{item.country_name || item.name}</span>
+        <span className="font-semibold text-[#111827]">{item.country_name || item.name}</span>
       )
     },
     {
       header: 'Code',
       accessor: 'country_code',
       render: (item) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300 font-mono text-xs font-bold">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E5E7EB] text-[#111827] font-mono text-xs font-semibold">
           {item.country_code || item.code}
         </span>
       )
@@ -194,17 +194,16 @@ const CountryManager: React.FC = () => {
       header: 'Status',
       accessor: 'is_active',
       render: (item) => {
-        console.log(item)
         const isActive = item.is_active === false ? false : true;
         return (
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${isActive
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-              : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isActive
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-rose-50 text-rose-700 border border-rose-200'
               }`}
           >
             <span
-              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'
                 }`}
             />
             {isActive ? 'Active' : 'Inactive'}

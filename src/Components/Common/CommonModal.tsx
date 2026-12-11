@@ -75,9 +75,9 @@ export const CommonModal: React.FC<CommonModalProps> = ({
             <div className="flex items-center gap-3">
               {icon && (
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
                     isLight
-                      ? 'bg-emerald-50 text-emerald-600'
+                      ? 'bg-indigo-50 text-[#4F46E5] border border-indigo-100'
                       : 'bg-emerald-500/10 text-emerald-400'
                   }`}
                 >

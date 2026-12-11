@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 import { useLogin } from '../hooks/useLogin';
 
@@ -172,9 +173,9 @@ const AdminLogin: React.FC = () => {
 
           <p className="mt-8 text-center text-sm text-gray-500">
             Protected by reCAPTCHA and subject to the{' '}
-            <a href="#" className="font-medium text-gray-900 hover:underline">Privacy Policy</a>{' '}
+            <Link to="/terms-service" className="font-medium text-gray-900 hover:underline">Privacy Policy</Link>{' '}
             and{' '}
-            <a href="#" className="font-medium text-gray-900 hover:underline">Terms of Service</a>.
+            <Link to="/terms-service" className="font-medium text-gray-900 hover:underline">Terms of Service</Link>.
           </p>
         </div>
       </div>

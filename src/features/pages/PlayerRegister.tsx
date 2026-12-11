@@ -333,9 +333,9 @@ const PlayerRegister: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <span>© 2026 BoxCricket Network. Official Turf Management & League Portal.</span>
           <div className="flex items-center gap-4 text-[11px]">
-            <a href="#" className="hover:text-slate-700 transition-colors">Fair Play Rules</a>
-            <a href="#" className="hover:text-slate-700 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-slate-700 transition-colors">Support</a>
+            <Link to="/terms-service" className="hover:text-slate-700 transition-colors">Fair Play Rules</Link>
+            <Link to="/terms-service" className="hover:text-slate-700 transition-colors">Privacy Policy</Link>
+            <Link to="/support" className="hover:text-slate-700 transition-colors">Support</Link>
           </div>
         </div>
       </footer>
