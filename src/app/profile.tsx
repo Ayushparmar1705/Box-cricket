@@ -157,13 +157,13 @@ export default function ProfileScreen() {
       icon: 'help-circle-outline' as const,
       title: 'Help & Support',
       subtitle: 'FAQs, contact turf admin',
-      onPress: () => Alert.alert('Support', 'Contact us at support@boxcricket.com'),
+      onPress: () => router.push('/support' as any),
     },
     {
       icon: 'shield-checkmark-outline' as const,
       title: 'Privacy & Terms',
       subtitle: 'Terms of service & booking rules',
-      onPress: () => setShowTermsModal(true),
+      onPress: () => router.push('/terms-service' as any),
     },
   ];
 

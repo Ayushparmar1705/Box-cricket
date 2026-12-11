@@ -113,7 +113,7 @@ export default function Venuedetails() {
           setTotalReviews(summary.totalReviews || 0);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       isMounted = false;
@@ -567,7 +567,6 @@ export default function Venuedetails() {
             <TouchableOpacity
               style={styles.writeReviewBtn}
               onPress={() => setShowReviewForm((prev) => !prev)}
-              activeOpacity={0.8}
             >
               <Ionicons name={showReviewForm ? 'close' : 'create-outline'} size={15} color="#FFFFFF" />
               <Text style={styles.writeReviewBtnText}>
@@ -1005,13 +1004,23 @@ export default function Venuedetails() {
               </View>
             </View>
 
-            {/* Done CTA */}
+            {/* View All Bookings & Done CTAs */}
             <TouchableOpacity
               style={styles.successDoneBtn}
               activeOpacity={0.85}
+              onPress={() => {
+                setBookingSuccessData(null);
+                router.replace('/bookings');
+              }}
+            >
+              <Text style={styles.successDoneBtnText}>View All Bookings</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={{ marginTop: 10, paddingVertical: 8, alignItems: 'center' }}
+              activeOpacity={0.75}
               onPress={() => setBookingSuccessData(null)}
             >
-              <Text style={styles.successDoneBtnText}>Done</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#6B7280' }}>Stay Here</Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -18,6 +18,9 @@ export default function RootLayout() {
         <Stack.Screen name="bookings" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="Venuedetails" />
+        <Stack.Screen name="payment-success" />
+        <Stack.Screen name="terms-service" />
+        <Stack.Screen name="support" />
       </Stack>
     </>
   );

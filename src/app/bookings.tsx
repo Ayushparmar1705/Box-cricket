@@ -129,12 +129,16 @@ export default function BookingsScreen() {
           onPress: async () => {
             try {
               setCancellingId(numericId);
-              await cancelBooking(
+              const res = await cancelBooking(
                 numericId,
                 currentUserId,
                 'Cancelled by player from mobile app'
               );
-              Alert.alert('Cancelled', `Booking #BC-${numericId} has been cancelled.`);
+              const refundMsg =
+                res?.paymentStatus === 'REFUND_INITIATED'
+                  ? ' Your refund has been initiated.'
+                  : '';
+              Alert.alert('Cancelled', `Booking #BC-${numericId} has been cancelled.${refundMsg}`);
               await fetchMyBookings();
             } catch (err: any) {
               Alert.alert(
@@ -222,6 +226,20 @@ export default function BookingsScreen() {
           <Text style={styles.totalLabel}>Total Amount</Text>
           <Text style={styles.totalValue}>₹{price}</Text>
         </View>
+
+        {status === 'CANCELLED' &&
+          (item.paymentStatus === 'REFUND_INITIATED' || item.cancellationReason) && (
+            <View style={styles.cancelInfoBox}>
+              {item.paymentStatus === 'REFUND_INITIATED' && (
+                <Text style={styles.refundText}>Refund Initiated</Text>
+              )}
+              {!!item.cancellationReason && (
+                <Text style={styles.cancelReasonText} numberOfLines={1}>
+                  Reason: {item.cancellationReason}
+                </Text>
+              )}
+            </View>
+          )}
 
         {(canRate || canCancel) && (
           <View style={styles.actionsRow}>
@@ -560,6 +578,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#DC2626',
+  },
+  cancelInfoBox: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  refundText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#065F46',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  cancelReasonText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#6B7280',
+    textAlign: 'right',
   },
   centerBox: {
     flex: 1,

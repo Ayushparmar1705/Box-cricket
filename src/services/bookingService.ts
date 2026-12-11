@@ -258,11 +258,39 @@ export const processBookingWithPayment = async (params: {
   const redirectUrl = Linking.createURL('payment-success');
   const checkoutUrl = `${BASE_URL}/api/payments/checkout?bookingId=${bookingId}&orderId=${razorpayOrderId}&amount=${orderData.amount}&keyId=${orderData.keyId}&redirectUrl=${encodeURIComponent(redirectUrl)}`;
 
+  let paymentCompleted = false;
   try {
-    await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUrl);
+    const authResult = await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUrl);
+    if (authResult.type === 'success') {
+      paymentCompleted = true;
+    }
   } catch {
     // Fallback if auth session is cancelled or not supported
     await WebBrowser.openBrowserAsync(checkoutUrl);
+  }
+
+  // Verify actual booking/payment status from backend so cancelled checkouts aren't treated as confirmed
+  if (!paymentCompleted) {
+    try {
+      const checkRes = await fetch(`${BASE_URL}/api/bookings/${bookingId}`);
+      if (checkRes.ok) {
+        const latest = await checkRes.json();
+        const latestStatus = String(latest?.bookingStatus || '').toUpperCase();
+        const latestPay = String(latest?.paymentStatus || '').toUpperCase();
+        if (latestStatus === 'CONFIRMED' || latestPay === 'SUCCESS') {
+          return {
+            ...latest,
+            id: bookingId,
+            bookingStatus: 'CONFIRMED',
+            paymentStatus: 'SUCCESS',
+            orderId: razorpayOrderId,
+          };
+        }
+      }
+    } catch {
+      // ignore network check error
+    }
+    throw new Error('Payment was not completed. You can retry from My Bookings.');
   }
 
   return {
