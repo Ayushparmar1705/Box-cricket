@@ -178,4 +178,55 @@ public class Ownerrequestcontroller {
         ApiResponse response = service.rejectRequest(id, remark, approvedBy);
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Get the logged-in owner's subscription status & plan
+     */
+    @GetMapping("/subscription")
+    public ResponseEntity<ApiResponse> getOwnerSubscription(
+            @RequestParam(required = false) Integer userId,
+            Authentication authentication) {
+        Integer targetUserId = userId;
+        if (targetUserId == null && authentication != null && authentication.getName() != null) {
+            try {
+                targetUserId = Integer.parseInt(authentication.getName());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (targetUserId == null || targetUserId <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiResponse(false, "User ID is required", null));
+        }
+        return ResponseEntity.ok(service.getOwnerSubscription(targetUserId));
+    }
+
+    /**
+     * Activate or update the owner's subscription plan
+     */
+    @PutMapping("/subscription")
+    public ResponseEntity<ApiResponse> selectOwnerSubscription(
+            @RequestBody java.util.Map<String, Object> body,
+            Authentication authentication) {
+        Integer targetUserId = null;
+        if (body.get("userId") != null) {
+            try {
+                targetUserId = Integer.parseInt(String.valueOf(body.get("userId")));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (targetUserId == null && authentication != null && authentication.getName() != null) {
+            try {
+                targetUserId = Integer.parseInt(authentication.getName());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (targetUserId == null || targetUserId <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiResponse(false, "User ID is required", null));
+        }
+        String plan = body.get("plan") != null ? String.valueOf(body.get("plan")) : "";
+        ApiResponse response = service.selectOwnerSubscription(targetUserId, plan);
+        HttpStatus status = response.isSuccess() ? HttpStatus.OK : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status).body(response);
+    }
 }

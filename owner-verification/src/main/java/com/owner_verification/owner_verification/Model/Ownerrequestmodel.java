@@ -59,4 +59,13 @@ public class Ownerrequestmodel {
     @UpdateTimestamp
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
+
+    @Column(name = "subscription_plan")
+    private String subscriptionPlan; // STARTER, PRO, ENTERPRISE
+
+    @Column(name = "subscription_status")
+    private String subscriptionStatus; // ACTIVE, NONE
+
+    @Column(name = "subscription_selected_at")
+    private LocalDateTime subscriptionSelectedAt;
 }

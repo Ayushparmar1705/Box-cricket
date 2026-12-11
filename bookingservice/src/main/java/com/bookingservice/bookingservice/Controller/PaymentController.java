@@ -137,23 +137,51 @@ public class PaymentController {
                                     razorpay_signature: response.razorpay_signature
                                 })
                             })
-                            .then(function(res) { return res.json(); })
+                            .then(function(res) {
+                                if (!res.ok) {
+                                    return res.json().then(function(errData) {
+                                        throw new Error(errData.message || errData.error || 'Payment verification failed');
+                                    });
+                                }
+                                return res.json();
+                            })
                             .then(function(data) {
                                 document.getElementById('content').innerHTML =
                                     '<div style="font-size:48px; color:#10B981; margin-bottom:12px;">&#10004;</div>' +
                                     '<div class="title" style="color:#10B981;">Payment Successful!</div>' +
                                     '<p class="sub">Returning to Box Cricket app...</p>';
-                                if (redirectUrl && redirectUrl.length > 0) {
+                                if (window.ReactNativeWebView) {
+                                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                                        type: 'PAYMENT_SUCCESS',
+                                        bookingId: %d
+                                    }));
+                                } else if (redirectUrl && redirectUrl.length > 0) {
                                     setTimeout(function() {
                                         window.location.href = redirectUrl;
-                                    }, 800);
+                                    }, 600);
                                 }
                             })
                             .catch(function(err) {
                                 document.getElementById('content').innerHTML =
                                     '<div class="title" style="color:#EF4444;">Verification Failed</div>' +
-                                    '<p class="sub">' + err + '</p>';
+                                    '<p class="sub">' + (err.message || err) + '</p>';
+                                if (window.ReactNativeWebView) {
+                                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                                        type: 'PAYMENT_FAILED',
+                                        message: err.message || String(err)
+                                    }));
+                                }
                             });
+                        },
+                        "modal": {
+                            "ondismiss": function() {
+                                if (window.ReactNativeWebView) {
+                                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                                        type: 'PAYMENT_DISMISSED',
+                                        bookingId: %d
+                                    }));
+                                }
+                            }
                         },
                         "theme": {
                             "color": "#183D30"
@@ -164,12 +192,12 @@ public class PaymentController {
                         rzp.open();
                     };
                     window.onload = function() {
-                        setTimeout(function(){ rzp.open(); }, 500);
+                        setTimeout(function(){ rzp.open(); }, 400);
                     };
                 </script>
             </body>
             </html>
-            """.formatted(bookingId, amountInRupees, redirectUrl, keyId, amount, bookingId, orderId);
+            """.formatted(bookingId, amountInRupees, redirectUrl, keyId, amount, bookingId, orderId, bookingId, bookingId);
 
         return ResponseEntity.ok(html);
     }
