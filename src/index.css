@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,6 +7,44 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-admin: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Admin Premium Black Theme Tokens */
+    --admin-bg-main: #09090B;
+    --admin-bg-sidebar: #0C0C0F;
+    --admin-bg-header: #09090B;
+    --admin-bg-card: #141416;
+    --admin-bg-secondary: #18181B;
+    --admin-bg-modal: #18181B;
+    --admin-bg-dropdown: #1C1C1F;
+    --admin-bg-input: #18181B;
+    --admin-bg-hover: #232326;
+    --admin-bg-selected: #27272A;
+
+    --admin-text-primary: #FAFAFA;
+    --admin-text-secondary-heading: #E4E4E7;
+    --admin-text-body: #D4D4D8;
+    --admin-text-secondary: #A1A1AA;
+    --admin-text-muted: #909099;
+    --admin-text-disabled: #62626B;
+
+    --admin-border-default: #27272A;
+    --admin-border-subtle: #202023;
+    --admin-border-hover: #3F3F46;
+    --admin-border-focus: #A78BFA;
+    --admin-border-modal: #303034;
+
+    --admin-accent: #8B5CF6;
+    --admin-accent-btn: #7C3AED;
+    --admin-accent-btn-hover: #6D28D9;
+    --admin-accent-text: #A78BFA;
+    --admin-accent-bg: rgba(139, 92, 246, 0.12);
+    --admin-accent-border: rgba(139, 92, 246, 0.25);
+
+    --admin-success: #34D399;
+    --admin-warning: #FBBF24;
+    --admin-error: #F87171;
+    --admin-info: #60A5FA;
   }
 
   body {
@@ -16,7 +54,55 @@
   }
 }
 
-/* Custom Sleek Dark Scrollbar */
+/* Scoped Admin Panel Theme */
+.admin-theme {
+  font-family: var(--font-admin);
+  background-color: var(--admin-bg-main);
+  color: var(--admin-text-body);
+  color-scheme: dark;
+}
+
+.admin-theme ::selection {
+  background-color: rgba(139, 92, 246, 0.35);
+  color: #FAFAFA;
+}
+
+/* Admin Scoped Scrollbar */
+.admin-theme ::-webkit-scrollbar,
+.admin-theme::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-theme ::-webkit-scrollbar-track,
+.admin-theme::-webkit-scrollbar-track {
+  background: #09090B;
+}
+
+.admin-theme ::-webkit-scrollbar-thumb,
+.admin-theme::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 9999px;
+}
+
+.admin-theme ::-webkit-scrollbar-thumb:hover,
+.admin-theme::-webkit-scrollbar-thumb:hover {
+  background: #3F3F46;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Global Custom Sleek Dark Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

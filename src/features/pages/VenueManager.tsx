@@ -61,8 +61,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   const location = useLocation();
   const isOwnerPanel = location.pathname.includes('/owner-') || isOwner();
   const currentOwnerId = isOwnerPanel ? getCurrentUserId() : null;
-  const isLight = true;
-  const tableTheme: 'light' | 'dark' = 'light';
+  const isLight = isOwnerPanel;
+  const tableTheme: 'light' | 'dark' = isLight ? 'light' : 'dark';
 
   // ============================================================================
   // SECTION 1: COMPONENT STATE
@@ -372,10 +372,10 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         return (
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold overflow-hidden shadow-xs border ${
+              className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 font-bold overflow-hidden border ${
                 isLight
-                  ? 'bg-emerald-50 border-emerald-100 text-emerald-700'
-                  : 'bg-emerald-950/40 border-emerald-800/60 text-emerald-400'
+                  ? 'bg-emerald-50 border-emerald-100 text-emerald-700 shadow-xs'
+                  : 'bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)] text-[#A78BFA]'
               }`}
             >
               {item.imageUrl ? (
@@ -386,23 +386,23 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
             </div>
             <div>
               <div
-                className={`font-bold text-xs sm:text-sm ${
-                  isLight ? 'text-slate-900' : 'text-slate-100'
+                className={`font-medium text-[14px] ${
+                  isLight ? 'text-slate-900 font-bold text-xs sm:text-sm' : 'text-[#FAFAFA]'
                 }`}
               >
                 {venueTitle}
               </div>
               <div
-                className={`text-[11px] flex items-center gap-1 mt-0.5 ${
-                  isLight ? 'text-slate-500' : 'text-slate-400'
+                className={`text-[12px] flex items-center gap-1 mt-0.5 ${
+                  isLight ? 'text-slate-500 text-[11px]' : 'text-[#909099]'
                 }`}
               >
-                <MapPin size={11} className="text-emerald-500 shrink-0" />
+                <MapPin size={11} className={isLight ? 'text-emerald-500 shrink-0' : 'text-[#A78BFA] shrink-0'} />
                 <span
                   className={`font-medium px-1.5 py-0.5 rounded border ${
                     isLight
                       ? 'text-emerald-800 bg-emerald-50 border-emerald-100'
-                      : 'text-emerald-300 bg-emerald-950/50 border-emerald-800/60'
+                      : 'text-[#A78BFA] bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)]'
                   }`}
                 >
                   {cityName}
@@ -424,16 +424,16 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       render: (item: VenueItem) => (
         <div className="text-xs">
           <span
-            className={`inline-flex items-center gap-1 font-semibold ${
-              isLight ? 'text-slate-700' : 'text-slate-200'
+            className={`inline-flex items-center gap-1 font-medium ${
+              isLight ? 'text-slate-700 font-semibold' : 'text-[#E4E4E7]'
             }`}
           >
-            <Clock size={12} className="text-amber-500" />
+            <Clock size={12} className={isLight ? 'text-amber-500' : 'text-[#FBBF24]'} />
             {item.opening_time} - {item.closing_time}
           </span>
           <span
-            className={`block text-[10px] font-medium ${
-              isLight ? 'text-slate-400' : 'text-slate-500'
+            className={`block text-[11px] ${
+              isLight ? 'text-slate-400 text-[10px] font-medium' : 'text-[#909099]'
             }`}
           >
             Daily Slots
@@ -447,19 +447,19 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       render: (item: VenueItem) => (
         <div className="text-xs space-y-0.5">
           <div
-            className={`font-semibold flex items-center gap-1 ${
-              isLight ? 'text-slate-800' : 'text-slate-200'
+            className={`font-medium flex items-center gap-1 ${
+              isLight ? 'text-slate-800 font-semibold' : 'text-[#E4E4E7]'
             }`}
           >
-            <Phone size={12} className="text-emerald-500" />
+            <Phone size={12} className={isLight ? 'text-emerald-500' : 'text-[#A78BFA]'} />
             <span>{item.contact_number || item.phone_number}</span>
           </div>
           <div
-            className={`text-[11px] truncate max-w-xs flex items-center gap-1 ${
-              isLight ? 'text-slate-500' : 'text-slate-400'
+            className={`text-[12px] truncate max-w-xs flex items-center gap-1 ${
+              isLight ? 'text-slate-500 text-[11px]' : 'text-[#909099]'
             }`}
           >
-            <Mail size={12} className="text-slate-400" />
+            <Mail size={12} className={isLight ? 'text-slate-400' : 'text-[#909099]'} />
             <span>{item.email}</span>
           </div>
         </div>
@@ -471,11 +471,11 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       render: (item: VenueItem) => (
         <div className="text-xs space-y-0.5">
           <div
-            className={`text-[11px] font-mono flex items-center gap-1 ${
-              isLight ? 'text-slate-500' : 'text-slate-400'
+            className={`text-[12px] font-mono flex items-center gap-1 ${
+              isLight ? 'text-slate-500 text-[11px]' : 'text-[#A1A1AA]'
             }`}
           >
-            <MapPin size={11} className="text-emerald-500" />
+            <MapPin size={11} className={isLight ? 'text-emerald-500' : 'text-[#A78BFA]'} />
             <span>
               {Number(item.latitude || 0).toFixed(4)}, {Number(item.longitude || 0).toFixed(4)}
             </span>
@@ -485,7 +485,9 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
               href={item.google_map_link}
               target="_blank"
               rel="noreferrer"
-              className="text-emerald-500 hover:text-emerald-400 font-semibold underline text-[11px] inline-flex items-center gap-0.5"
+              className={`font-medium underline text-[12px] inline-flex items-center gap-0.5 ${
+                isLight ? 'text-emerald-500 hover:text-emerald-400 font-semibold text-[11px]' : 'text-[#A78BFA] hover:text-[#FAFAFA]'
+              }`}
             >
               Open in Maps <ExternalLink size={10} />
             </a>
@@ -498,19 +500,19 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       accessor: 'is_active',
       render: (item: VenueItem) => (
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
             item.is_active !== false
               ? isLight
-                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px] py-1'
+                : 'bg-[#34D399]/10 border border-[#34D399]/25 text-[#34D399]'
               : isLight
-              ? 'bg-rose-50 border border-rose-200 text-rose-700'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              ? 'bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] py-1'
+              : 'bg-[#F87171]/10 border border-[#F87171]/25 text-[#F87171]'
           }`}
         >
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              item.is_active !== false ? 'bg-emerald-500' : 'bg-rose-500'
+              item.is_active !== false ? (isLight ? 'bg-emerald-500' : 'bg-[#34D399]') : (isLight ? 'bg-rose-500' : 'bg-[#F87171]')
             }`}
           />
           <span>{item.is_active !== false ? 'Active' : 'Inactive'}</span>
@@ -567,8 +569,11 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       type: 'custom',
       colSpan: 2,
       renderCustom: (formData, onChange) => (
-        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2">
+        <div className={`p-3 rounded-[12px] border space-y-2 ${
+          isLight ? 'bg-slate-50 border-slate-200/80' : 'bg-[#141416] border-[#27272A]'
+        }`}>
           <VenueLocationPicker
+            theme={tableTheme}
             value={{
               address: formData.address || '',
               latitude: Number(formData.latitude) || 23.04009,
@@ -653,13 +658,15 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {showTitle && (
           <div>
-            <h2 className={`text-lg font-bold flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              <Building2 className="w-5 h-5 text-emerald-500" />
+            <h2 className={`flex items-center gap-2.5 ${
+              isLight ? 'text-lg font-bold text-slate-900' : 'text-[26px] font-semibold tracking-[-0.02em] text-[#FAFAFA]'
+            }`}>
+              <Building2 className={`w-5 h-5 ${isLight ? 'text-emerald-500' : 'text-[#A78BFA]'}`} />
               <span>
                 {filterActive ? 'Active Venues' : 'Deactivated Venues'} ({venues.length})
               </span>
             </h2>
-            <p className={`text-xs mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+            <p className={`mt-1 ${isLight ? 'text-xs text-slate-500' : 'text-[14px] text-[#A1A1AA]'}`}>
               Manage your box cricket grounds and arena locations
             </p>
           </div>
@@ -667,10 +674,10 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
 
         <div className="flex items-center gap-3 ml-auto flex-wrap sm:flex-nowrap">
           {/* Active / Inactive Filter */}
-          <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-xs text-xs ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0d1322] border-slate-800'
+          <div className={`flex items-center gap-1.5 border rounded-[8px] px-3 text-[13px] ${
+            isLight ? 'py-1.5 bg-white border-slate-200 shadow-xs' : 'h-10 bg-[#18181B] border-[#27272A] hover:border-[#3F3F46]'
           }`}>
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <Filter className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#A1A1AA]'}`} />
             <select
               value={filterActive ? 'true' : 'false'}
               onChange={(e) => {
@@ -678,14 +685,14 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
                 setFilterActive(isAct);
                 loadVenues(isAct);
               }}
-              className={`bg-transparent font-bold outline-none cursor-pointer ${
-                isLight ? 'text-slate-700' : 'text-slate-200'
+              className={`bg-transparent font-medium outline-none cursor-pointer ${
+                isLight ? 'text-slate-700 font-bold' : 'text-[#E4E4E7]'
               }`}
             >
-              <option value="true" className={isLight ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>
+              <option value="true" className={isLight ? 'text-slate-900 bg-white' : 'text-[#FAFAFA] bg-[#1C1C1F]'}>
                 Active Venues
               </option>
-              <option value="false" className={isLight ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>
+              <option value="false" className={isLight ? 'text-slate-900 bg-white' : 'text-[#FAFAFA] bg-[#1C1C1F]'}>
                 Deactivated Venues
               </option>
             </select>
@@ -695,20 +702,24 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
           <button
             onClick={() => loadVenues(filterActive)}
             disabled={isLoadingVenues}
-            className={`p-2.5 rounded-xl border transition-all cursor-pointer shadow-xs disabled:opacity-50 ${
+            className={`rounded-[8px] border transition-colors duration-[180ms] cursor-pointer disabled:opacity-50 ${
               isLight
-                ? 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
-                : 'bg-[#0d1322] border-slate-800 text-slate-300 hover:text-white'
+                ? 'p-2.5 bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs'
+                : 'h-10 w-10 flex items-center justify-center bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] hover:bg-[#232326] text-[#A1A1AA] hover:text-[#FAFAFA]'
             }`}
             title="Refresh List"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoadingVenues ? 'animate-spin text-emerald-500' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoadingVenues ? (isLight ? 'animate-spin text-emerald-500' : 'animate-spin text-[#A78BFA]') : ''}`} />
           </button>
 
           {/* Open Add Venue Modal */}
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer shrink-0"
+            className={`px-4 rounded-[8px] text-white transition-colors duration-[180ms] flex items-center gap-2 cursor-pointer shrink-0 ${
+              isLight
+                ? 'py-2.5 font-bold text-xs bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20'
+                : 'h-10 font-medium text-[14px] bg-[#7C3AED] hover:bg-[#6D28D9]'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>List New Venue</span>
@@ -718,16 +729,16 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
 
       {/* ── Search Input ── */}
       <div className="relative">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${isLight ? 'text-slate-400' : 'text-[#909099]'}`} />
         <input
           type="text"
           placeholder="Search venue by name, phone, or email..."
           value={searchQuery}
           onChange={(e) => searchVenue(e)}
-          className={`w-full border rounded-2xl py-2.5 pl-10 pr-4 text-xs placeholder-slate-400 focus:outline-none focus:border-emerald-500 shadow-xs transition-colors ${
+          className={`w-full border pl-10 pr-4 focus:outline-none transition-all duration-[180ms] ${
             isLight
-              ? 'bg-white border-slate-200 text-slate-800'
-              : 'bg-slate-900 border-slate-800 text-white'
+              ? 'py-2.5 rounded-2xl text-xs bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-emerald-500 shadow-xs'
+              : 'h-[42px] rounded-[8px] text-[14px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20'
           }`}
         />
       </div>
@@ -735,14 +746,14 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       {/* ── Venues Table View ── */}
       {isLoadingVenues ? (
         <div
-          className={`p-12 text-center space-y-3 rounded-2xl border ${
+          className={`p-12 text-center space-y-3 rounded-[12px] border ${
             isLight
               ? 'bg-white border-slate-200 shadow-sm'
-              : 'bg-[#0d1322] border-slate-800 shadow-xl'
+              : 'bg-[#141416] border-[#27272A]'
           }`}
         >
-          <RefreshCw className="w-8 h-8 animate-spin text-emerald-500 mx-auto" />
-          <h3 className={`text-sm font-bold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>
+          <RefreshCw className={`w-7 h-7 animate-spin mx-auto ${isLight ? 'text-emerald-500' : 'text-[#A78BFA]'}`} />
+          <h3 className={`text-[14px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>
             Loading Venues...
           </h3>
         </div>
@@ -758,8 +769,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
             isActive={filterActive}
             theme={tableTheme}
           />
-          <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 text-xs px-2 ${
-            isLight ? 'text-slate-500' : 'text-slate-400'
+          <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] px-1 ${
+            isLight ? 'text-slate-500 text-xs' : 'text-[#A1A1AA]'
           }`}>
             <span>
               Showing {venues.length} {filterActive ? 'active' : 'deactivated'} venue(s)
@@ -771,18 +782,26 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
                   type="button"
                   disabled={currentPage <= 0 || isLoadingVenues}
                   onClick={() => loadVenues(filterActive, currentPage - 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+                  className={`px-3 py-1.5 rounded-[8px] border font-medium disabled:opacity-40 cursor-pointer transition-colors ${
+                    isLight
+                      ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
+                      : 'border-[#3F3F46] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA]'
+                  }`}
                 >
                   Previous
                 </button>
-                <span className="font-semibold text-slate-700">
+                <span className={`font-medium ${isLight ? 'text-slate-700 font-semibold' : 'text-[#E4E4E7]'}`}>
                   Page {currentPage + 1} of {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={currentPage + 1 >= totalPages || isLoadingVenues}
                   onClick={() => loadVenues(filterActive, currentPage + 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+                  className={`px-3 py-1.5 rounded-[8px] border font-medium disabled:opacity-40 cursor-pointer transition-colors ${
+                    isLight
+                      ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
+                      : 'border-[#3F3F46] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA]'
+                  }`}
                 >
                   Next
                 </button>
@@ -846,9 +865,9 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         theme={tableTheme}
       >
         {selectedVenue && (
-          <div className="space-y-5 text-xs">
+          <div className="space-y-5 text-[13px]">
             {selectedVenue.imageUrl && (
-              <div className="w-full h-48 rounded-2xl overflow-hidden border border-slate-200">
+              <div className={`w-full h-48 rounded-[12px] overflow-hidden border ${isLight ? 'border-slate-200' : 'border-[#27272A]'}`}>
                 <img
                   src={selectedVenue.imageUrl}
                   alt={selectedVenue.venue_name || selectedVenue.name}
@@ -860,70 +879,70 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
             {/* 4 Details Grid Boxes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div
-                className={`p-3 rounded-2xl border space-y-0.5 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">City</span>
-                <p className={`font-bold text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>City</span>
+                <p className={`font-medium text-[14px] ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>
                   {availableCities.find((c) => String(c.id) === String(selectedVenue.city_id || selectedVenue.city))
                     ?.city_name || `City #${selectedVenue.city_id || selectedVenue.city}`}
                 </p>
               </div>
 
               <div
-                className={`p-3 rounded-2xl border space-y-0.5 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Operating Timings</span>
-                <p className="font-bold text-emerald-500 text-sm">
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Operating Timings</span>
+                <p className={`font-medium text-[14px] ${isLight ? 'text-emerald-500 font-bold' : 'text-[#34D399]'}`}>
                   {selectedVenue.opening_time} - {selectedVenue.closing_time}
                 </p>
               </div>
 
               <div
-                className={`p-3 rounded-2xl border space-y-0.5 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Phone</span>
-                <p className={`font-bold text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Phone</span>
+                <p className={`font-medium text-[14px] ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>
                   {selectedVenue.contact_number || selectedVenue.phone_number}
                 </p>
               </div>
 
               <div
-                className={`p-3 rounded-2xl border space-y-0.5 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Email</span>
-                <p className={`font-bold text-sm truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>{selectedVenue.email}</p>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Email</span>
+                <p className={`font-medium text-[14px] truncate ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>{selectedVenue.email}</p>
               </div>
             </div>
 
             {/* Street Address */}
             {selectedVenue.address && (
               <div
-                className={`p-3 rounded-2xl border space-y-1 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Street Address</span>
-                <p className={`font-medium ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{selectedVenue.address}</p>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Street Address</span>
+                <p className={`font-normal ${isLight ? 'text-slate-800 font-medium' : 'text-[#D4D4D8]'}`}>{selectedVenue.address}</p>
               </div>
             )}
 
             {/* Description */}
             {selectedVenue.description && (
               <div
-                className={`p-3 rounded-2xl border space-y-1 ${
-                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-slate-900 border-slate-800'
+                className={`p-3.5 rounded-[10px] border space-y-1 ${
+                  isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Description</span>
-                <p className={isLight ? 'text-slate-700' : 'text-slate-300'}>{selectedVenue.description}</p>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Description</span>
+                <p className={isLight ? 'text-slate-700' : 'text-[#A1A1AA]'}>{selectedVenue.description}</p>
               </div>
             )}
 
@@ -932,10 +951,10 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
               <button
                 type="button"
                 onClick={() => setSelectedVenue(null)}
-                className={`px-5 py-2 rounded-xl font-bold cursor-pointer transition-colors ${
+                className={`h-10 px-5 rounded-[8px] font-medium cursor-pointer transition-colors ${
                   isLight
-                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold'
+                    : 'bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] text-[#FAFAFA]'
                 }`}
               >
                 Close
@@ -957,11 +976,11 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         message={
           <p>
             Are you sure you want to{' '}
-            <span className="font-semibold text-slate-800">
+            <span className={`font-medium ${isLight ? 'text-slate-800 font-semibold' : 'text-[#D4D4D8]'}`}>
               {venueToDelete?.is_active === false ? 'activate' : 'deactivate'}
             </span>{' '}
             venue{' '}
-            <span className="font-bold text-slate-900">
+            <span className={`font-semibold ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>
               "{venueToDelete?.venue_name || venueToDelete?.name}"
             </span>
             ?
@@ -969,7 +988,7 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         }
         confirmText={venueToDelete?.is_active === false ? 'Activate' : 'Deactivate'}
         isLoading={isDeleting}
-        theme="light"
+        theme={tableTheme}
       />
     </div>
   );

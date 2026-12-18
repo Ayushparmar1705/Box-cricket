@@ -35,20 +35,20 @@ export function CommonTable<T extends { id?: string | number }>({
 
   return (
     <div
-      className={`w-full rounded-xl border overflow-hidden transition-all ${
+      className={`w-full rounded-[12px] border overflow-hidden transition-all duration-[180ms] ${
         isLight
           ? 'bg-[#FFFFFF] border-[#E5E7EB] shadow-xs text-[#111827]'
-          : 'bg-[#0d1322] border-slate-800/80 shadow-xl text-slate-100'
+          : 'bg-[#141416] border-[#27272A] text-[#D4D4D8]'
       }`}
     >
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs sm:text-sm border-collapse">
+        <table className="w-full text-left text-[14px] border-collapse">
           {/* --- TABLE HEADER --- */}
           <thead
-            className={`border-b text-[11px] font-semibold uppercase tracking-wider ${
+            className={`border-b text-[12px] font-medium uppercase tracking-wider ${
               isLight
                 ? 'bg-[#F8FAFC] border-[#E5E7EB] text-[#64748B]'
-                : 'bg-[#090e1a] border-slate-800 text-slate-400'
+                : 'bg-[#18181B] border-[#27272A] text-[#A1A1AA]'
             }`}
           >
             <tr>
@@ -56,8 +56,8 @@ export function CommonTable<T extends { id?: string | number }>({
               {columns.map((col, index) => (
                 <th
                   key={index}
-                  className={`px-5 py-3.5 font-semibold ${
-                    isLight ? 'text-[#64748B]' : 'text-slate-300'
+                  className={`px-5 py-3.5 font-medium ${
+                    isLight ? 'text-[#64748B]' : 'text-[#A1A1AA]'
                   }`}
                 >
                   {col.header}
@@ -71,7 +71,7 @@ export function CommonTable<T extends { id?: string | number }>({
             className={`divide-y ${
               isLight
                 ? 'divide-slate-100 bg-white'
-                : 'divide-slate-800/60 bg-[#0d1322]'
+                : 'divide-[#27272A] bg-[#141416]'
             }`}
           >
             {data.length === 0 ? (
@@ -79,29 +79,29 @@ export function CommonTable<T extends { id?: string | number }>({
                 <td
                   colSpan={columns.length + 1}
                   className={`px-6 py-16 text-center ${
-                    isLight ? 'text-slate-400' : 'text-slate-500'
+                    isLight ? 'text-slate-400' : 'text-[#909099]'
                   }`}
                 >
                   <div className="flex flex-col items-center justify-center gap-2.5">
                     <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${
+                      className={`w-12 h-12 rounded-[12px] flex items-center justify-center border ${
                         isLight
                           ? 'bg-slate-100 text-slate-400 border-slate-200'
-                          : 'bg-slate-900 text-slate-500 border-slate-800'
+                          : 'bg-[#18181B] text-[#A1A1AA] border-[#27272A]'
                       }`}
                     >
-                      <Inbox size={24} />
+                      <Inbox size={22} />
                     </div>
                     <p
-                      className={`text-sm font-semibold ${
-                        isLight ? 'text-slate-800' : 'text-slate-300'
+                      className={`text-[15px] font-medium ${
+                        isLight ? 'text-slate-800' : 'text-[#FAFAFA]'
                       }`}
                     >
                       No records found
                     </p>
                     <p
-                      className={`text-xs ${
-                        isLight ? 'text-slate-400' : 'text-slate-500'
+                      className={`text-[13px] ${
+                        isLight ? 'text-slate-400' : 'text-[#909099]'
                       }`}
                     >
                       Try adjusting your filters or search terms
@@ -113,18 +113,18 @@ export function CommonTable<T extends { id?: string | number }>({
               data.map((item, rowIndex) => (
                 <tr
                   key={item.id ?? rowIndex}
-                  className={`transition-colors group ${
+                  className={`transition-colors duration-[150ms] group min-h-[52px] ${
                     isLight
                       ? 'hover:bg-[#F8FAFC]'
-                      : 'hover:bg-slate-800/50'
+                      : 'hover:bg-[#1C1C1F]'
                   }`}
                 >
                   {/* Row Number */}
                   <td
-                    className={`px-5 py-3.5 text-center font-mono text-xs transition-colors ${
+                    className={`px-5 py-3.5 text-center font-mono text-[13px] transition-colors duration-[150ms] ${
                       isLight
                         ? 'text-[#64748B] group-hover:text-[#4F46E5]'
-                        : 'text-slate-500 group-hover:text-emerald-400'
+                        : 'text-[#909099] group-hover:text-[#A78BFA]'
                     }`}
                   >
                     {rowIndex + 1}
@@ -134,7 +134,7 @@ export function CommonTable<T extends { id?: string | number }>({
                   {columns.map((col, colIndex) => {
                     if (col.render) {
                       return (
-                        <td key={colIndex} className="px-5 py-4">
+                        <td key={colIndex} className="px-5 py-3.5">
                           {col.render(item)}
                         </td>
                       );
@@ -142,20 +142,20 @@ export function CommonTable<T extends { id?: string | number }>({
 
                     if (col.accessor === 'actions') {
                       return (
-                        <td key={colIndex} className="px-5 py-4">
+                        <td key={colIndex} className="px-5 py-3.5">
                           <div className="flex items-center gap-1.5 flex-nowrap">
                             {onView && (
                               <button
                                 type="button"
                                 onClick={() => onView(item)}
-                                className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
+                                className={`h-8 w-8 rounded-[8px] transition-colors duration-[180ms] border cursor-pointer inline-flex items-center justify-center text-xs font-medium ${
                                   isLight
                                     ? 'text-[#64748B] hover:text-[#4F46E5] bg-white hover:bg-indigo-50 border-[#E5E7EB]'
-                                    : 'text-slate-300 hover:text-emerald-400 bg-slate-900/60 hover:bg-emerald-500/10 border-slate-800'
+                                    : 'text-[#A1A1AA] hover:text-[#FAFAFA] bg-[#18181B] hover:bg-[#232326] border-[#27272A] hover:border-[#3F3F46]'
                                 }`}
                                 title="View Details"
                               >
-                                <Eye size={14} />
+                                <Eye size={15} />
                               </button>
                             )}
 
@@ -165,10 +165,10 @@ export function CommonTable<T extends { id?: string | number }>({
                                   <button
                                     type="button"
                                     onClick={() => onEdit(item)}
-                                    className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
+                                    className={`h-8 w-8 rounded-[8px] transition-colors duration-[180ms] border cursor-pointer inline-flex items-center justify-center text-xs font-medium ${
                                       isLight
                                         ? 'text-[#4F46E5] bg-indigo-50/70 hover:bg-indigo-100 border-indigo-200'
-                                        : 'text-cyan-400 bg-cyan-950/40 hover:bg-cyan-900/50 border-cyan-800/60'
+                                        : 'text-[#A78BFA] bg-[rgba(139,92,246,0.12)] hover:bg-[rgba(139,92,246,0.2)] border-[rgba(139,92,246,0.25)]'
                                     }`}
                                     title="Edit Record"
                                   >
@@ -180,10 +180,10 @@ export function CommonTable<T extends { id?: string | number }>({
                                   <button
                                     type="button"
                                     onClick={() => onDelete(item)}
-                                    className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
+                                    className={`h-8 w-8 rounded-[8px] transition-colors duration-[180ms] border cursor-pointer inline-flex items-center justify-center text-xs font-medium ${
                                       isLight
                                         ? 'text-rose-600 bg-rose-50/70 hover:bg-rose-100 border-rose-200'
-                                        : 'text-rose-400 bg-rose-950/40 hover:bg-rose-900/50 border-rose-800/60'
+                                        : 'text-[#F87171] bg-[#F87171]/10 hover:bg-[#F87171]/20 border-[#F87171]/25'
                                     }`}
                                     title="Delete Record"
                                   >
@@ -198,10 +198,10 @@ export function CommonTable<T extends { id?: string | number }>({
                                   onClick={() =>
                                     onRestore ? onRestore(item) : onDelete ? onDelete(item) : undefined
                                   }
-                                  className={`p-1.5 rounded-lg transition-colors border cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium ${
+                                  className={`h-8 w-8 rounded-[8px] transition-colors duration-[180ms] border cursor-pointer inline-flex items-center justify-center text-xs font-medium ${
                                     isLight
                                       ? 'text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100 border-emerald-200'
-                                      : 'text-emerald-400 bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-800/60'
+                                      : 'text-[#34D399] bg-[#34D399]/10 hover:bg-[#34D399]/20 border-[#34D399]/25'
                                   }`}
                                   title="Restore Record"
                                 >
@@ -219,8 +219,8 @@ export function CommonTable<T extends { id?: string | number }>({
                     return (
                       <td
                         key={colIndex}
-                        className={`px-5 py-4 font-medium ${
-                          isLight ? 'text-slate-700' : 'text-slate-200'
+                        className={`px-5 py-3.5 text-[14px] font-normal ${
+                          isLight ? 'text-slate-700' : 'text-[#D4D4D8]'
                         }`}
                       >
                         {String(cellValue ?? '')}

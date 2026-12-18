@@ -71,6 +71,8 @@ export default function CourtManager({
   const location = useLocation();
   const isOwnerPanel = location.pathname.includes('/owner-') || isOwner();
   const currentOwnerId = isOwnerPanel ? getCurrentUserId() : null;
+  const isLight = isOwnerPanel;
+  const modalTheme: 'light' | 'dark' = isLight ? 'light' : 'dark';
 
   // Data state
   const [courts, setCourts] = useState<CourtItem[]>([]);
@@ -473,22 +475,30 @@ export default function CourtManager({
       case 'TURF':
         return {
           label: 'TURF (Synthetic Grass)',
-          badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          badge: isLight
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25',
         };
       case 'MAT':
         return {
           label: 'MAT (Rubber/Astro)',
-          badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          badge: isLight
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+            : 'bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border-[rgba(139,92,246,0.25)]',
         };
       case 'CONCRETE':
         return {
           label: 'CONCRETE (Hard Court)',
-          badge: 'bg-amber-50 text-amber-700 border-amber-200',
+          badge: isLight
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-[#FBBF24]/10 text-[#FBBF24] border-[#FBBF24]/25',
         };
       default:
         return {
           label: type || 'TURF',
-          badge: 'bg-slate-50 text-slate-700 border-slate-200',
+          badge: isLight
+            ? 'bg-slate-50 text-slate-700 border-slate-200'
+            : 'bg-[#18181B] text-[#A1A1AA] border-[#27272A]',
         };
     }
   };
@@ -497,21 +507,21 @@ export default function CourtManager({
     <div className={`space-y-6 animate-in fade-in duration-200 ${standalone ? 'p-6 max-w-7xl mx-auto' : ''}`}>
       {/* ── Status Change Top Linear Loading Bar ── */}
       {togglingStatusCourtId !== null && (
-        <div className="fixed top-0 left-0 right-0 z-[100] h-1.5 bg-emerald-100 overflow-hidden shadow-sm">
-          <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 animate-pulse w-full transition-all duration-300" />
+        <div className={`fixed top-0 left-0 right-0 z-[100] h-1.5 overflow-hidden shadow-sm ${isLight ? 'bg-emerald-100' : 'bg-[#27272A]'}`}>
+          <div className={`h-full animate-pulse w-full transition-all duration-300 ${isLight ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600' : 'bg-[#8B5CF6]'}`} />
         </div>
       )}
       {/* ── Standalone Navigation Bar (when accessed directly) ── */}
       {standalone && (
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div className={`flex items-center justify-between pb-4 border-b ${isLight ? 'border-slate-200' : 'border-[#27272A]'}`}>
           <button
             onClick={() => navigate('/owner-dashboard')}
-            className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-emerald-600 transition-colors cursor-pointer"
+            className={`flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer ${isLight ? 'text-slate-600 hover:text-emerald-600' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Owner Dashboard</span>
           </button>
-          <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+          <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${isLight ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-[#A78BFA] bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)]'}`}>
             Box Cricket Arena Ground Operations
           </span>
         </div>
@@ -521,11 +531,11 @@ export default function CourtManager({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {showTitle && (
           <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-emerald-600" />
+            <h2 className={`flex items-center gap-2.5 ${isLight ? 'text-lg font-bold text-slate-900' : 'text-[26px] font-semibold tracking-[-0.02em] text-[#FAFAFA]'}`}>
+              <Layers className={`w-5 h-5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
               <span>Courts & Ground Specifications ({courts.length})</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className={`mt-1 ${isLight ? 'text-xs text-slate-500' : 'text-[14px] text-[#A1A1AA]'}`}>
               Manage parent venues, sport categories, surfaces (TURF, MAT, CONCRETE), capacities, and photos.
             </p>
           </div>
@@ -533,31 +543,35 @@ export default function CourtManager({
 
         <div className="flex items-center gap-3 ml-auto flex-wrap sm:flex-nowrap">
           {/* Status Filter */}
-          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-xs text-xs">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <div className={`flex items-center gap-1.5 border rounded-[8px] px-3 text-[13px] ${
+            isLight ? 'py-1.5 bg-white border-slate-200 shadow-xs' : 'h-10 bg-[#18181B] border-[#27272A] hover:border-[#3F3F46]'
+          }`}>
+            <Filter className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#A1A1AA]'}`} />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer"
+              className={`bg-transparent outline-none cursor-pointer ${isLight ? 'font-bold text-slate-700' : 'font-medium text-[#E4E4E7]'}`}
             >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
+              <option value="ALL" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>All Statuses</option>
+              <option value="ACTIVE" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Active</option>
+              <option value="INACTIVE" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Inactive</option>
             </select>
           </div>
 
           {/* Venue Filter Dropdown */}
           {venues.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-xs text-xs">
-              <Building2 className="w-3.5 h-3.5 text-slate-400" />
+            <div className={`flex items-center gap-1.5 border rounded-[8px] px-3 text-[13px] ${
+              isLight ? 'py-1.5 bg-white border-slate-200 shadow-xs' : 'h-10 bg-[#18181B] border-[#27272A] hover:border-[#3F3F46]'
+            }`}>
+              <Building2 className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#A1A1AA]'}`} />
               <select
                 value={selectedVenueFilter}
                 onChange={(e) => setSelectedVenueFilter(e.target.value)}
-                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer max-w-[140px] truncate"
+                className={`bg-transparent outline-none cursor-pointer max-w-[140px] truncate ${isLight ? 'font-bold text-slate-700' : 'font-medium text-[#E4E4E7]'}`}
               >
-                <option value="ALL">All Venues</option>
+                <option value="ALL" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>All Venues</option>
                 {venues.map((v) => (
-                  <option key={v.id} value={String(v.id)}>
+                  <option key={v.id} value={String(v.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
                     {v.venue_name || v.name}
                   </option>
                 ))}
@@ -567,16 +581,18 @@ export default function CourtManager({
 
           {/* Category Filter Dropdown */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-xs text-xs">
-              <Tag className="w-3.5 h-3.5 text-slate-400" />
+            <div className={`flex items-center gap-1.5 border rounded-[8px] px-3 text-[13px] ${
+              isLight ? 'py-1.5 bg-white border-slate-200 shadow-xs' : 'h-10 bg-[#18181B] border-[#27272A] hover:border-[#3F3F46]'
+            }`}>
+              <Tag className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#A1A1AA]'}`} />
               <select
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer max-w-[130px] truncate"
+                className={`bg-transparent outline-none cursor-pointer max-w-[130px] truncate ${isLight ? 'font-bold text-slate-700' : 'font-medium text-[#E4E4E7]'}`}
               >
-                <option value="ALL">All Sports</option>
+                <option value="ALL" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>All Sports</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={String(c.id)}>
+                  <option key={c.id} value={String(c.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
                     {c.category_name || c.name}
                   </option>
                 ))}
@@ -588,16 +604,24 @@ export default function CourtManager({
           <button
             onClick={loadData}
             disabled={isLoading}
-            className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+            className={`rounded-[8px] border transition-colors duration-[180ms] cursor-pointer disabled:opacity-50 ${
+              isLight
+                ? 'p-2.5 bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs'
+                : 'h-10 w-10 flex items-center justify-center bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] hover:bg-[#232326] text-[#A1A1AA] hover:text-[#FAFAFA]'
+            }`}
             title="Refresh Courts"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-600' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? (isLight ? 'animate-spin text-emerald-600' : 'animate-spin text-[#A78BFA]') : ''}`} />
           </button>
 
           {/* Add New Court Button */}
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className={`px-4 rounded-[8px] text-white transition-colors duration-[180ms] flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
+              isLight
+                ? 'py-2.5 font-bold text-xs bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20'
+                : 'h-10 font-medium text-[14px] bg-[#7C3AED] hover:bg-[#6D28D9]'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>Add New Court</span>
@@ -607,54 +631,58 @@ export default function CourtManager({
 
       {/* ── Metric Summary Strip ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-slate-400 uppercase">Total Courts</div>
-          <div className="text-xl font-extrabold text-slate-900 mt-1">{courts.length}</div>
+        <div className={`p-5 rounded-[12px] border ${isLight ? 'bg-white border-slate-200/90 shadow-xs' : 'bg-[#141416] border-[#27272A]'}`}>
+          <div className={`text-[12px] font-medium uppercase tracking-wider ${isLight ? 'text-slate-400 font-bold text-[11px]' : 'text-[#909099]'}`}>Total Courts</div>
+          <div className={`mt-1.5 ${isLight ? 'text-xl font-extrabold text-slate-900' : 'text-[28px] font-semibold tracking-[-0.02em] text-[#FAFAFA]'}`}>{courts.length}</div>
         </div>
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-emerald-600 uppercase">Operational & Active</div>
-          <div className="text-xl font-extrabold text-emerald-700 mt-1">{activeCourtsCount}</div>
+        <div className={`p-5 rounded-[12px] border ${isLight ? 'bg-white border-slate-200/90 shadow-xs' : 'bg-[#141416] border-[#27272A]'}`}>
+          <div className={`text-[12px] font-medium uppercase tracking-wider ${isLight ? 'text-emerald-600 font-bold text-[11px]' : 'text-[#34D399]'}`}>Operational & Active</div>
+          <div className={`mt-1.5 ${isLight ? 'text-xl font-extrabold text-emerald-700' : 'text-[28px] font-semibold tracking-[-0.02em] text-[#34D399]'}`}>{activeCourtsCount}</div>
         </div>
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-indigo-600 uppercase">Turf Grass Courts</div>
-          <div className="text-xl font-extrabold text-indigo-600 mt-1">{turfCourtsCount}</div>
+        <div className={`p-5 rounded-[12px] border ${isLight ? 'bg-white border-slate-200/90 shadow-xs' : 'bg-[#141416] border-[#27272A]'}`}>
+          <div className={`text-[12px] font-medium uppercase tracking-wider ${isLight ? 'text-indigo-600 font-bold text-[11px]' : 'text-[#A78BFA]'}`}>Turf Grass Courts</div>
+          <div className={`mt-1.5 ${isLight ? 'text-xl font-extrabold text-indigo-600' : 'text-[28px] font-semibold tracking-[-0.02em] text-[#FAFAFA]'}`}>{turfCourtsCount}</div>
         </div>
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-rose-500 uppercase">Inactive Courts</div>
-          <div className="text-xl font-extrabold text-rose-600 mt-1">{inactiveCourtsCount}</div>
+        <div className={`p-5 rounded-[12px] border ${isLight ? 'bg-white border-slate-200/90 shadow-xs' : 'bg-[#141416] border-[#27272A]'}`}>
+          <div className={`text-[12px] font-medium uppercase tracking-wider ${isLight ? 'text-rose-500 font-bold text-[11px]' : 'text-[#F87171]'}`}>Inactive Courts</div>
+          <div className={`mt-1.5 ${isLight ? 'text-xl font-extrabold text-rose-600' : 'text-[28px] font-semibold tracking-[-0.02em] text-[#F87171]'}`}>{inactiveCourtsCount}</div>
         </div>
       </div>
 
       {/* ── Search Bar ── */}
       <div className="relative">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${isLight ? 'text-slate-400' : 'text-[#909099]'}`} />
         <input
           type="text"
           placeholder="Search courts by court name, parent venue, sport category, or surface type..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-white border border-slate-200 rounded-2xl py-2.5 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 shadow-xs"
+          className={`w-full border pl-10 pr-4 focus:outline-none transition-all duration-[180ms] ${
+            isLight
+              ? 'bg-white border-slate-200 rounded-2xl py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 shadow-xs'
+              : 'h-[42px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] rounded-[8px] text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20'
+          }`}
         />
       </div>
 
       {/* ── Courts Grid Display ── */}
       {isLoading ? (
-        <div className="p-12 text-center space-y-3 rounded-3xl bg-white border border-slate-200 shadow-sm">
-          <RefreshCw className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">Loading Courts & Arena Specifications...</h3>
+        <div className={`p-12 text-center space-y-3 rounded-[12px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141416] border-[#27272A]'}`}>
+          <RefreshCw className={`w-7 h-7 animate-spin mx-auto ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
+          <h3 className={`text-[14px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>Loading Courts & Arena Specifications...</h3>
         </div>
       ) : filteredCourts.length === 0 ? (
-        <div className="p-12 text-center space-y-4 rounded-3xl bg-white border border-slate-200 shadow-sm">
-          <Layers className="w-10 h-10 text-emerald-600 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">No Courts Found</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+        <div className={`p-12 text-center space-y-3 rounded-[12px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141416] border-[#27272A]'}`}>
+          <Layers className={`w-9 h-9 mx-auto ${isLight ? 'text-emerald-600' : 'text-[#62626B]'}`} />
+          <h3 className={`text-[15px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>No Courts Found</h3>
+          <p className={`text-[13px] max-w-sm mx-auto ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
             {searchTerm
               ? `No courts match "${searchTerm}". Try resetting your search filter.`
               : 'Click "Add New Court" above to configure your first playing turf or ground.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredCourts.map((crt) => {
             const surfaceInfo = getSurfaceBadge(crt.surface_type);
             const displayName = crt.court_name || crt.courtNumber || 'Unnamed Court';
@@ -668,48 +696,56 @@ export default function CourtManager({
             return (
               <div
                 key={crt.id}
-                className="relative rounded-3xl bg-white border border-slate-200/90 shadow-sm hover:border-emerald-300 hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group"
+                className={`relative rounded-[12px] border transition-colors duration-[180ms] flex flex-col justify-between overflow-hidden group ${
+                  isLight
+                    ? 'rounded-3xl bg-white border-slate-200/90 shadow-sm hover:border-emerald-300 hover:shadow-md'
+                    : 'bg-[#141416] border-[#27272A] hover:border-[#3F3F46]'
+                }`}
               >
                 {/* Individual Card Status Loading Bar */}
                 {togglingStatusCourtId === crt.id && (
-                  <div className="absolute top-0 left-0 right-0 z-30 h-1.5 bg-emerald-100 overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 animate-pulse w-full" />
+                  <div className={`absolute top-0 left-0 right-0 z-30 h-1 overflow-hidden ${isLight ? 'bg-emerald-100 h-1.5' : 'bg-[#27272A]'}`}>
+                    <div className={`h-full animate-pulse w-full ${isLight ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600' : 'bg-[#8B5CF6]'}`} />
                   </div>
                 )}
                 {/* Court Image Banner */}
                 {firstImage ? (
-                  <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                  <div className={`relative h-44 w-full overflow-hidden ${isLight ? 'bg-slate-100' : 'bg-[#09090B]'}`}>
                     <img
                       src={firstImage}
                       alt={displayName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-                    <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-black/70 text-white backdrop-blur-xs flex items-center gap-1">
-                      <ImageIcon className="w-3 h-3 text-emerald-400" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25" />
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/75 text-[#FAFAFA] border border-white/10 backdrop-blur-xs flex items-center gap-1">
+                      <ImageIcon className={`w-3 h-3 ${isLight ? 'text-emerald-400' : 'text-[#A78BFA]'}`} />
                       <span>{crt.images!.length} {crt.images!.length === 1 ? 'Photo' : 'Photos'}</span>
                     </span>
                     <span
-                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 backdrop-blur-xs ${
+                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase shrink-0 backdrop-blur-xs ${
                         crt.status === 'ACTIVE'
-                          ? 'bg-emerald-500/90 text-white shadow-xs'
-                          : 'bg-rose-500/90 text-white shadow-xs'
+                          ? (isLight ? 'bg-emerald-500/90 text-white shadow-xs' : 'bg-[#09090B]/85 text-[#34D399] border border-[#34D399]/35')
+                          : (isLight ? 'bg-rose-500/90 text-white shadow-xs' : 'bg-[#09090B]/85 text-[#F87171] border border-[#F87171]/35')
                       }`}
                     >
                       {crt.status === 'ACTIVE' ? 'Active' : 'Inactive'}
                     </span>
                   </div>
                 ) : (
-                  <div className="relative h-20 w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-4 flex items-end justify-between">
-                    <div className="flex items-center gap-1.5 text-white/90 text-xs font-semibold">
-                      <Layers className="w-4 h-4 text-emerald-200" />
+                  <div className={`relative h-20 w-full p-4 flex items-end justify-between border-b ${
+                    isLight
+                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 border-transparent'
+                      : 'bg-[#18181B] border-[#27272A]'
+                  }`}>
+                    <div className={`flex items-center gap-1.5 text-[12px] font-medium ${isLight ? 'text-white/90 font-semibold' : 'text-[#A1A1AA]'}`}>
+                      <Layers className={`w-4 h-4 ${isLight ? 'text-emerald-200' : 'text-[#A78BFA]'}`} />
                       <span>{surfaceInfo.label}</span>
                     </div>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase shrink-0 ${
                         crt.status === 'ACTIVE'
-                          ? 'bg-emerald-400 text-emerald-950 font-bold'
-                          : 'bg-rose-400 text-rose-950 font-bold'
+                          ? (isLight ? 'bg-emerald-400 text-emerald-950 font-bold' : 'bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25')
+                          : (isLight ? 'bg-rose-400 text-rose-950 font-bold' : 'bg-[#F87171]/10 text-[#F87171] border border-[#F87171]/25')
                       }`}
                     >
                       {crt.status === 'ACTIVE' ? 'Active' : 'Inactive'}
@@ -717,20 +753,24 @@ export default function CourtManager({
                   </div>
                 )}
 
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
                     {/* Header */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                        <div className={`w-10 h-10 rounded-[10px] border flex items-center justify-center shrink-0 ${
+                          isLight
+                            ? 'bg-emerald-50 border-emerald-100 text-emerald-700 font-bold'
+                            : 'bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)] text-[#A78BFA]'
+                        }`}>
                           <Layers className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-extrabold text-slate-900 leading-tight">
+                          <h3 className={`text-[15px] leading-tight ${isLight ? 'text-sm font-extrabold text-slate-900' : 'font-medium text-[#FAFAFA]'}`}>
                             {displayName}
                           </h3>
-                          <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                            <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                          <p className={`text-[12px] flex items-center gap-1 mt-0.5 ${isLight ? 'text-slate-500' : 'text-[#909099]'}`}>
+                            <Building2 className={`w-3 h-3 shrink-0 ${isLight ? 'text-slate-400' : 'text-[#909099]'}`} />
                             <span className="truncate max-w-[150px]">{displayVenue}</span>
                           </p>
                         </div>
@@ -738,10 +778,10 @@ export default function CourtManager({
 
                       {!firstImage && (
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase shrink-0 ${
                             crt.status === 'ACTIVE'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              ? (isLight ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25')
+                              : (isLight ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-[#FBBF24]/10 text-[#FBBF24] border border-[#FBBF24]/25')
                           }`}
                         >
                           {crt.status}
@@ -751,13 +791,15 @@ export default function CourtManager({
 
                     {/* Sport Category & Surface */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        <Trophy className="w-3 h-3 text-emerald-600" />
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[12px] font-medium border ${
+                        isLight ? 'bg-slate-100 text-slate-700 border-slate-200 font-bold text-[11px]' : 'bg-[#18181B] text-[#E4E4E7] border-[#27272A]'
+                      }`}>
+                        <Trophy className={`w-3 h-3 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                         {displayCategory}
                       </span>
 
                       <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${surfaceInfo.badge}`}
+                        className={`inline-flex items-center px-2.5 py-1 rounded-[6px] text-[12px] font-medium border ${surfaceInfo.badge}`}
                       >
                         {surfaceInfo.label}
                       </span>
@@ -765,18 +807,20 @@ export default function CourtManager({
 
                     {/* Capacity & Description */}
                     <div className="space-y-2">
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-                        <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-slate-400" />
+                      <div className={`p-3 rounded-[8px] border flex items-center justify-between text-[13px] ${
+                        isLight ? 'bg-slate-50 border-slate-100 text-xs' : 'bg-[#18181B] border-[#27272A]'
+                      }`}>
+                        <span className={`flex items-center gap-1.5 ${isLight ? 'text-slate-500 font-medium' : 'text-[#A1A1AA]'}`}>
+                          <Users className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#909099]'}`} />
                           Player Capacity:
                         </span>
-                        <span className="font-extrabold text-slate-900">
+                        <span className={isLight ? 'font-extrabold text-slate-900' : 'font-medium text-[#FAFAFA]'}>
                           {crt.max_players ? `${crt.max_players} Players` : 'Standard'}
                         </span>
                       </div>
 
                       {crt.description && (
-                        <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                        <p className={`text-[12px] line-clamp-2 leading-relaxed ${isLight ? 'text-slate-500 text-[11px]' : 'text-[#909099]'}`}>
                           {crt.description}
                         </p>
                       )}
@@ -784,14 +828,18 @@ export default function CourtManager({
                   </div>
 
                   {/* Action Buttons Strip */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className={`pt-3 border-t flex items-center justify-between gap-2 ${isLight ? 'border-slate-100' : 'border-[#27272A]'}`}>
                     <button
                       type="button"
                       onClick={() => {
                         setActivePhotoIdx(0);
                         setViewingCourt(crt);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-1 cursor-pointer transition-colors"
+                      className={`px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                        isLight
+                          ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-semibold'
+                          : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326]'
+                      }`}
                       title="View Specifications"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -803,18 +851,18 @@ export default function CourtManager({
                         type="button"
                         disabled={togglingStatusCourtId === crt.id}
                         onClick={() => handleToggleStatus(crt)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
                           togglingStatusCourtId === crt.id
-                            ? 'opacity-70 cursor-not-allowed bg-slate-100 border-slate-200 text-slate-500'
+                            ? (isLight ? 'opacity-70 cursor-not-allowed bg-slate-100 border-slate-200 text-slate-500' : 'opacity-70 cursor-not-allowed bg-[#18181B] border-[#27272A] text-[#909099]')
                             : crt.status === 'ACTIVE'
-                            ? 'border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100'
-                            : 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                            ? (isLight ? 'border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 font-bold' : 'border-[#F87171]/25 text-[#F87171] bg-[#F87171]/10 hover:bg-[#F87171]/20')
+                            : (isLight ? 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold' : 'border-[#34D399]/25 text-[#34D399] bg-[#34D399]/10 hover:bg-[#34D399]/20')
                         }`}
                         title={crt.status === 'ACTIVE' ? 'Deactivate Court' : 'Activate Court'}
                       >
                         {togglingStatusCourtId === crt.id ? (
                           <>
-                            <RefreshCw className="w-3 h-3 animate-spin text-emerald-600" />
+                            <RefreshCw className={`w-3 h-3 animate-spin ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                             <span>Updating...</span>
                           </>
                         ) : (
@@ -825,7 +873,11 @@ export default function CourtManager({
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(crt)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 transition-colors cursor-pointer"
+                        className={`p-1.5 rounded-[8px] border transition-colors cursor-pointer ${
+                          isLight
+                            ? 'text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 border-slate-200 hover:border-emerald-200'
+                            : 'text-[#A78BFA] bg-[rgba(139,92,246,0.12)] hover:bg-[rgba(139,92,246,0.2)] border-[rgba(139,92,246,0.25)]'
+                        }`}
                         title="Edit Court"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -834,7 +886,11 @@ export default function CourtManager({
                       <button
                         type="button"
                         onClick={() => setCourtToDelete(crt)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer"
+                        className={`p-1.5 rounded-[8px] border transition-colors cursor-pointer ${
+                          isLight
+                            ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50 border-slate-200 hover:border-rose-200'
+                            : 'text-[#F87171] bg-[#F87171]/10 hover:bg-[#F87171]/20 border-[#F87171]/25'
+                        }`}
                         title="Delete Court"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -859,13 +915,13 @@ export default function CourtManager({
         subtitle="Specify parent venue, sport category, court label, surface material, player capacity, description, and photos."
         icon={<Layers className="w-5 h-5" />}
         maxWidth="xl"
-        theme="light"
+        theme={modalTheme}
       >
-        <form onSubmit={handleSubmitCourt} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmitCourt} className="space-y-4 text-[13px]">
           {/* Parent Venue (venue_id FK -> venues) */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700">
-              Parent Venue (venue_id) <span className="text-rose-500">*</span>
+          <div className="space-y-2">
+            <label className={`block font-medium ${isLight ? 'text-slate-700 font-bold text-xs' : 'text-[#E4E4E7]'}`}>
+              Parent Venue (venue_id) <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
             </label>
             <select
               value={formData.venue_id}
@@ -878,35 +934,45 @@ export default function CourtManager({
                 });
               }}
               required
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 font-medium focus:outline-none focus:border-emerald-500 focus:bg-white"
+              className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
+                isLight
+                  ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 font-medium focus:border-emerald-500 focus:bg-white text-xs'
+                  : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+              }`}
             >
-              <option value="" disabled>-- Select Parent Venue --</option>
+              <option value="" disabled className={isLight ? '' : 'bg-[#1C1C1F] text-[#909099]'}>-- Select Parent Venue --</option>
               {venues.length > 0 ? (
                 venues.map((t) => (
-                  <option key={t.id} value={String(t.id)}>
+                  <option key={t.id} value={String(t.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
                     {t.venue_name || t.name} (ID: #{t.id})
                   </option>
                 ))
               ) : (
-                <option value="1">Apex Arena Ground (Default Venue)</option>
+                <option value="1" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Apex Arena Ground (Default Venue)</option>
               )}
             </select>
           </div>
 
           {/* Sport Category (category_id FK -> categories) with inline Owner Add */}
-          <div className="space-y-2 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100">
+          <div className={`space-y-2 p-3.5 rounded-[12px] border ${
+            isLight ? 'bg-emerald-50/50 border-emerald-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'
+          }`}>
             <div className="flex items-center justify-between">
-              <label className="font-bold text-slate-800 flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-emerald-600" />
+              <label className={`font-medium flex items-center gap-1.5 ${isLight ? 'font-bold text-slate-800 text-xs' : 'text-[#E4E4E7]'}`}>
+                <Trophy className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                 <span>Sport Category (category_id)</span>
-                <span className="text-rose-500">*</span>
+                <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
               </label>
 
               {!showAddCategoryInline && (
                 <button
                   type="button"
                   onClick={() => setShowAddCategoryInline(true)}
-                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer bg-white px-2 py-1 rounded-lg border border-emerald-200 shadow-2xs hover:shadow-xs transition-all"
+                  className={`text-xs font-medium flex items-center gap-1 cursor-pointer px-2.5 py-1 rounded-[8px] border transition-all ${
+                    isLight
+                      ? 'font-bold text-emerald-600 hover:text-emerald-700 bg-white border-emerald-200 shadow-2xs hover:shadow-xs'
+                      : 'text-[#A78BFA] hover:text-[#FAFAFA] bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)]'
+                  }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Add New Sport Category</span>
@@ -926,11 +992,15 @@ export default function CourtManager({
                 });
               }}
               required
-              className="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
+              className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
+                isLight
+                  ? 'bg-white border-slate-200 rounded-xl py-2.5 text-slate-900 font-medium focus:border-emerald-500 text-xs'
+                  : 'h-[42px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+              }`}
             >
-              <option value="" disabled>-- Select Sport Category --</option>
+              <option value="" disabled className={isLight ? '' : 'bg-[#1C1C1F] text-[#909099]'}>-- Select Sport Category --</option>
               {categories.map((c) => (
-                <option key={c.id} value={String(c.id)}>
+                <option key={c.id} value={String(c.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
                   {c.category_name || c.name}
                 </option>
               ))}
@@ -938,24 +1008,26 @@ export default function CourtManager({
 
             {/* Inline Category Creator */}
             {showAddCategoryInline && (
-              <div className="p-3 bg-white rounded-xl border border-emerald-200 space-y-3 mt-2 shadow-xs">
-                <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
-                  <span className="font-bold text-emerald-800 text-xs flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
+              <div className={`p-3 rounded-[10px] border space-y-3 mt-2 ${
+                isLight ? 'bg-white border-emerald-200 shadow-xs' : 'bg-[#18181B] border-[#303034]'
+              }`}>
+                <div className={`flex items-center justify-between border-b pb-2 ${isLight ? 'border-emerald-100' : 'border-[#27272A]'}`}>
+                  <span className={`font-medium text-xs flex items-center gap-1.5 ${isLight ? 'font-bold text-emerald-800' : 'text-[#FAFAFA]'}`}>
+                    <Plus className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                     Add New Sport Category
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAddCategoryInline(false)}
-                    className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    className={`p-1 rounded-[6px] cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-600 hover:bg-slate-100' : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326]'}`}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Category Name <span className="text-rose-500">*</span>
+                  <label className={`block text-[12px] font-medium mb-1.5 ${isLight ? 'text-slate-600 font-semibold text-[11px]' : 'text-[#E4E4E7]'}`}>
+                    Category Name <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
                   </label>
                   <input
                     type="text"
@@ -968,7 +1040,11 @@ export default function CourtManager({
                         handleCreateCategory(e);
                       }
                     }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 focus:bg-white focus:border-emerald-500 outline-none font-medium"
+                    className={`w-full border rounded-[8px] px-3 outline-none ${
+                      isLight
+                        ? 'bg-slate-50 border-slate-200 p-2.5 text-xs text-slate-800 focus:bg-white focus:border-emerald-500 font-medium'
+                        : 'h-[40px] bg-[#141416] border-[#27272A] text-[13px] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA]'
+                    }`}
                     autoFocus
                   />
                 </div>
@@ -977,7 +1053,9 @@ export default function CourtManager({
                   <button
                     type="button"
                     onClick={() => setShowAddCategoryInline(false)}
-                    className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer text-xs"
+                    className={`px-3 py-1.5 rounded-[8px] font-medium cursor-pointer text-xs ${
+                      isLight ? 'text-slate-600 hover:bg-slate-100 font-semibold' : 'bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA] border border-[#3F3F46]'
+                    }`}
                   >
                     Cancel
                   </button>
@@ -985,7 +1063,9 @@ export default function CourtManager({
                     type="button"
                     disabled={isAddingCategory || !newCatName.trim()}
                     onClick={handleCreateCategory}
-                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer text-xs flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
+                    className={`px-3.5 py-1.5 rounded-[8px] text-white font-medium cursor-pointer text-xs flex items-center gap-1.5 disabled:opacity-50 ${
+                      isLight ? 'bg-emerald-600 hover:bg-emerald-500 font-bold shadow-2xs' : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
+                    }`}
                   >
                     {isAddingCategory ? (
                       <RefreshCw className="w-3 h-3 animate-spin" />
@@ -1000,9 +1080,9 @@ export default function CourtManager({
           </div>
 
           {/* Court Name (court_name VARCHAR) */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700">
-              Court Name / Label (court_name) <span className="text-rose-500">*</span>
+          <div className="space-y-2">
+            <label className={`block font-medium ${isLight ? 'font-bold text-slate-700 text-xs' : 'text-[#E4E4E7]'}`}>
+              Court Name / Label (court_name) <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
             </label>
             <input
               type="text"
@@ -1010,32 +1090,40 @@ export default function CourtManager({
               placeholder="e.g. Court #1 (Night Arena) or Pitch A"
               value={formData.court_name}
               onChange={(e) => setFormData({ ...formData, court_name: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white font-medium"
+              className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
+                isLight
+                  ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:bg-white font-medium text-xs'
+                  : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+              }`}
             />
           </div>
 
           {/* Surface Type ENUM & Max Players */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* surface_type ENUM('TURF','MAT','CONCRETE') */}
-            <div className="space-y-1.5">
-              <label className="block font-bold text-slate-700">
-                Surface Type (surface_type) <span className="text-rose-500">*</span>
+            <div className="space-y-2">
+              <label className={`block font-medium ${isLight ? 'font-bold text-slate-700 text-xs' : 'text-[#E4E4E7]'}`}>
+                Surface Type (surface_type) <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
               </label>
               <select
                 value={formData.surface_type}
                 onChange={(e) => setFormData({ ...formData, surface_type: e.target.value as SurfaceType })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white font-medium"
+                className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
+                  isLight
+                    ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 focus:border-emerald-500 focus:bg-white font-medium text-xs'
+                    : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+                }`}
               >
-                <option value="TURF">TURF (Synthetic Turf Grass)</option>
-                <option value="MAT">MAT (Shock Absorbing Mat)</option>
-                <option value="CONCRETE">CONCRETE (Hard Concrete Pitch)</option>
+                <option value="TURF" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>TURF (Synthetic Turf Grass)</option>
+                <option value="MAT" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>MAT (Shock Absorbing Mat)</option>
+                <option value="CONCRETE" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>CONCRETE (Hard Concrete Pitch)</option>
               </select>
             </div>
 
             {/* max_players INTEGER */}
-            <div className="space-y-1.5">
-              <label className="block font-bold text-slate-700">
-                Player Capacity (max_players) <span className="text-rose-500">*</span>
+            <div className="space-y-2">
+              <label className={`block font-medium ${isLight ? 'font-bold text-slate-700 text-xs' : 'text-[#E4E4E7]'}`}>
+                Player Capacity (max_players) <span className={isLight ? 'text-rose-500' : 'text-[#F87171]'}>*</span>
               </label>
               <div className="relative">
                 <input
@@ -1046,9 +1134,13 @@ export default function CourtManager({
                   placeholder="e.g. 14"
                   value={formData.max_players}
                   onChange={(e) => setFormData({ ...formData, max_players: parseInt(e.target.value) || 0 })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-12 text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white font-medium"
+                  className={`w-full border rounded-[8px] pl-3.5 pr-16 focus:outline-none ${
+                    isLight
+                      ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 focus:border-emerald-500 focus:bg-white font-medium text-xs'
+                      : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+                  }`}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-xs pointer-events-none">
+                <span className={`absolute right-3 top-1/2 -translate-y-1/2 font-medium text-xs pointer-events-none ${isLight ? 'text-slate-400' : 'text-[#909099]'}`}>
                   Players
                 </span>
               </div>
@@ -1056,8 +1148,8 @@ export default function CourtManager({
           </div>
 
           {/* Description (description TEXT) */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700">
+          <div className="space-y-2">
+            <label className={`block font-medium ${isLight ? 'font-bold text-slate-700 text-xs' : 'text-[#E4E4E7]'}`}>
               Court Description (description)
             </label>
             <textarea
@@ -1065,30 +1157,40 @@ export default function CourtManager({
               placeholder="Provide court features, boundary dimensions, LED floodlights, or playing rules..."
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white font-medium resize-none"
+              className={`w-full border rounded-[8px] py-2.5 px-3.5 focus:outline-none resize-none ${
+                isLight
+                  ? 'bg-slate-50 border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:bg-white font-medium text-xs'
+                  : 'bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+              }`}
             />
           </div>
 
           {/* Status */}
-          <div className="space-y-1.5">
-            <label className="block font-bold text-slate-700">Status</label>
+          <div className="space-y-2">
+            <label className={`block font-medium ${isLight ? 'font-bold text-slate-700 text-xs' : 'text-[#E4E4E7]'}`}>Status</label>
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white font-medium"
+              className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
+                isLight
+                  ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 focus:border-emerald-500 focus:bg-white font-medium text-xs'
+                  : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
+              }`}
             >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
+              <option value="ACTIVE" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Active</option>
+              <option value="INACTIVE" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Inactive</option>
             </select>
           </div>
 
           {/* ── Multiple Court Images Upload (Cloudinary via http://localhost:3040/api/court/create) ── */}
-          <div className="space-y-2.5 p-3.5 rounded-2xl bg-emerald-50/40 border border-emerald-100">
+          <div className={`space-y-2.5 p-3.5 rounded-[12px] border ${
+            isLight ? 'bg-emerald-50/40 border-emerald-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'
+          }`}>
             <div className="flex items-center justify-between">
-              <label className="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
-                <Camera className="w-3.5 h-3.5 text-emerald-600" />
+              <label className={`font-medium flex items-center gap-1.5 text-xs ${isLight ? 'font-bold text-slate-800' : 'text-[#E4E4E7]'}`}>
+                <Camera className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                 <span>Court Photos & Images</span>
-                <span className="text-[11px] font-normal text-slate-500">
+                <span className={`text-[11px] font-normal ${isLight ? 'text-slate-500' : 'text-[#909099]'}`}>
                   (Upload multiple turf/pitch photos)
                 </span>
               </label>
@@ -1096,7 +1198,7 @@ export default function CourtManager({
                 <button
                   type="button"
                   onClick={clearSelectedFiles}
-                  className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  className={`text-[11px] font-medium cursor-pointer ${isLight ? 'text-rose-600 hover:text-rose-700 font-semibold' : 'text-[#F87171] hover:text-[#FAFAFA]'}`}
                 >
                   Clear All ({files.length})
                 </button>
@@ -1104,7 +1206,11 @@ export default function CourtManager({
             </div>
 
             {/* Drop / Browse Upload Area */}
-            <label className="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-white hover:bg-emerald-50/20 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all group">
+            <label className={`border-2 border-dashed rounded-[10px] p-4 flex flex-col items-center justify-center cursor-pointer transition-all group ${
+              isLight
+                ? 'border-emerald-300 hover:border-emerald-500 bg-white hover:bg-emerald-50/20 rounded-xl'
+                : 'border-[#27272A] hover:border-[#A78BFA] bg-[#18181B] hover:bg-[#232326]'
+            }`}>
               <input
                 type="file"
                 multiple
@@ -1112,13 +1218,15 @@ export default function CourtManager({
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform ${
+                isLight ? 'bg-emerald-50 text-emerald-600' : 'bg-[rgba(139,92,246,0.12)] text-[#A78BFA]'
+              }`}>
                 <Upload className="w-4 h-4" />
               </div>
-              <p className="font-bold text-slate-800 text-xs">
+              <p className={`text-xs ${isLight ? 'font-bold text-slate-800' : 'font-medium text-[#FAFAFA]'}`}>
                 Click to browse or drop court photos
               </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
+              <p className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-400 text-[10px]' : 'text-[#909099]'}`}>
                 PNG, JPG, WebP up to 10MB per file (Saved to Cloudinary)
               </p>
             </label>
@@ -1126,14 +1234,16 @@ export default function CourtManager({
             {/* Selected New Previews Grid with removeSelectedFiles */}
             {filePreviews.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <span className="text-[11px] font-bold text-emerald-800 block">
+                <span className={`text-[11px] font-medium block ${isLight ? 'font-bold text-emerald-800' : 'text-[#A78BFA]'}`}>
                   Selected Photos for Upload ({filePreviews.length})
                 </span>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {filePreviews.map((url, idx) => (
                     <div
                       key={idx}
-                      className="relative group rounded-xl overflow-hidden aspect-video bg-slate-100 border border-slate-200 shadow-2xs"
+                      className={`relative group rounded-[8px] overflow-hidden aspect-video border ${
+                        isLight ? 'bg-slate-100 border-slate-200 shadow-2xs rounded-xl' : 'bg-[#09090B] border-[#27272A]'
+                      }`}
                     >
                       <img
                         src={url}
@@ -1143,12 +1253,12 @@ export default function CourtManager({
                       <button
                         type="button"
                         onClick={() => removeSelectedFiles(idx)}
-                        className="absolute top-1 right-1 p-1 rounded-full bg-rose-600/90 text-white hover:bg-rose-700 shadow-xs cursor-pointer opacity-90 hover:opacity-100 transition-opacity"
+                        className="absolute top-1 right-1 p-1 rounded-full bg-[#B91C1C]/90 text-white hover:bg-[#991B1B] cursor-pointer opacity-90 hover:opacity-100 transition-opacity"
                         title="Remove photo"
                       >
                         <X className="w-3 h-3" />
                       </button>
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/60 text-white">
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-medium bg-black/75 text-white">
                         Photo #{idx + 1}
                       </span>
                     </div>
@@ -1159,8 +1269,8 @@ export default function CourtManager({
 
             {/* Existing Uploaded Images when Editing */}
             {editingCourt && editingCourt.images && editingCourt.images.length > 0 && (
-              <div className="space-y-1.5 pt-2 border-t border-emerald-100">
-                <span className="text-[11px] font-bold text-slate-700 block">
+              <div className={`space-y-1.5 pt-2 border-t ${isLight ? 'border-emerald-100' : 'border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium block ${isLight ? 'font-bold text-slate-700' : 'text-[#A1A1AA]'}`}>
                   Current Photos in Arena ({editingCourt.images.length})
                 </span>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -1169,7 +1279,7 @@ export default function CourtManager({
                     return (
                       <div
                         key={img.id || i}
-                        className="rounded-xl overflow-hidden aspect-video bg-slate-100 border border-slate-200"
+                        className={`rounded-[8px] overflow-hidden aspect-video border ${isLight ? 'bg-slate-100 border-slate-200 rounded-xl' : 'bg-[#09090B] border-[#27272A]'}`}
                       >
                         <img src={src} alt="Court" className="w-full h-full object-cover" />
                       </div>
@@ -1181,21 +1291,29 @@ export default function CourtManager({
           </div>
 
           {/* Modal Action Buttons */}
-          <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+          <div className={`pt-4 border-t flex justify-end gap-3 ${isLight ? 'border-slate-100' : 'border-[#27272A]'}`}>
             <button
               type="button"
               onClick={() => {
                 setShowAddModal(false);
                 setEditingCourt(null);
               }}
-              className="px-5 py-2.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors"
+              className={`h-10 px-4 rounded-[8px] font-medium cursor-pointer transition-colors ${
+                isLight
+                  ? 'px-5 py-2.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  : 'bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] text-[#FAFAFA] text-[14px]'
+              }`}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50 transition-all flex items-center gap-2"
+              className={`h-10 px-5 rounded-[8px] font-medium text-white cursor-pointer disabled:opacity-50 transition-colors flex items-center gap-2 ${
+                isLight
+                  ? 'px-6 py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20'
+                  : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-[14px]'
+              }`}
             >
               {isSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
               <span>{editingCourt ? 'Save Changes' : 'Add Court Ground'}</span>
@@ -1212,37 +1330,41 @@ export default function CourtManager({
         subtitle={viewingCourt?.venue_name || viewingCourt?.turfName}
         icon={<Layers className="w-5 h-5" />}
         maxWidth="md"
-        theme="light"
+        theme={modalTheme}
       >
         {viewingCourt && (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-[13px]">
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Status</span>
-                <p className={`font-bold text-sm ${viewingCourt.status === 'ACTIVE' ? 'text-emerald-700' : 'text-rose-600'}`}>
+              <div className={`p-3.5 rounded-[10px] border space-y-1 ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Status</span>
+                <p className={`font-semibold text-[14px] ${
+                  viewingCourt.status === 'ACTIVE'
+                    ? (isLight ? 'text-emerald-700' : 'text-[#34D399]')
+                    : (isLight ? 'text-rose-600' : 'text-[#F87171]')
+                }`}>
                   {viewingCourt.status === 'ACTIVE' ? 'Active' : 'Inactive'}
                 </p>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Sport Category</span>
-                <p className="font-bold text-slate-900 text-sm flex items-center gap-1">
-                  <Trophy className="w-3.5 h-3.5 text-emerald-600" />
+              <div className={`p-3.5 rounded-[10px] border space-y-1 ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Sport Category</span>
+                <p className={`font-medium text-[14px] flex items-center gap-1.5 ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>
+                  <Trophy className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                   {viewingCourt.category_name || 'Standard'}
                 </p>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Surface Material</span>
-                <p className="font-bold text-slate-900 text-xs">
+              <div className={`p-3.5 rounded-[10px] border space-y-1 ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Surface Material</span>
+                <p className={`font-medium text-[13px] ${isLight ? 'text-slate-900 font-bold text-xs' : 'text-[#FAFAFA]'}`}>
                   {getSurfaceBadge(viewingCourt.surface_type).label}
                 </p>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Max Players</span>
-                <p className="font-bold text-slate-900 text-xs flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5 text-emerald-600" />
+              <div className={`p-3.5 rounded-[10px] border space-y-1 ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Max Players</span>
+                <p className={`font-medium text-[13px] flex items-center gap-1.5 ${isLight ? 'text-slate-900 font-bold text-xs' : 'text-[#FAFAFA]'}`}>
+                  <Users className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                   {viewingCourt.max_players} Players
                 </p>
               </div>
@@ -1250,14 +1372,14 @@ export default function CourtManager({
 
             {/* Court Photos Gallery */}
             {viewingCourt.images && viewingCourt.images.length > 0 && (
-              <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+              <div className={`space-y-2 p-3.5 rounded-[10px] border ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase flex items-center gap-1.5 ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>
+                  <ImageIcon className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
                   <span>Court Photos ({viewingCourt.images.length})</span>
                 </span>
 
                 {/* Main Large Image */}
-                <div className="relative rounded-2xl overflow-hidden aspect-video bg-slate-200">
+                <div className={`relative rounded-[10px] overflow-hidden aspect-video ${isLight ? 'bg-slate-200 rounded-2xl' : 'bg-[#09090B]'}`}>
                   <img
                     src={
                       viewingCourt.images[activePhotoIdx]?.imageUrl ||
@@ -1293,7 +1415,7 @@ export default function CourtManager({
                       </button>
                     </div>
                   )}
-                  <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold bg-black/60 text-white">
+                  <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded text-[10px] font-medium bg-black/75 text-white">
                     {activePhotoIdx + 1} / {viewingCourt.images.length}
                   </span>
                 </div>
@@ -1308,9 +1430,9 @@ export default function CourtManager({
                           key={idx}
                           type="button"
                           onClick={() => setActivePhotoIdx(idx)}
-                          className={`relative rounded-xl overflow-hidden shrink-0 w-16 h-12 border-2 transition-all cursor-pointer ${
+                          className={`relative rounded-[8px] overflow-hidden shrink-0 w-16 h-12 border-2 transition-all cursor-pointer ${
                             activePhotoIdx === idx
-                              ? 'border-emerald-500 scale-105 shadow-2xs'
+                              ? (isLight ? 'border-emerald-500 scale-105 shadow-2xs' : 'border-[#8B5CF6]')
                               : 'border-transparent opacity-70 hover:opacity-100'
                           }`}
                         >
@@ -1324,20 +1446,24 @@ export default function CourtManager({
             )}
 
             {viewingCourt.description && (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Court Description</span>
-                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+              <div className={`p-3.5 rounded-[10px] border space-y-1 ${isLight ? 'bg-slate-50 border-slate-100 rounded-2xl' : 'bg-[#141416] border-[#27272A]'}`}>
+                <span className={`text-[11px] font-medium uppercase block ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Court Description</span>
+                <p className={`text-[13px] leading-relaxed whitespace-pre-line ${isLight ? 'text-slate-700 text-xs' : 'text-[#A1A1AA]'}`}>
                   {viewingCourt.description}
                 </p>
               </div>
             )}
 
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-between text-xs">
+            <div className={`p-3.5 rounded-[10px] border flex items-center justify-between text-[13px] ${
+              isLight ? 'bg-emerald-50 border-emerald-100 rounded-2xl text-xs' : 'bg-[rgba(139,92,246,0.12)] border-[rgba(139,92,246,0.25)]'
+            }`}>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-medium text-emerald-950">Synchronized with match booking engine</span>
+                <CheckCircle2 className={`w-4 h-4 shrink-0 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
+                <span className={`font-medium ${isLight ? 'text-emerald-950' : 'text-[#FAFAFA]'}`}>Synchronized with match booking engine</span>
               </div>
-              <span className="text-[10px] font-mono text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-200">
+              <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                isLight ? 'text-emerald-800 bg-white border-emerald-200 text-[10px]' : 'text-[#A78BFA] bg-[#141416] border-[#27272A]'
+              }`}>
                 Port 3040
               </span>
             </div>
@@ -1346,7 +1472,11 @@ export default function CourtManager({
               <button
                 type="button"
                 onClick={() => setViewingCourt(null)}
-                className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                className={`h-10 px-5 rounded-[8px] font-medium cursor-pointer transition-colors ${
+                  isLight
+                    ? 'py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold'
+                    : 'bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] text-[#FAFAFA] text-[14px]'
+                }`}
               >
                 Close
               </button>
@@ -1365,18 +1495,18 @@ export default function CourtManager({
         message={
           <p>
             Are you sure you want to remove court{' '}
-            <span className="font-bold text-slate-900">
+            <span className={`font-semibold ${isLight ? 'font-bold text-slate-900' : 'text-[#FAFAFA]'}`}>
               "{courtToDelete?.court_name || courtToDelete?.courtNumber}"
             </span>{' '}
             from{' '}
-            <span className="font-semibold text-slate-800">
+            <span className={`font-medium ${isLight ? 'font-semibold text-slate-800' : 'text-[#D4D4D8]'}`}>
               {courtToDelete?.venue_name || courtToDelete?.turfName}
             </span>?
           </p>
         }
         confirmText="Yes, Remove Court"
         isLoading={isSubmitting}
-        theme="light"
+        theme={modalTheme}
       />
     </div>
   );

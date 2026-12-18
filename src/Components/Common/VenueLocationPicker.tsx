@@ -15,6 +15,7 @@ export interface VenueLocation {
 export interface VenuePickerProps {
   value?: VenueLocation | null;
   onChange: (location: VenueLocation) => void;
+  theme?: 'dark' | 'light';
 }
 export type VenueLocationPickerProps = VenuePickerProps;
 
@@ -28,7 +29,9 @@ interface GeocodingFeature {
 export default function VenuePicker({
   value,
   onChange,
+  theme = 'light',
 }: VenuePickerProps) {
+  const isLight = theme === 'light';
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maptilersdk.Map | null>(null);
   const markerRef = useRef<maptilersdk.Marker | null>(null);
@@ -354,19 +357,23 @@ export default function VenuePicker({
     <div className="venue-picker space-y-3">
       <label
         htmlFor="venue-location"
-        className="block text-xs font-bold text-slate-700"
+        className={`block text-[13px] font-medium ${isLight ? 'text-slate-700' : 'text-[#E4E4E7]'}`}
       >
         Search Venue Location
       </label>
 
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <div className={`absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none ${isLight ? 'text-slate-400' : 'text-[#909099]'}`}>
             <Search className="w-4 h-4" />
           </div>
           <input
             id="venue-location"
-            className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
+            className={`w-full border rounded-[8px] pl-10 pr-4 text-[14px] focus:outline-none focus:ring-2 transition-all duration-[180ms] ${
+              isLight
+                ? 'py-2.5 bg-slate-50 hover:bg-white focus:bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-emerald-500/20 font-medium'
+                : 'h-[42px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-[#8B5CF6]/20'
+            }`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -381,7 +388,11 @@ export default function VenuePicker({
 
         <button
           type="button"
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0"
+          className={`px-4 rounded-[8px] text-white text-[13px] font-medium transition-colors duration-[180ms] flex items-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0 ${
+            isLight
+              ? 'py-2.5 bg-emerald-600 hover:bg-emerald-700 shadow-xs font-bold'
+              : 'h-[42px] bg-[#7C3AED] hover:bg-[#6D28D9]'
+          }`}
           disabled={loading}
           onClick={() => void searchLocation()}
         >
@@ -401,31 +412,47 @@ export default function VenuePicker({
         <button
           type="button"
           title="Use My Current GPS Location"
-          className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0"
+          className={`px-3 rounded-[8px] border text-[13px] font-medium transition-colors duration-[180ms] flex items-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0 ${
+            isLight
+              ? 'py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 font-bold'
+              : 'h-[42px] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA] border-[#3F3F46]'
+          }`}
           disabled={loading}
           onClick={handleUseCurrentLocation}
         >
-          <LocateFixed className="w-4 h-4 text-emerald-600" />
+          <LocateFixed className={`w-4 h-4 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
           <span className="hidden sm:inline">My Location</span>
         </button>
       </div>
 
       {error && (
-        <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+        <p role="alert" className={`text-[13px] font-medium rounded-[8px] px-3 py-2 border ${
+          isLight
+            ? 'text-rose-600 bg-rose-50 border-rose-200'
+            : 'text-[#F87171] bg-[#F87171]/10 border-[#F87171]/25'
+        }`}>
           {error}
         </p>
       )}
 
       {results.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm overflow-hidden max-h-52 overflow-y-auto">
+        <div className={`rounded-[12px] border divide-y shadow-lg overflow-hidden max-h-52 overflow-y-auto ${
+          isLight
+            ? 'border-slate-200 bg-white divide-slate-100'
+            : 'border-[#303034] bg-[#1C1C1F] divide-[#27272A]'
+        }`}>
           {results.map((place) => (
             <button
               type="button"
               key={place.id}
               onClick={() => selectLocation(place)}
-              className="w-full px-3.5 py-2.5 text-left text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors flex items-start gap-2.5 cursor-pointer"
+              className={`w-full px-3.5 py-2.5 text-left text-[13px] transition-colors flex items-start gap-2.5 cursor-pointer ${
+                isLight
+                  ? 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-800'
+                  : 'text-[#D4D4D8] hover:bg-[#232326] hover:text-[#FAFAFA]'
+              }`}
             >
-              <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <MapPin className={`w-4 h-4 shrink-0 mt-0.5 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
               <span className="font-medium leading-snug">
                 {place.place_name ?? place.text}
               </span>
@@ -434,16 +461,16 @@ export default function VenuePicker({
         </div>
       )}
 
-      <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+      <div className={`relative rounded-[12px] overflow-hidden border ${isLight ? 'border-slate-200 shadow-sm' : 'border-[#27272A]'}`}>
         {/* Google Earth-style Map Mode Switcher */}
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-white/15 shadow-lg">
+        <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-[#141416]/90 backdrop-blur-md p-1 rounded-[10px] border border-[#27272A] shadow-lg">
           <button
             type="button"
             onClick={() => handleMapModeChange("hybrid")}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
               mapMode === "hybrid"
-                ? "bg-emerald-500 text-white shadow-xs"
-                : "text-slate-200 hover:text-white hover:bg-white/10"
+                ? (isLight ? "bg-emerald-500 text-white" : "bg-[#7C3AED] text-white")
+                : "text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326]"
             }`}
           >
             <Globe className="w-3 h-3" />
@@ -452,10 +479,10 @@ export default function VenuePicker({
           <button
             type="button"
             onClick={() => handleMapModeChange("satellite")}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
               mapMode === "satellite"
-                ? "bg-emerald-500 text-white shadow-xs"
-                : "text-slate-200 hover:text-white hover:bg-white/10"
+                ? (isLight ? "bg-emerald-500 text-white" : "bg-[#7C3AED] text-white")
+                : "text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326]"
             }`}
           >
             <span>Satellite</span>
@@ -463,10 +490,10 @@ export default function VenuePicker({
           <button
             type="button"
             onClick={() => handleMapModeChange("streets")}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-[7px] text-[12px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
               mapMode === "streets"
-                ? "bg-emerald-500 text-white shadow-xs"
-                : "text-slate-200 hover:text-white hover:bg-white/10"
+                ? (isLight ? "bg-emerald-500 text-white" : "bg-[#7C3AED] text-white")
+                : "text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326]"
             }`}
           >
             <Layers className="w-3 h-3" />
@@ -480,32 +507,40 @@ export default function VenuePicker({
         />
       </div>
 
-      <p className="text-[11px] text-slate-500">
+      <p className={`text-[12px] ${isLight ? 'text-slate-500' : 'text-[#909099]'}`}>
         Tip: Search an area above, or click anywhere on the 3D Earth map / drag the green pin to mark your exact turf entrance.
       </p>
 
       {value && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-              <Navigation className="w-3 h-3 text-emerald-600" />
+          <div className="space-y-1.5">
+            <label className={`text-[12px] font-medium flex items-center gap-1 ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
+              <Navigation className={`w-3 h-3 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
               <span>Latitude</span>
             </label>
             <input
-              className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className={`w-full border rounded-[8px] px-3.5 text-[13px] font-mono focus:outline-none focus:ring-2 transition-all duration-[180ms] ${
+                isLight
+                  ? 'py-2 bg-slate-50 hover:bg-white focus:bg-white border-slate-200 font-medium text-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20'
+                  : 'h-[40px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-[#8B5CF6]/20'
+              }`}
               type="number"
               step="any"
               value={value.latitude}
               onChange={(e) => onChange({ ...value, latitude: Number(e.target.value) })}
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-              <Navigation className="w-3 h-3 text-emerald-600" />
+          <div className="space-y-1.5">
+            <label className={`text-[12px] font-medium flex items-center gap-1 ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
+              <Navigation className={`w-3 h-3 ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
               <span>Longitude</span>
             </label>
             <input
-              className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className={`w-full border rounded-[8px] px-3.5 text-[13px] font-mono focus:outline-none focus:ring-2 transition-all duration-[180ms] ${
+                isLight
+                  ? 'py-2 bg-slate-50 hover:bg-white focus:bg-white border-slate-200 font-medium text-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20'
+                  : 'h-[40px] bg-[#18181B] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] focus:border-[#A78BFA] focus:ring-[#8B5CF6]/20'
+              }`}
               type="number"
               step="any"
               value={value.longitude}

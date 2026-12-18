@@ -178,14 +178,14 @@ const CountryManager: React.FC = () => {
       header: 'Country Name',
       accessor: 'country_name',
       render: (item) => (
-        <span className="font-semibold text-[#111827]">{item.country_name || item.name}</span>
+        <span className="font-medium text-[#FAFAFA]">{item.country_name || item.name}</span>
       )
     },
     {
       header: 'Code',
       accessor: 'country_code',
       render: (item) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E5E7EB] text-[#111827] font-mono text-xs font-semibold">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#18181B] border border-[#27272A] text-[#E4E4E7] font-mono text-[12px] font-medium">
           {item.country_code || item.code}
         </span>
       )
@@ -197,13 +197,13 @@ const CountryManager: React.FC = () => {
         const isActive = item.is_active === false ? false : true;
         return (
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isActive
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              : 'bg-rose-50 text-rose-700 border border-rose-200'
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-medium ${isActive
+              ? 'bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25'
+              : 'bg-[#F87171]/10 text-[#F87171] border border-[#F87171]/25'
               }`}
           >
             <span
-              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'
+              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#34D399]' : 'bg-[#F87171]'
                 }`}
             />
             {isActive ? 'Active' : 'Inactive'}
@@ -219,7 +219,7 @@ const CountryManager: React.FC = () => {
   };
 
   return (
-    <div className="w-full text-slate-800 space-y-6 pb-12">
+    <div className="w-full text-[#D4D4D8] space-y-6 pb-12">
       {/* Top Navbar */}
       <Navbar
         pageName="Countries"
@@ -228,37 +228,38 @@ const CountryManager: React.FC = () => {
         onButtonClick={openAddModal}
         dropdownValue={filterActive}
         onDropdownChange={dropdownchange}
-        icon={<Globe2 size={20} className="text-emerald-600" />}
+        icon={<Globe2 size={20} className="text-[#A78BFA]" />}
+        theme="dark"
       />
 
       {/* Error Banner */}
       {apiError && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs sm:text-sm font-medium flex items-center gap-3 shadow-xs">
+        <div className="mb-6 p-4 bg-[#F87171]/10 border border-[#F87171]/25 rounded-[12px] text-[#F87171] text-[14px] font-medium flex items-center gap-3">
           <AlertTriangle size={18} className="shrink-0" />
           <span>API Error: {apiError}</span>
         </div>
       )}
 
       {/* Table Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+      <div className="bg-[#141416] rounded-[12px] border border-[#27272A] overflow-hidden relative">
         {/* Table Header Row */}
-        <div className="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
+        <div className="p-5 sm:p-6 border-b border-[#27272A] flex items-center justify-between bg-[#18181B]">
+          <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#FAFAFA] flex items-center gap-2.5">
             <span>All Countries</span>
-            <span className="text-xs bg-white border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full font-bold shadow-xs">
+            <span className="text-[12px] bg-[#141416] border border-[#27272A] text-[#A1A1AA] px-2.5 py-0.5 rounded-full font-medium">
               {countries.length} Total
             </span>
           </h2>
           {loadingData && (
-            <span className="text-xs font-semibold text-emerald-600 animate-pulse flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
+            <span className="text-[12px] font-medium text-[#A78BFA] flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-[#8B5CF6] rounded-full animate-ping" />
               Loading data...
             </span>
           )}
         </div>
 
         {/* Data Table */}
-        <div className="p-3">
+        <div className="p-4">
           {loadingData ? (
             <div className="py-12">
               <CommonLoadingBar />
@@ -270,7 +271,7 @@ const CountryManager: React.FC = () => {
               onEdit={handleEditClick}
               onDelete={handleDeleteClick}
               isActive={filterActive}
-              theme="light"
+              theme="dark"
             />
           )}
         </div>
@@ -286,7 +287,7 @@ const CountryManager: React.FC = () => {
             ? 'Update the country details below.'
             : 'Fill in the details below to add a new country.'
         }
-        theme="light"
+        theme="dark"
         maxWidth="md"
       >
         <CommonForm
@@ -300,7 +301,7 @@ const CountryManager: React.FC = () => {
           submitText={editingId ? 'Update Country' : 'Save Country'}
           isLoading={isSubmitting}
           onCancel={closeModal}
-          theme="light"
+          theme="dark"
         />
       </CommonModal>
 
@@ -309,18 +310,18 @@ const CountryManager: React.FC = () => {
         isOpen={Boolean(countryToDelete)}
         onClose={cancelDelete}
         title="Confirm Deletion"
-        theme="light"
+        theme="dark"
         maxWidth="sm"
       >
         {countryToDelete && (
           <div className="text-center space-y-4">
-            <div className="w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center mx-auto border border-rose-100 text-rose-600">
-              <AlertTriangle size={28} />
+            <div className="w-12 h-12 bg-[#F87171]/10 rounded-[12px] flex items-center justify-center mx-auto border border-[#F87171]/25 text-[#F87171]">
+              <AlertTriangle size={24} />
             </div>
 
-            <p className="text-slate-600 text-xs leading-relaxed">
+            <p className="text-[#A1A1AA] text-[14px] leading-relaxed">
               Are you sure you want to delete{' '}
-              <span className="text-slate-900 font-bold">
+              <span className="text-[#FAFAFA] font-semibold">
                 {countryToDelete.country_name || (countryToDelete as any).name}
               </span>
               ? This action cannot be undone.
@@ -330,14 +331,14 @@ const CountryManager: React.FC = () => {
               <button
                 type="button"
                 onClick={cancelDelete}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                className="flex-1 h-10 bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] text-[#FAFAFA] rounded-[8px] font-medium text-[14px] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer"
+                className="flex-1 h-10 bg-[#B91C1C] hover:bg-[#991B1B] text-white rounded-[8px] font-medium text-[14px] transition-colors cursor-pointer"
               >
                 Delete
               </button>

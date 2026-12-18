@@ -12,57 +12,56 @@ const AdminLogin: React.FC = () => {
   } = useLogin();
 
   return (
-    <div className="min-h-screen flex bg-gray-50 text-gray-900 font-sans">
+    <div className="admin-theme min-h-screen flex bg-[#09090B] text-[#D4D4D8]">
 
       {/* Left side: Brand / Graphic Area */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-gray-900 overflow-hidden items-center justify-center p-12">
-        {/* Background Decorative Pattern */}
-        <div className="absolute inset-0 z-0 opacity-20">
+      <div className="hidden lg:flex lg:w-1/2 relative bg-[#0C0C0F] border-r border-[#27272A] overflow-hidden items-center justify-center p-12">
+        {/* Subtle Architectural Grid Pattern */}
+        <div className="absolute inset-0 z-0 opacity-25">
           <svg className="absolute w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="0.5" />
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#27272A" strokeWidth="1" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
           </svg>
         </div>
 
-        {/* Glow Effects */}
-        <div className="absolute top-[-20%] left-[-10%] w-[70%] h-[70%] bg-emerald-500/20 rounded-full blur-[120px] mix-blend-screen pointer-events-none" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-blue-500/20 rounded-full blur-[100px] mix-blend-screen pointer-events-none" />
+        {/* Understated Ambient Accent */}
+        <div className="absolute top-[-15%] left-[-10%] w-[55%] h-[55%] bg-[#8B5CF6]/10 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="relative z-10 text-white max-w-xl">
-          <div className="inline-flex items-center justify-center p-3 bg-white/10 rounded-2xl backdrop-blur-md mb-8 border border-white/20">
-            <ShieldCheck className="w-10 h-10 text-emerald-400" />
+        <div className="relative z-10 text-[#FAFAFA] max-w-xl">
+          <div className="inline-flex items-center justify-center p-3 bg-[rgba(139,92,246,0.12)] rounded-[12px] mb-8 border border-[rgba(139,92,246,0.25)]">
+            <ShieldCheck className="w-8 h-8 text-[#A78BFA]" />
           </div>
-          <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
+          <h1 className="text-4xl lg:text-5xl font-semibold tracking-[-0.03em] mb-5 text-[#FAFAFA]">
             Box Cricket <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+            <span className="text-[#A78BFA]">
               Operations Hub
             </span>
           </h1>
-          <p className="text-lg text-gray-300 leading-relaxed mb-8">
+          <p className="text-[15px] text-[#A1A1AA] leading-relaxed mb-8">
             Manage court bookings, monitor revenue analytics, and oversee your entire turf operations from a single, secure dashboard.
           </p>
 
           <div className="space-y-4">
-            <div className="flex items-center gap-4 bg-white/5 rounded-xl p-4 border border-white/10 backdrop-blur-sm">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center shrink-0">
-                <span className="text-emerald-400 font-bold">1</span>
+            <div className="flex items-center gap-4 bg-[#141416] rounded-[12px] p-4 border border-[#27272A]">
+              <div className="w-10 h-10 bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] rounded-[8px] flex items-center justify-center shrink-0">
+                <span className="text-[#A78BFA] font-semibold text-sm">1</span>
               </div>
               <div>
-                <h4 className="font-semibold">Real-time Analytics</h4>
-                <p className="text-sm text-gray-400">Track turf utilization dynamically.</p>
+                <h4 className="text-[15px] font-medium text-[#FAFAFA]">Real-time Analytics</h4>
+                <p className="text-[13px] text-[#A1A1AA]">Track turf utilization dynamically.</p>
               </div>
             </div>
-            <div className="flex items-center gap-4 bg-white/5 rounded-xl p-4 border border-white/10 backdrop-blur-sm">
-              <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center shrink-0">
-                <span className="text-blue-400 font-bold">2</span>
+            <div className="flex items-center gap-4 bg-[#141416] rounded-[12px] p-4 border border-[#27272A]">
+              <div className="w-10 h-10 bg-[#18181B] border border-[#27272A] rounded-[8px] flex items-center justify-center shrink-0">
+                <span className="text-[#E4E4E7] font-semibold text-sm">2</span>
               </div>
               <div>
-                <h4 className="font-semibold">Secure Access</h4>
-                <p className="text-sm text-gray-400">Enterprise-grade security controls.</p>
+                <h4 className="text-[15px] font-medium text-[#FAFAFA]">Secure Access</h4>
+                <p className="text-[13px] text-[#A1A1AA]">Enterprise-grade security controls.</p>
               </div>
             </div>
           </div>
@@ -70,66 +69,63 @@ const AdminLogin: React.FC = () => {
       </div>
 
       {/* Right side: Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white relative">
-        <div className="w-full max-w-[420px] animate-fade-in-up">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-[#09090B] relative">
+        <div className="w-full max-w-[420px] bg-[#141416] border border-[#27272A] rounded-[12px] p-6 sm:p-8">
 
-          <div className="text-center lg:text-left mb-10">
-            <div className="lg:hidden inline-flex items-center justify-center p-3 bg-gray-900 rounded-2xl mb-6 shadow-xl">
-              <ShieldCheck className="w-8 h-8 text-emerald-400" />
+          <div className="text-center lg:text-left mb-8">
+            <div className="lg:hidden inline-flex items-center justify-center p-3 bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] rounded-[12px] mb-5">
+              <ShieldCheck className="w-7 h-7 text-[#A78BFA]" />
             </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome back</h2>
-            <p className="text-gray-500">Sign in to your administrative account</p>
+            <h2 className="text-[26px] font-semibold text-[#FAFAFA] tracking-[-0.02em] mb-1.5">Welcome back</h2>
+            <p className="text-[14px] text-[#A1A1AA]">Sign in to your administrative account</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
 
-
-            <div className="space-y-1.5 group">
-              <label htmlFor="email" className="text-sm font-medium text-gray-700">
+            <div className="space-y-2 group">
+              <label htmlFor="email" className="text-[13px] font-medium text-[#E4E4E7] block">
                 Email address
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                  <Mail className="h-5 w-5" />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#909099]">
+                  <Mail className="h-4 w-4" />
                 </div>
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-xl py-3 pl-10 pr-4 text-gray-900 placeholder-gray-400 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm"
+                  className="w-full h-[42px] bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] pl-10 pr-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] transition-all duration-[180ms] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
                   placeholder="admin@boxcricket.com"
-
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5 group">
-              <label htmlFor="password" className="text-sm font-medium text-gray-700">
+            <div className="space-y-2 group">
+              <label htmlFor="password" className="text-[13px] font-medium text-[#E4E4E7] block">
                 Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                  <Lock className="h-5 w-5" />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#909099]">
+                  <Lock className="h-4 w-4" />
                 </div>
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-xl py-3 pl-10 pr-12 text-gray-900 placeholder-gray-400 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm"
+                  className="w-full h-[42px] bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] pl-10 pr-11 text-[14px] text-[#D4D4D8] placeholder-[#909099] transition-all duration-[180ms] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
                   placeholder="••••••••"
-
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#909099] hover:text-[#FAFAFA] transition-colors duration-[180ms] focus:outline-none cursor-pointer"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff className="h-4 w-4" />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye className="h-4 w-4" />
                   )}
                 </button>
               </div>
@@ -141,15 +137,15 @@ const AdminLogin: React.FC = () => {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-gray-300 rounded cursor-pointer"
+                  className="h-4 w-4 accent-[#7C3AED] bg-[#18181B] border-[#3F3F46] rounded cursor-pointer"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
+                <label htmlFor="remember-me" className="ml-2 block text-[13px] text-[#A1A1AA] cursor-pointer">
                   Remember me
                 </label>
               </div>
 
-              <div className="text-sm">
-                <a href="#" className="font-medium text-emerald-600 hover:text-emerald-500 hover:underline">
+              <div className="text-[13px]">
+                <a href="#" className="font-medium text-[#A78BFA] hover:text-[#FAFAFA] transition-colors duration-[180ms]">
                   Forgot your password?
                 </a>
               </div>
@@ -158,10 +154,10 @@ const AdminLogin: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center py-3.5 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-colors disabled:opacity-70 disabled:cursor-not-allowed mt-6"
+              className="w-full h-[42px] flex justify-center items-center px-4 rounded-[8px] text-[14px] font-medium text-white bg-[#7C3AED] hover:bg-[#6D28D9] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]/40 transition-colors duration-[180ms] disabled:opacity-60 disabled:cursor-not-allowed mt-6 cursor-pointer"
             >
               {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
                   Sign in
@@ -171,11 +167,11 @@ const AdminLogin: React.FC = () => {
             </button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-gray-500">
+          <p className="mt-6 text-center text-[12px] text-[#909099]">
             Protected by reCAPTCHA and subject to the{' '}
-            <Link to="/terms-service" className="font-medium text-gray-900 hover:underline">Privacy Policy</Link>{' '}
+            <Link to="/terms-service" className="font-medium text-[#D4D4D8] hover:text-[#FAFAFA] underline-offset-2 hover:underline">Privacy Policy</Link>{' '}
             and{' '}
-            <Link to="/terms-service" className="font-medium text-gray-900 hover:underline">Terms of Service</Link>.
+            <Link to="/terms-service" className="font-medium text-[#D4D4D8] hover:text-[#FAFAFA] underline-offset-2 hover:underline">Terms of Service</Link>.
           </p>
         </div>
       </div>

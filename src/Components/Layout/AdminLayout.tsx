@@ -158,12 +158,12 @@ const AdminLayout: React.FC = () => {
     : ALL_NAV_ITEMS.slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex font-sans text-[#111827] antialiased">
+    <div className="admin-theme min-h-screen bg-[#09090B] flex text-[#D4D4D8] antialiased">
       {/* Mobile Sidebar Backdrop */}
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-black/75 backdrop-blur-[2px] z-40 md:hidden transition-opacity duration-[180ms]"
         />
       )}
 
@@ -172,32 +172,32 @@ const AdminLayout: React.FC = () => {
       {/* ═══════════════════════════════════════════════ */}
       <aside
         aria-label="Admin Navigation"
-        className={`fixed md:sticky top-0 inset-y-0 left-0 z-50 h-screen flex flex-col bg-[#FFFFFF] border-r border-[#E5E7EB] transition-all duration-200 ease-out shrink-0 ${
+        className={`fixed md:sticky top-0 inset-y-0 left-0 z-50 h-screen flex flex-col bg-[#0C0C0F] border-r border-[#27272A] transition-all duration-[180ms] ease-out shrink-0 ${
           sidebarCollapsed ? 'md:w-[76px]' : 'md:w-64'
-        } w-64 ${mobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full md:translate-x-0'}`}
+        } w-64 ${mobileOpen ? 'translate-x-0 shadow-2xl shadow-black/60' : '-translate-x-full md:translate-x-0'}`}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-[#E5E7EB] shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-[#202023] shrink-0">
           <Link
             to="/admindashboard"
             onClick={() => setMobileOpen(false)}
             className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'md:mx-auto' : ''}`}
             title="BoxCricket Admin"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#4F46E5] flex items-center justify-center text-white shrink-0 shadow-xs">
-              <Sparkles size={16} strokeWidth={2.2} />
+            <div className="w-8 h-8 rounded-[8px] bg-[#7C3AED] flex items-center justify-center text-white shrink-0">
+              <Sparkles size={16} strokeWidth={2} />
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-bold text-[#111827] tracking-tight truncate">
+                  <span className="text-[14px] font-semibold text-[#FAFAFA] tracking-[-0.015em] truncate">
                     BoxCricket
                   </span>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-[#4F46E5] border border-indigo-100">
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-[6px] bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border border-[rgba(139,92,246,0.25)]">
                     Admin
                   </span>
                 </div>
-                <p className="text-[11px] text-[#64748B] truncate leading-tight">
+                <p className="text-[11px] text-[#909099] truncate leading-tight">
                   Platform Console
                 </p>
               </div>
@@ -207,7 +207,7 @@ const AdminLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] cursor-pointer"
+            className="md:hidden p-1.5 rounded-[8px] text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326] transition-colors duration-[180ms] cursor-pointer"
             aria-label="Close navigation menu"
           >
             <X size={18} />
@@ -215,18 +215,18 @@ const AdminLayout: React.FC = () => {
         </div>
 
         {/* Navigation Sections */}
-        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
           {NAV_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-1">
               {!sidebarCollapsed ? (
-                <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-[#909099]">
                   {section.title}
                 </p>
               ) : (
-                <div className="w-6 h-px bg-[#E5E7EB] mx-auto my-2" />
+                <div className="w-6 h-px bg-[#202023] mx-auto my-2" />
               )}
 
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {section.items.map((item) => {
                   const isActive = location.pathname === item.path;
                   const IconComponent = item.icon;
@@ -240,20 +240,20 @@ const AdminLayout: React.FC = () => {
                       key={item.path}
                       to={item.path}
                       onClick={() => setMobileOpen(false)}
-                      className={`group relative flex items-center gap-3 px-2.5 py-2 rounded-lg text-[13px] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30 ${
+                      className={`group relative h-[42px] flex items-center gap-3 px-3 rounded-[8px] text-[14px] transition-all duration-[180ms] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/40 ${
                         isActive
-                          ? 'bg-indigo-50 text-[#4F46E5] font-semibold'
-                          : 'text-[#64748B] font-medium hover:text-[#111827] hover:bg-[#F8FAFC]'
+                          ? 'bg-[rgba(139,92,246,0.12)] text-[#A78BFA] font-medium border border-[rgba(139,92,246,0.25)]'
+                          : 'text-[#A1A1AA] font-normal hover:text-[#FAFAFA] hover:bg-[#232326] border border-transparent'
                       } ${sidebarCollapsed ? 'md:justify-center md:px-0' : ''}`}
                       title={sidebarCollapsed ? item.name : undefined}
                     >
                       <IconComponent
-                        size={18}
-                        strokeWidth={isActive ? 2 : 1.75}
-                        className={`shrink-0 transition-colors ${
+                        size={17}
+                        strokeWidth={1.75}
+                        className={`shrink-0 transition-colors duration-[180ms] ${
                           isActive
-                            ? 'text-[#4F46E5]'
-                            : 'text-[#64748B] group-hover:text-[#111827]'
+                            ? 'text-[#FAFAFA]'
+                            : 'text-[#A1A1AA] group-hover:text-[#FAFAFA]'
                         }`}
                       />
 
@@ -262,10 +262,10 @@ const AdminLayout: React.FC = () => {
                           <span className="flex-1 truncate">{item.name}</span>
                           {dynamicBadge && (
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
                                 isActive
-                                  ? 'bg-[#4F46E5] text-white'
-                                  : 'bg-indigo-50 text-[#4F46E5]'
+                                  ? 'bg-[#7C3AED] text-white'
+                                  : 'bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border border-[rgba(139,92,246,0.25)]'
                               }`}
                             >
                               {dynamicBadge}
@@ -276,10 +276,10 @@ const AdminLayout: React.FC = () => {
 
                       {/* Tooltip when collapsed on desktop */}
                       {sidebarCollapsed && (
-                        <div className="hidden md:flex items-center gap-1.5 absolute left-full ml-2.5 px-2.5 py-1.5 bg-[#111827] text-white text-xs font-medium rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
+                        <div className="hidden md:flex items-center gap-1.5 absolute left-full ml-2.5 px-2.5 py-1.5 bg-[#1C1C1F] border border-[#303034] text-[#FAFAFA] text-xs font-medium rounded-[8px] shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-[180ms] whitespace-nowrap z-50">
                           <span>{item.name}</span>
                           {dynamicBadge && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#4F46E5] text-white">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#7C3AED] text-white">
                               {dynamicBadge}
                             </span>
                           )}
@@ -294,20 +294,20 @@ const AdminLayout: React.FC = () => {
         </nav>
 
         {/* Bottom Admin Profile & Logout */}
-        <div className="p-3 border-t border-[#E5E7EB] shrink-0 bg-[#FFFFFF]">
+        <div className="p-3 border-t border-[#202023] shrink-0 bg-[#0C0C0F]">
           <div
             className={`flex items-center ${
               sidebarCollapsed ? 'md:flex-col md:gap-2' : 'justify-between gap-2'
-            } p-2 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]`}
+            } p-2.5 rounded-[12px] bg-[#141416] border border-[#27272A]`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+              <div className="w-8 h-8 rounded-[8px] bg-[rgba(139,92,246,0.16)] border border-[rgba(139,92,246,0.3)] text-[#A78BFA] flex items-center justify-center font-semibold text-xs shrink-0">
                 SA
               </div>
               {!sidebarCollapsed && (
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#111827] truncate">Super Admin</p>
-                  <p className="text-[11px] text-[#64748B] truncate">admin@boxcricket.com</p>
+                  <p className="text-[13px] font-medium text-[#FAFAFA] truncate">Super Admin</p>
+                  <p className="text-[12px] text-[#909099] truncate">admin@boxcricket.com</p>
                 </div>
               )}
             </div>
@@ -315,7 +315,7 @@ const AdminLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowLogoutModal(true)}
-              className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
+              className="p-1.5 rounded-[8px] text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 transition-colors duration-[180ms] cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/40"
               title="Sign out"
               aria-label="Sign out"
             >
@@ -328,15 +328,15 @@ const AdminLayout: React.FC = () => {
       {/* ═══════════════════════════════════════════════ */}
       {/* MAIN CONTENT AREA                               */}
       {/* ═══════════════════════════════════════════════ */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Clean White Header */}
-        <header className="h-16 bg-[#FFFFFF] border-b border-[#E5E7EB] flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#09090B]">
+        {/* Minimal Dark Header */}
+        <header className="h-16 bg-[#09090B] border-b border-[#27272A] flex items-center justify-between px-6 lg:px-8 sticky top-0 z-30 shrink-0">
           {/* Left: Sidebar Toggle + Breadcrumb + Page Title */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden p-2 rounded-lg text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] border border-[#E5E7EB] cursor-pointer"
+              className="md:hidden h-10 w-10 flex items-center justify-center rounded-[8px] text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326] border border-[#27272A] hover:border-[#3F3F46] transition-colors duration-[180ms] cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu size={18} strokeWidth={1.75} />
@@ -345,7 +345,7 @@ const AdminLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className="hidden md:flex p-2 rounded-lg text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] border border-[#E5E7EB] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
+              className="hidden md:flex h-9 w-9 items-center justify-center rounded-[8px] text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326] border border-[#27272A] hover:border-[#3F3F46] transition-colors duration-[180ms] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/40"
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -357,26 +357,26 @@ const AdminLayout: React.FC = () => {
             </button>
 
             <div className="min-w-0">
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
+              <div className="hidden sm:flex items-center gap-1.5 text-[13px] font-normal text-[#909099]">
                 <span>Admin</span>
-                <ChevronRight size={12} />
+                <ChevronRight size={13} className="text-[#62626B]" />
                 <span>{currentMeta.section}</span>
-                <ChevronRight size={12} />
-                <span className="text-[#111827] font-semibold truncate">{currentMeta.title}</span>
+                <ChevronRight size={13} className="text-[#62626B]" />
+                <span className="text-[#FAFAFA] font-medium truncate">{currentMeta.title}</span>
               </div>
-              <h1 className="text-sm sm:text-base font-bold text-[#111827] tracking-tight truncate sm:hidden">
+              <h1 className="text-[15px] font-semibold text-[#FAFAFA] tracking-[-0.01em] truncate sm:hidden">
                 {currentMeta.title}
               </h1>
             </div>
           </div>
 
           {/* Right: Search, Notifications, Profile Dropdown */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-3">
             {/* Search Box with Quick Route Jump */}
             <div className="relative hidden lg:block w-64">
               <Search
                 size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#909099] pointer-events-none"
               />
               <input
                 ref={searchInputRef}
@@ -386,19 +386,19 @@ const AdminLayout: React.FC = () => {
                 onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Jump to page..."
-                className="w-full pl-9 pr-8 py-1.5 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg text-xs text-[#111827] placeholder-[#64748B] focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 outline-none transition-all"
+                className="w-full h-10 pl-9 pr-9 bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] text-[13px] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 outline-none transition-all duration-[180ms]"
               />
-              <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E5E7EB]">
+              <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-[#909099] bg-[#141416] px-1.5 py-0.5 rounded border border-[#27272A]">
                 /
               </kbd>
 
               {searchFocused && (
-                <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E5E7EB] rounded-xl shadow-lg py-1.5 z-50">
-                  <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <div className="absolute left-0 right-0 mt-2 bg-[#1C1C1F] border border-[#303034] rounded-[12px] shadow-2xl shadow-black/60 py-1.5 z-50">
+                  <p className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#909099]">
                     Quick Navigation
                   </p>
                   {filteredRoutes.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-[#64748B]">No matching pages</p>
+                    <p className="px-3 py-2 text-[13px] text-[#909099]">No matching pages</p>
                   ) : (
                     filteredRoutes.map((route) => {
                       const Icon = route.icon;
@@ -411,9 +411,9 @@ const AdminLayout: React.FC = () => {
                             setSearchQuery('');
                             setSearchFocused(false);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#111827] hover:bg-[#F8FAFC] text-left cursor-pointer"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-[#D4D4D8] hover:text-[#FAFAFA] hover:bg-[#232326] text-left transition-colors duration-[150ms] cursor-pointer"
                         >
-                          <Icon size={14} className="text-[#64748B]" />
+                          <Icon size={15} className="text-[#A1A1AA]" />
                           <span className="font-medium">{route.name}</span>
                         </button>
                       );
@@ -431,21 +431,21 @@ const AdminLayout: React.FC = () => {
                   setNotifOpen((prev) => !prev);
                   setProfileOpen(false);
                 }}
-                className="relative p-2 rounded-lg text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] border border-[#E5E7EB] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
+                className="relative h-10 w-10 flex items-center justify-center rounded-[8px] text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#232326] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] transition-colors duration-[180ms] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/40"
                 title="Notifications"
                 aria-label="Notifications"
               >
                 <Bell size={16} strokeWidth={1.75} />
                 {pendingRequestsCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#4F46E5] ring-2 ring-white" />
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#8B5CF6] ring-2 ring-[#09090B]" />
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-[#E5E7EB] rounded-xl shadow-lg p-3 z-50">
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E5E7EB]">
-                    <span className="text-xs font-bold text-[#111827]">Notifications</span>
-                    <span className="text-[11px] font-semibold text-[#4F46E5]">
+                <div className="absolute right-0 mt-2 w-72 bg-[#1C1C1F] border border-[#303034] rounded-[12px] shadow-2xl shadow-black/60 p-3 z-50">
+                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#27272A]">
+                    <span className="text-[13px] font-medium text-[#FAFAFA]">Notifications</span>
+                    <span className="text-[11px] font-medium text-[#A78BFA] bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] px-2 py-0.5 rounded-full">
                       {pendingRequestsCount} Pending
                     </span>
                   </div>
@@ -455,16 +455,16 @@ const AdminLayout: React.FC = () => {
                       setNotifOpen(false);
                       navigate('/owner-requests');
                     }}
-                    className="w-full flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#F8FAFC] text-left transition-colors cursor-pointer"
+                    className="w-full flex items-start gap-2.5 p-2.5 rounded-[8px] hover:bg-[#232326] text-left transition-colors duration-[150ms] cursor-pointer"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-indigo-50 text-[#4F46E5] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-7 h-7 rounded-[8px] bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] text-[#A78BFA] flex items-center justify-center shrink-0 mt-0.5">
                       <UserCheck size={14} />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-[#111827]">
+                      <p className="text-[13px] font-medium text-[#FAFAFA]">
                         Owner KYC Queue
                       </p>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[12px] text-[#A1A1AA]">
                         {pendingRequestsCount > 0
                           ? `${pendingRequestsCount} partner verification request(s) awaiting review.`
                           : 'All owner verification requests are reviewed.'}
@@ -483,22 +483,22 @@ const AdminLayout: React.FC = () => {
                   setProfileOpen((prev) => !prev);
                   setNotifOpen(false);
                 }}
-                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-[#E5E7EB] hover:bg-[#F8FAFC] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
+                className="h-10 flex items-center gap-2 pl-2 pr-3 rounded-[8px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] hover:bg-[#232326] transition-colors duration-[180ms] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/40"
               >
-                <div className="w-7 h-7 rounded-md bg-[#4F46E5] text-white flex items-center justify-center font-semibold text-xs">
+                <div className="w-7 h-7 rounded-[6px] bg-[#7C3AED] text-white flex items-center justify-center font-semibold text-xs">
                   SA
                 </div>
-                <span className="hidden sm:inline text-xs font-semibold text-[#111827]">
+                <span className="hidden sm:inline text-[13px] font-medium text-[#E4E4E7]">
                   Super Admin
                 </span>
-                <ChevronDown size={14} className="text-[#64748B]" />
+                <ChevronDown size={14} className="text-[#A1A1AA]" />
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white border border-[#E5E7EB] rounded-xl shadow-lg py-1.5 z-50">
-                  <div className="px-3 py-2 border-b border-[#E5E7EB]">
-                    <p className="text-xs font-bold text-[#111827]">Super Admin</p>
-                    <p className="text-[11px] text-[#64748B] truncate">admin@boxcricket.com</p>
+                <div className="absolute right-0 mt-2 w-56 bg-[#1C1C1F] border border-[#303034] rounded-[12px] shadow-2xl shadow-black/60 py-1.5 z-50">
+                  <div className="px-3 py-2 border-b border-[#27272A]">
+                    <p className="text-[13px] font-medium text-[#FAFAFA]">Super Admin</p>
+                    <p className="text-[12px] text-[#909099] truncate">admin@boxcricket.com</p>
                   </div>
                   <button
                     type="button"
@@ -506,9 +506,9 @@ const AdminLayout: React.FC = () => {
                       setProfileOpen(false);
                       navigate('/admindashboard');
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#F8FAFC] cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#D4D4D8] hover:text-[#FAFAFA] hover:bg-[#232326] transition-colors duration-[150ms] cursor-pointer"
                   >
-                    <LayoutDashboard size={14} className="text-[#64748B]" />
+                    <LayoutDashboard size={15} className="text-[#A1A1AA]" />
                     <span>Dashboard Overview</span>
                   </button>
                   <button
@@ -517,21 +517,21 @@ const AdminLayout: React.FC = () => {
                       setProfileOpen(false);
                       navigate('/roles');
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#F8FAFC] cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#D4D4D8] hover:text-[#FAFAFA] hover:bg-[#232326] transition-colors duration-[150ms] cursor-pointer"
                   >
-                    <ShieldCheck size={14} className="text-[#64748B]" />
+                    <ShieldCheck size={15} className="text-[#A1A1AA]" />
                     <span>Roles & Access</span>
                   </button>
-                  <div className="my-1 border-t border-[#E5E7EB]" />
+                  <div className="my-1 border-t border-[#27272A]" />
                   <button
                     type="button"
                     onClick={() => {
                       setProfileOpen(false);
                       setShowLogoutModal(true);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#F87171] hover:bg-[#F87171]/10 transition-colors duration-[150ms] cursor-pointer"
                   >
-                    <LogOut size={14} />
+                    <LogOut size={15} />
                     <span>Sign Out</span>
                   </button>
                 </div>
@@ -541,7 +541,7 @@ const AdminLayout: React.FC = () => {
         </header>
 
         {/* Main Content Canvas */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-[#F8FAFC]">
+        <main className="flex-1 p-6 lg:p-8 bg-[#09090B]">
           <div className="max-w-7xl mx-auto">
             <Outlet />
           </div>
@@ -553,49 +553,49 @@ const AdminLayout: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowLogoutModal(false);
           }}
         >
-          <div className="relative w-full max-w-md p-6 rounded-2xl bg-white border border-[#E5E7EB] shadow-xl space-y-5">
+          <div className="relative w-full max-w-md p-6 rounded-[16px] bg-[#18181B] border border-[#303034] shadow-2xl shadow-black/70 space-y-5">
             <button
               type="button"
               onClick={() => setShowLogoutModal(false)}
-              className="absolute top-4 right-4 text-[#64748B] hover:text-[#111827] p-1.5 rounded-lg hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 text-[#A1A1AA] hover:text-[#FAFAFA] p-1.5 rounded-[8px] hover:bg-[#232326] transition-colors duration-[180ms] cursor-pointer"
               aria-label="Close"
             >
               <X size={16} />
             </button>
 
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                <LogOut size={20} />
+              <div className="w-10 h-10 rounded-[10px] bg-[#F87171]/10 border border-[#F87171]/25 text-[#F87171] flex items-center justify-center shrink-0">
+                <LogOut size={18} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#111827]">Confirm Sign Out</h3>
-                <p className="text-xs text-[#64748B]">BoxCricket Admin Console</p>
+                <h3 className="text-[16px] font-semibold text-[#FAFAFA] tracking-[-0.01em]">Confirm Sign Out</h3>
+                <p className="text-[12px] text-[#909099]">BoxCricket Admin Console</p>
               </div>
             </div>
 
-            <p className="text-sm text-[#64748B] leading-relaxed">
+            <p className="text-[14px] text-[#A1A1AA] leading-relaxed">
               Are you sure you want to sign out? Your current admin session will be ended.
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#27272A]">
               <button
                 type="button"
                 onClick={() => setShowLogoutModal(false)}
-                className="px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8FAFC] text-xs font-semibold transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-[8px] border border-[#3F3F46] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA] text-[14px] font-medium transition-colors duration-[180ms] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                className="h-10 px-4 rounded-[8px] bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[14px] font-medium transition-colors duration-[180ms] cursor-pointer flex items-center gap-1.5"
               >
-                <LogOut size={14} />
+                <LogOut size={16} />
                 <span>Sign Out</span>
               </button>
             </div>

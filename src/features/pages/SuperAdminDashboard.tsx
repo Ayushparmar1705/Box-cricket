@@ -66,10 +66,10 @@ const HOURLY_PEAK_DATA = [
 ];
 
 const VENUE_SHARE_DATA = [
-  { name: 'Drive-In Box Cricket', value: 38, color: '#4F46E5' },
-  { name: 'City Center Turf', value: 26, color: '#6366F1' },
-  { name: 'Neon Sports Arena', value: 20, color: '#0EA5E9' },
-  { name: 'Skyline Turf', value: 16, color: '#10B981' }
+  { name: 'Drive-In Box Cricket', value: 38, color: '#8B5CF6' },
+  { name: 'City Center Turf', value: 26, color: '#60A5FA' },
+  { name: 'Neon Sports Arena', value: 20, color: '#34D399' },
+  { name: 'Skyline Turf', value: 16, color: '#FBBF24' }
 ];
 
 const SuperAdminDashboard: React.FC = () => {
@@ -122,8 +122,8 @@ const SuperAdminDashboard: React.FC = () => {
       trend: 'up',
       subtitle: 'vs. last month',
       icon: IndianRupee,
-      color: 'text-[#4F46E5]',
-      bg: 'bg-indigo-50 border border-indigo-100'
+      color: 'text-[#A78BFA]',
+      bg: 'bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)]'
     },
     {
       title: 'Active Venues',
@@ -132,8 +132,8 @@ const SuperAdminDashboard: React.FC = () => {
       trend: 'up',
       subtitle: `Across ${liveCounts.cities} Cities`,
       icon: MapPin,
-      color: 'text-[#4F46E5]',
-      bg: 'bg-indigo-50 border border-indigo-100'
+      color: 'text-[#60A5FA]',
+      bg: 'bg-[#60A5FA]/10 border border-[#60A5FA]/25'
     },
     {
       title: 'Owner Requests',
@@ -142,8 +142,8 @@ const SuperAdminDashboard: React.FC = () => {
       trend: 'up',
       subtitle: 'Partner KYC Verification',
       icon: CalendarDays,
-      color: 'text-amber-600',
-      bg: 'bg-amber-50 border border-amber-100'
+      color: 'text-[#FBBF24]',
+      bg: 'bg-[#FBBF24]/10 border border-[#FBBF24]/25'
     },
     {
       title: 'Active Courts',
@@ -152,8 +152,8 @@ const SuperAdminDashboard: React.FC = () => {
       trend: 'up',
       subtitle: 'Ready for Booking',
       icon: Users,
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50 border border-emerald-100'
+      color: 'text-[#34D399]',
+      bg: 'bg-[#34D399]/10 border border-[#34D399]/25'
     }
   ];
 
@@ -213,38 +213,38 @@ const SuperAdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 text-[#111827] pb-10">
+    <div className="space-y-6 text-[#D4D4D8] pb-10">
       {/* Header Summary Card */}
-      <div className="rounded-xl bg-[#FFFFFF] border border-[#E5E7EB] p-6 shadow-xs">
+      <div className="rounded-[12px] bg-[#141416] border border-[#27272A] p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[#4F46E5] text-[11px] font-semibold">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] text-[#A78BFA] text-[12px] font-medium">
               <Sparkles size={12} />
               <span>Operations Overview</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827]">
+            <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#FAFAFA] leading-tight">
               Super Admin Analytics & Control
             </h1>
-            <p className="text-[#64748B] text-xs sm:text-sm max-w-2xl">
+            <p className="text-[#A1A1AA] text-[14px] max-w-2xl">
               Real-time overview across turf venues, active courts, partner KYC approvals, and booking density.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex items-center gap-3">
             {quickLinks.map((item) => (
               <Link
                 key={item.name}
                 to={item.path}
-                className="bg-[#F8FAFC] hover:bg-indigo-50/50 border border-[#E5E7EB] hover:border-[#4F46E5]/40 rounded-xl px-3.5 py-2.5 transition-colors group"
+                className="bg-[#18181B] hover:bg-[#232326] border border-[#27272A] hover:border-[#3F3F46] rounded-[10px] px-3.5 py-2.5 transition-colors duration-[180ms] group"
               >
                 <div className="flex items-center gap-2.5">
-                  <item.icon size={16} className="text-[#4F46E5] shrink-0" />
+                  <item.icon size={16} className="text-[#A78BFA] shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold text-[#111827] flex items-center gap-1">
+                    <div className="text-[13px] font-medium text-[#FAFAFA] flex items-center gap-1">
                       <span>{item.name}</span>
-                      <ChevronRight size={12} className="text-[#64748B] group-hover:translate-x-0.5 transition-transform" />
+                      <ChevronRight size={13} className="text-[#909099] group-hover:text-[#FAFAFA] group-hover:translate-x-0.5 transition-all duration-[180ms]" />
                     </div>
-                    <span className="text-[11px] text-[#64748B]">{item.count} Active</span>
+                    <span className="text-[12px] text-[#909099]">{item.count} Active</span>
                   </div>
                 </div>
               </Link>
@@ -254,29 +254,29 @@ const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {stats.map((stat, i) => (
           <div
             key={i}
-            className="bg-[#FFFFFF] rounded-xl p-5 border border-[#E5E7EB] shadow-xs hover:border-[#4F46E5]/30 transition-colors"
+            className="bg-[#141416] rounded-[12px] p-5 sm:p-6 border border-[#27272A] hover:border-[#3F3F46] transition-colors duration-[180ms]"
           >
             <div className="flex justify-between items-start mb-4">
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${stat.bg} ${stat.color}`}>
-                <stat.icon size={19} strokeWidth={2} />
+              <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center ${stat.bg} ${stat.color}`}>
+                <stat.icon size={18} strokeWidth={1.75} />
               </div>
-              <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-100">
+              <span className="inline-flex items-center text-[12px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border border-[rgba(139,92,246,0.25)]">
                 <ArrowUpRight size={12} className="mr-0.5" />
                 {stat.increase}
               </span>
             </div>
 
             <div>
-              <h3 className="text-2xl font-bold text-[#111827] tracking-tight">
+              <h3 className="text-[28px] sm:text-[32px] font-semibold text-[#FAFAFA] tracking-[-0.02em] leading-tight">
                 {stat.value}
               </h3>
-              <div className="flex items-center justify-between mt-1">
-                <p className="text-xs font-semibold text-[#111827]">{stat.title}</p>
-                <span className="text-[11px] text-[#64748B]">{stat.subtitle}</span>
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-[13px] font-medium text-[#E4E4E7]">{stat.title}</p>
+                <span className="text-[12px] text-[#909099]">{stat.subtitle}</span>
               </div>
             </div>
           </div>
@@ -286,24 +286,24 @@ const SuperAdminDashboard: React.FC = () => {
       {/* Interactive Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Main Revenue Chart */}
-        <div className="lg:col-span-2 bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] shadow-xs p-6 flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-[#141416] rounded-[12px] border border-[#27272A] p-6 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-base font-bold text-[#111827] flex items-center gap-2">
-                <TrendingUp size={17} className="text-[#4F46E5]" />
+              <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#FAFAFA] flex items-center gap-2">
+                <TrendingUp size={18} className="text-[#A78BFA]" />
                 <span>Revenue & Booking Trajectory</span>
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">Financial yield across all operating courts</p>
+              <p className="text-[13px] text-[#A1A1AA] mt-0.5">Financial yield across all operating courts</p>
             </div>
 
-            <div className="flex items-center gap-1 bg-[#F8FAFC] p-1 rounded-lg border border-[#E5E7EB]">
+            <div className="flex items-center gap-1 bg-[#18181B] p-1 rounded-[8px] border border-[#27272A]">
               <button
                 type="button"
                 onClick={() => setTimeRange('week')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-[13px] font-medium rounded-[6px] transition-colors duration-[180ms] cursor-pointer ${
                   timeRange === 'week'
-                    ? 'bg-white text-[#111827] shadow-xs border border-[#E5E7EB]'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-[#27272A] text-[#FAFAFA]'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                 }`}
               >
                 Weekly
@@ -311,10 +311,10 @@ const SuperAdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTimeRange('month')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-[13px] font-medium rounded-[6px] transition-colors duration-[180ms] cursor-pointer ${
                   timeRange === 'month'
-                    ? 'bg-white text-[#111827] shadow-xs border border-[#E5E7EB]'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-[#27272A] text-[#FAFAFA]'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                 }`}
               >
                 Monthly
@@ -326,16 +326,16 @@ const SuperAdminDashboard: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={timeRange === 'week' ? REVENUE_DATA_WEEKLY : REVENUE_DATA_MONTHLY}>
                 <defs>
-                  <linearGradient id="indigoGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0} />
+                  <linearGradient id="violetGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                <XAxis dataKey="name" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
+                <XAxis dataKey="name" stroke="#909099" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis
-                  stroke="#64748B"
-                  fontSize={11}
+                  stroke="#909099"
+                  fontSize={12}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(val) => `₹${val / 1000}k`}
@@ -343,76 +343,82 @@ const SuperAdminDashboard: React.FC = () => {
                 <Tooltip
                   formatter={(val: any) => [`₹${Number(val).toLocaleString()}`, 'Revenue']}
                   contentStyle={{
-                    backgroundColor: '#ffffff',
+                    backgroundColor: '#18181B',
                     borderRadius: '10px',
-                    border: '1px solid #E5E7EB',
-                    color: '#111827',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)'
+                    border: '1px solid #303034',
+                    color: '#FAFAFA',
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    boxShadow: '0 12px 24px rgba(0,0,0,0.45)'
                   }}
+                  itemStyle={{ color: '#A78BFA' }}
+                  labelStyle={{ color: '#A1A1AA' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#4F46E5"
-                  strokeWidth={2.25}
+                  stroke="#8B5CF6"
+                  strokeWidth={2}
                   fillOpacity={1}
-                  fill="url(#indigoGrad)"
+                  fill="url(#violetGrad)"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-[#E5E7EB] text-center text-xs">
+          <div className="grid grid-cols-3 gap-3 pt-4 mt-2 border-t border-[#27272A] text-center">
             <div>
-              <span className="text-[#64748B] block text-[11px]">Avg Daily Yield</span>
-              <span className="font-bold text-[#111827]">₹64,500</span>
+              <span className="text-[#909099] block text-[12px]">Avg Daily Yield</span>
+              <span className="text-[14px] font-semibold text-[#FAFAFA]">₹64,500</span>
             </div>
             <div>
-              <span className="text-[#64748B] block text-[11px]">Peak Day</span>
-              <span className="font-bold text-[#4F46E5]">₹95,000 (Sat)</span>
+              <span className="text-[#909099] block text-[12px]">Peak Day</span>
+              <span className="text-[14px] font-semibold text-[#A78BFA]">₹95,000 (Sat)</span>
             </div>
             <div>
-              <span className="text-[#64748B] block text-[11px]">Slot Fill Rate</span>
-              <span className="font-bold text-[#111827]">92.4%</span>
+              <span className="text-[#909099] block text-[12px]">Slot Fill Rate</span>
+              <span className="text-[14px] font-semibold text-[#FAFAFA]">92.4%</span>
             </div>
           </div>
         </div>
 
         {/* Peak Hours Occupancy */}
-        <div className="bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] shadow-xs p-6 flex flex-col justify-between">
+        <div className="bg-[#141416] rounded-[12px] border border-[#27272A] p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <h2 className="text-base font-bold text-[#111827] flex items-center gap-2">
-                <Flame size={17} className="text-amber-500" />
+              <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#FAFAFA] flex items-center gap-2">
+                <Flame size={18} className="text-[#FBBF24]" />
                 <span>Peak Hour Occupancy</span>
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FBBF24]/10 text-[#FBBF24] border border-[#FBBF24]/25">
                 Night Rush
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mb-4">Slot reservation density by time of day</p>
+            <p className="text-[13px] text-[#A1A1AA] mb-4">Slot reservation density by time of day</p>
 
             <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={HOURLY_PEAK_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                  <XAxis dataKey="time" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
+                  <XAxis dataKey="time" stroke="#909099" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#909099" fontSize={12} tickLine={false} axisLine={false} />
                   <Tooltip
                     formatter={(val: any) => [`${val} Slots Booked`, 'Volume']}
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                     contentStyle={{
-                      backgroundColor: '#ffffff',
+                      backgroundColor: '#18181B',
                       borderRadius: '10px',
-                      border: '1px solid #E5E7EB',
-                      color: '#111827',
-                      fontSize: '12px'
+                      border: '1px solid #303034',
+                      color: '#FAFAFA',
+                      fontSize: '13px',
+                      boxShadow: '0 12px 24px rgba(0,0,0,0.45)'
                     }}
+                    itemStyle={{ color: '#A78BFA' }}
+                    labelStyle={{ color: '#A1A1AA' }}
                   />
                   <Bar dataKey="slots" radius={[4, 4, 0, 0]}>
                     {HOURLY_PEAK_DATA.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.peak ? '#4F46E5' : '#CBD5E1'} />
+                      <Cell key={`cell-${index}`} fill={entry.peak ? '#8B5CF6' : '#27272A'} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -420,9 +426,9 @@ const SuperAdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3 bg-indigo-50/70 rounded-lg border border-indigo-100 text-xs text-[#111827] font-medium flex items-center gap-2">
-            <Activity size={14} className="text-[#4F46E5] shrink-0" />
-            <span>Prime Hours: <strong>6:00 PM – 11:30 PM</strong> (96% booked)</span>
+          <div className="p-3 bg-[rgba(139,92,246,0.12)] rounded-[8px] border border-[rgba(139,92,246,0.25)] text-[13px] text-[#E4E4E7] font-normal flex items-center gap-2">
+            <Activity size={15} className="text-[#A78BFA] shrink-0" />
+            <span>Prime Hours: <strong className="font-medium text-[#FAFAFA]">6:00 PM – 11:30 PM</strong> (96% booked)</span>
           </div>
         </div>
       </div>
@@ -430,11 +436,11 @@ const SuperAdminDashboard: React.FC = () => {
       {/* Top Venues & Recent Bookings */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Top Venues Revenue Share */}
-        <div className="bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] shadow-xs p-6 flex flex-col justify-between">
+        <div className="bg-[#141416] rounded-[12px] border border-[#27272A] p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-[#111827]">Top Revenue Venues</h2>
-              <span className="text-xs text-[#64748B] font-medium">Share %</span>
+              <h2 className="text-[16px] font-medium text-[#FAFAFA]">Top Revenue Venues</h2>
+              <span className="text-[12px] text-[#909099] font-normal">Share %</span>
             </div>
 
             <div className="h-[180px] w-full flex items-center justify-center">
@@ -445,6 +451,8 @@ const SuperAdminDashboard: React.FC = () => {
                     innerRadius={45}
                     outerRadius={75}
                     paddingAngle={4}
+                    stroke="#141416"
+                    strokeWidth={2}
                     dataKey="value"
                   >
                     {VENUE_SHARE_DATA.map((entry, index) => (
@@ -454,12 +462,13 @@ const SuperAdminDashboard: React.FC = () => {
                   <Tooltip
                     formatter={(val: any) => [`${val}% Share`, 'Revenue']}
                     contentStyle={{
-                      backgroundColor: '#ffffff',
+                      backgroundColor: '#18181B',
                       borderRadius: '10px',
-                      border: '1px solid #E5E7EB',
-                      color: '#111827',
-                      fontSize: '11px'
+                      border: '1px solid #303034',
+                      color: '#FAFAFA',
+                      fontSize: '12px'
                     }}
+                    itemStyle={{ color: '#FAFAFA' }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -467,12 +476,12 @@ const SuperAdminDashboard: React.FC = () => {
 
             <div className="space-y-2.5 pt-2">
               {VENUE_SHARE_DATA.map((venue, i) => (
-                <div key={i} className="flex items-center justify-between text-xs">
+                <div key={i} className="flex items-center justify-between text-[13px]">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: venue.color }} />
-                    <span className="font-medium text-[#64748B]">{venue.name}</span>
+                    <span className="font-normal text-[#A1A1AA]">{venue.name}</span>
                   </div>
-                  <span className="font-bold text-[#111827]">{venue.value}%</span>
+                  <span className="font-medium text-[#FAFAFA]">{venue.value}%</span>
                 </div>
               ))}
             </div>
@@ -480,70 +489,70 @@ const SuperAdminDashboard: React.FC = () => {
         </div>
 
         {/* Live Recent Bookings Table */}
-        <div className="lg:col-span-2 bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-[#141416] rounded-[12px] border border-[#27272A] overflow-hidden flex flex-col justify-between">
           <div>
-            <div className="px-6 py-4 border-b border-[#E5E7EB] flex justify-between items-center bg-[#FFFFFF]">
+            <div className="px-6 py-4 border-b border-[#27272A] flex justify-between items-center bg-[#141416]">
               <div>
-                <h2 className="text-base font-bold text-[#111827]">Recent Turf Bookings</h2>
-                <p className="text-xs text-[#64748B]">Latest platform booking activity</p>
+                <h2 className="text-[16px] font-medium text-[#FAFAFA]">Recent Turf Bookings</h2>
+                <p className="text-[13px] text-[#A1A1AA]">Latest platform booking activity</p>
               </div>
               <Link
                 to="/venues"
-                className="text-xs font-semibold text-[#4F46E5] hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors border border-indigo-100"
+                className="text-[13px] font-medium text-[#A78BFA] hover:text-[#FAFAFA] bg-[rgba(139,92,246,0.12)] hover:bg-[rgba(139,92,246,0.2)] px-3 py-1.5 rounded-[8px] transition-colors duration-[180ms] border border-[rgba(139,92,246,0.25)]"
               >
                 View Venues
               </Link>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold uppercase tracking-wider border-b border-[#E5E7EB]">
+              <table className="w-full text-left text-[14px]">
+                <thead className="bg-[#18181B] text-[#A1A1AA] text-[12px] font-medium uppercase tracking-wider border-b border-[#27272A]">
                   <tr>
-                    <th className="px-5 py-3">Customer</th>
-                    <th className="px-5 py-3">Venue</th>
-                    <th className="px-5 py-3">Slot Time</th>
-                    <th className="px-5 py-3">Amount</th>
-                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3.5">Customer</th>
+                    <th className="px-5 py-3.5">Venue</th>
+                    <th className="px-5 py-3.5">Slot Time</th>
+                    <th className="px-5 py-3.5">Amount</th>
+                    <th className="px-5 py-3.5">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB]/60">
+                <tbody className="divide-y divide-[#27272A]">
                   {recentBookings.map((bk, i) => (
-                    <tr key={i} className="hover:bg-[#F8FAFC] transition-colors">
+                    <tr key={i} className="hover:bg-[#1C1C1F] transition-colors duration-[150ms]">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <img
                             src={bk.avatar}
                             alt={bk.user}
-                            className="w-7 h-7 rounded-full border border-[#E5E7EB]"
+                            className="w-7 h-7 rounded-full border border-[#27272A]"
                           />
                           <div>
-                            <p className="font-semibold text-[#111827]">{bk.user}</p>
-                            <p className="text-[11px] text-[#64748B]">{bk.id}</p>
+                            <p className="font-medium text-[#FAFAFA] text-[14px]">{bk.user}</p>
+                            <p className="text-[12px] text-[#909099]">{bk.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-[#111827]">{bk.venue}</td>
-                      <td className="px-5 py-3.5 text-[#64748B]">
+                      <td className="px-5 py-3.5 font-normal text-[#D4D4D8]">{bk.venue}</td>
+                      <td className="px-5 py-3.5 text-[#A1A1AA] text-[13px]">
                         <div className="flex items-center gap-1.5">
-                          <Clock size={13} className="text-[#64748B]" />
+                          <Clock size={13} className="text-[#909099]" />
                           <span>{bk.time}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 font-semibold text-[#111827]">{bk.amount}</td>
+                      <td className="px-5 py-3.5 font-medium text-[#FAFAFA]">{bk.amount}</td>
                       <td className="px-5 py-3.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${
+                          className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1 ${
                             bk.status === 'Confirmed'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              ? 'bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25'
                               : bk.status === 'In Play'
-                              ? 'bg-indigo-50 text-[#4F46E5] border border-indigo-200'
+                              ? 'bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border border-[rgba(139,92,246,0.25)]'
                               : bk.status === 'Pending'
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-slate-100 text-[#64748B] border border-[#E5E7EB]'
+                              ? 'bg-[#FBBF24]/10 text-[#FBBF24] border border-[#FBBF24]/25'
+                              : 'bg-[#27272A] text-[#A1A1AA] border border-[#3F3F46]'
                           }`}
                         >
-                          {bk.status === 'Confirmed' && <CheckCircle2 size={11} />}
-                          {bk.status === 'In Play' && <Activity size={11} />}
+                          {bk.status === 'Confirmed' && <CheckCircle2 size={12} />}
+                          {bk.status === 'In Play' && <Activity size={12} />}
                           {bk.status}
                         </span>
                       </td>

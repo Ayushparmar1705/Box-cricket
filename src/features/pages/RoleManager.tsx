@@ -140,99 +140,103 @@ const RoleManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 text-[#111827]">
+    <div className="space-y-6 text-[#D4D4D8] pb-10">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141416] p-6 rounded-[12px] border border-[#27272A]">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 text-[#4F46E5] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-[10px] bg-[rgba(139,92,246,0.12)] border border-[rgba(139,92,246,0.25)] text-[#A78BFA] flex items-center justify-center">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">Role & Permission Management</h1>
-            <p className="text-xs text-[#64748B]">Manage available system roles and user assignments</p>
+            <h1 className="text-[26px] font-semibold text-[#FAFAFA] tracking-[-0.02em] leading-tight">
+              Role & Permission Management
+            </h1>
+            <p className="text-[14px] text-[#A1A1AA] mt-0.5">
+              Manage available system roles and user assignments
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             onClick={loadRoles}
-            className="p-2 rounded-lg bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#111827] transition-colors border border-[#E5E7EB] cursor-pointer"
+            className="h-10 w-10 flex items-center justify-center rounded-[8px] bg-[#18181B] hover:bg-[#232326] text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors duration-[180ms] border border-[#27272A] hover:border-[#3F3F46] cursor-pointer"
             title="Refresh Roles"
           >
-            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
+            <RefreshCw size={16} className={isLoading ? 'animate-spin text-[#A78BFA]' : ''} />
           </button>
           <button
             onClick={() => setIsAssignModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4F46E5] font-semibold text-xs border border-indigo-200 transition-colors cursor-pointer"
+            className="h-10 flex items-center gap-2 px-4 rounded-[8px] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA] font-medium text-[14px] border border-[#3F3F46] transition-colors duration-[180ms] cursor-pointer"
           >
-            <UserPlus size={15} />
+            <UserPlus size={16} />
             Assign Role
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+            className="h-10 flex items-center gap-2 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium text-[14px] transition-colors duration-[180ms] cursor-pointer"
           >
-            <Plus size={15} />
+            <Plus size={16} />
             New Role
           </button>
         </div>
       </div>
 
       {/* Main Grid: Roles Cards & User Role Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Roles List */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <h2 className="text-[13px] font-medium uppercase tracking-wider text-[#909099]">
               Defined Roles ({roles.length})
             </h2>
           </div>
 
           {isLoading ? (
-            <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-600" />
-              <p className="text-xs">Loading roles...</p>
+            <div className="p-12 text-center text-[#909099] bg-[#141416] rounded-[12px] border border-[#27272A]">
+              <RefreshCw className="w-7 h-7 animate-spin mx-auto mb-2 text-[#A78BFA]" />
+              <p className="text-[13px]">Loading roles...</p>
             </div>
           ) : roles.length === 0 ? (
-            <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <Shield className="w-10 h-10 mx-auto mb-2 text-slate-400" />
-              <p className="text-sm font-semibold text-slate-700">No roles found</p>
-              <p className="text-xs text-slate-500 mt-1">Create your first role using the 'New Role' button above.</p>
+            <div className="p-12 text-center text-[#909099] bg-[#141416] rounded-[12px] border border-[#27272A]">
+              <Shield className="w-9 h-9 mx-auto mb-2 text-[#62626B]" />
+              <p className="text-[15px] font-medium text-[#FAFAFA]">No roles found</p>
+              <p className="text-[13px] text-[#A1A1AA] mt-1">Create your first role using the 'New Role' button above.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {roles.map((r) => (
                 <div
                   key={r.id}
-                  className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-5 hover:border-[#4F46E5]/40 transition-colors group shadow-xs"
+                  className="bg-[#141416] border border-[#27272A] rounded-[12px] p-5 hover:border-[#3F3F46] transition-colors duration-[180ms] group"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#4F46E5] border border-indigo-100 flex items-center justify-center font-bold text-xs">
-                        <CheckCircle2 size={15} />
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-[8px] bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border border-[rgba(139,92,246,0.25)] flex items-center justify-center">
+                        <CheckCircle2 size={16} />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-[#111827] group-hover:text-[#4F46E5] transition-colors">
+                        <h3 className="text-[15px] font-medium text-[#FAFAFA] group-hover:text-[#A78BFA] transition-colors">
                           {r.name}
                         </h3>
-                        <span className="text-[10px] font-mono text-[#64748B]">ID: {String(r.id || '').substring(0, 8)}...</span>
+                        <span className="text-[11px] font-mono text-[#909099]">ID: {String(r.id || '').substring(0, 8)}...</span>
                       </div>
                     </div>
 
                     <button
                       onClick={() => handleDeleteRole(String(r.id), r.name)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-[8px] text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 transition-colors cursor-pointer"
                       title="Delete Role"
                     >
                       <Trash2 size={15} />
                     </button>
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-600 leading-relaxed min-h-[32px]">
+                  <p className="mt-3 text-[13px] text-[#A1A1AA] leading-relaxed min-h-[36px]">
                     {r.description || 'No description provided.'}
                   </p>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="mt-4 pt-3 border-t border-[#202023] flex items-center justify-between text-[12px] text-[#909099]">
                     <span>Assigned dynamically</span>
                     <span>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'System'}</span>
                   </div>
@@ -244,14 +248,14 @@ const RoleManager: React.FC = () => {
 
         {/* Right 1 Col: User Roles Search & Management */}
         <div className="space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <h2 className="text-[13px] font-medium uppercase tracking-wider text-[#909099]">
             Inspect User Assignments
           </h2>
 
-          <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xs">
+          <div className="bg-[#141416] border border-[#27272A] rounded-[12px] p-6 space-y-4">
             <form onSubmit={handleSearchUserRoles} className="space-y-3">
-              <label className="text-xs font-semibold text-[#111827] flex items-center gap-1.5">
-                <Users size={14} className="text-[#4F46E5]" />
+              <label className="text-[13px] font-medium text-[#E4E4E7] flex items-center gap-1.5">
+                <Users size={15} className="text-[#A78BFA]" />
                 Find Roles by User ID
               </label>
               <div className="flex gap-2">
@@ -260,32 +264,32 @@ const RoleManager: React.FC = () => {
                   placeholder="Enter User ID (e.g. 1)"
                   value={searchUserId}
                   onChange={(e) => setSearchUserId(e.target.value)}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white"
+                  className="flex-1 h-[40px] bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
                 />
                 <button
                   type="submit"
                   disabled={isSearchingUserRoles}
-                  className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="h-[40px] px-4 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium text-[14px] rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Search size={14} />
+                  <Search size={15} />
                   Find
                 </button>
               </div>
             </form>
 
             {searchedUser && (
-              <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="pt-4 border-t border-[#27272A] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-[13px] font-medium text-[#FAFAFA]">
                     Roles for User #{searchedUser}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                  <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25 font-medium">
                     {userRoles.length} Assigned
                   </span>
                 </div>
 
                 {userRoles.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-3 text-center bg-slate-50 rounded-xl border border-slate-200">
+                  <p className="text-[13px] text-[#909099] py-4 text-center bg-[#18181B] rounded-[8px] border border-[#27272A]">
                     No roles assigned to this user yet.
                   </p>
                 ) : (
@@ -293,20 +297,20 @@ const RoleManager: React.FC = () => {
                     {userRoles.map((ur) => (
                       <div
                         key={ur.id.roleId}
-                        className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200/80"
+                        className="flex items-center justify-between bg-[#18181B] p-3 rounded-[8px] border border-[#27272A]"
                       >
                         <div>
-                          <p className="text-xs font-bold text-emerald-700">{ur.role?.name}</p>
-                          <p className="text-[10px] text-slate-500 truncate max-w-[170px]">
+                          <p className="text-[13px] font-medium text-[#A78BFA]">{ur.role?.name}</p>
+                          <p className="text-[12px] text-[#909099] truncate max-w-[170px]">
                             {ur.role?.description || 'Assigned role'}
                           </p>
                         </div>
                         <button
                           onClick={() => handleRemoveRole(ur.id.userId, String(ur.id.roleId), ur.role?.name || '')}
-                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-[8px] text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 transition-colors cursor-pointer"
                           title="Revoke Role"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     ))}
@@ -320,56 +324,56 @@ const RoleManager: React.FC = () => {
 
       {/* Modal 1: Create Role */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-5 text-slate-800">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Shield className="w-5 h-5 text-emerald-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px] animate-fade-in">
+          <div className="w-full max-w-md bg-[#18181B] border border-[#303034] rounded-[14px] p-6 shadow-2xl shadow-black/70 space-y-5 text-[#D4D4D8]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27272A]">
+              <h3 className="text-[16px] font-semibold text-[#FAFAFA] flex items-center gap-2">
+                <Shield className="w-5 h-5 text-[#A78BFA]" />
                 Create New Role
               </h3>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm p-1 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                className="text-[#A1A1AA] hover:text-[#FAFAFA] text-sm p-1.5 hover:bg-[#232326] rounded-[8px] transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleCreateRole} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Role Name *</label>
+              <div className="space-y-2">
+                <label className="text-[13px] font-medium text-[#E4E4E7] block">Role Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. SUPER_ADMIN, OWNER, STAFF, PLAYER"
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white"
+                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Description</label>
+              <div className="space-y-2">
+                <label className="text-[13px] font-medium text-[#E4E4E7] block">Description</label>
                 <textarea
                   rows={3}
                   placeholder="Describe permissions or purpose of this role"
                   value={newRoleDesc}
                   onChange={(e) => setNewRoleDesc(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white resize-none"
+                  className="w-full bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 py-2.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA] resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#27272A]">
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-[8px] text-[14px] font-medium text-[#FAFAFA] bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingRole}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-xs"
+                  className="h-10 px-4 rounded-[8px] text-[14px] font-medium bg-[#7C3AED] hover:bg-[#6D28D9] text-white transition-colors cursor-pointer"
                 >
                   {isSubmittingRole ? 'Creating...' : 'Create Role'}
                 </button>
@@ -381,61 +385,61 @@ const RoleManager: React.FC = () => {
 
       {/* Modal 2: Assign Role */}
       {isAssignModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-5 text-slate-800">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-emerald-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px] animate-fade-in">
+          <div className="w-full max-w-md bg-[#18181B] border border-[#303034] rounded-[14px] p-6 shadow-2xl shadow-black/70 space-y-5 text-[#D4D4D8]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27272A]">
+              <h3 className="text-[16px] font-semibold text-[#FAFAFA] flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-[#A78BFA]" />
                 Assign Role to User
               </h3>
               <button
                 onClick={() => setIsAssignModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm p-1 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                className="text-[#A1A1AA] hover:text-[#FAFAFA] text-sm p-1.5 hover:bg-[#232326] rounded-[8px] transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleAssignRole} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">User ID *</label>
+              <div className="space-y-2">
+                <label className="text-[13px] font-medium text-[#E4E4E7] block">User ID *</label>
                 <input
                   type="number"
                   placeholder="Enter User ID (e.g. 1)"
                   value={assignUserId}
                   onChange={(e) => setAssignUserId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white"
+                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Select Role *</label>
+              <div className="space-y-2">
+                <label className="text-[13px] font-medium text-[#E4E4E7] block">Select Role *</label>
                 <select
                   value={assignRoleId}
                   onChange={(e) => setAssignRoleId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white cursor-pointer"
+                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA] cursor-pointer"
                 >
-                  <option value="">-- Choose a Role --</option>
+                  <option value="" className="bg-[#1C1C1F] text-[#909099]">-- Choose a Role --</option>
                   {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
+                    <option key={r.id} value={r.id} className="bg-[#1C1C1F] text-[#FAFAFA]">
                       {r.name} ({r.description || 'No description'})
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#27272A]">
                 <button
                   type="button"
                   onClick={() => setIsAssignModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-[8px] text-[14px] font-medium text-[#FAFAFA] bg-[#27272A] hover:bg-[#323236] border border-[#3F3F46] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAssign}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-xs"
+                  className="h-10 px-4 rounded-[8px] text-[14px] font-medium bg-[#7C3AED] hover:bg-[#6D28D9] text-white transition-colors cursor-pointer"
                 >
                   {isSubmittingAssign ? 'Assigning...' : 'Assign Role'}
                 </button>
