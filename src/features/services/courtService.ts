@@ -143,7 +143,8 @@ export interface CourtFilterParams {
  * Endpoint: GET http://localhost:3040/api/courts
  */
 export const fetchCourtsApi = async (
-  params?: CourtFilterParams | string | number
+  params?: CourtFilterParams | string | number,
+  options?: { signal?: AbortSignal }
 ): Promise<CourtItem[]> => {
   const qp = new URLSearchParams();
 
@@ -198,6 +199,7 @@ export const fetchCourtsApi = async (
   const response = await fetch(url, {
     method: 'GET',
     headers: getCourtAuthHeaders(false),
+    signal: options?.signal,
   });
 
   if (!response.ok) {

@@ -33,58 +33,41 @@ import { useNavigate } from 'react-router-dom';
 
 // Services
 import {
-  viewProfile,
   updateProfileApi,
   changePasswordApi,
   getCurrentUserId,
-  type UserProfile
 } from '../services/authService';
-import { getMyOwnerRequestApi } from '../services/ProfileService';
-import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
-import { fetchCourtsApi, type CourtItem } from '../services/courtService';
-
-interface OwnerDocumentItem {
-  id: number;
-  user_id?: number;
-  owner_request_id?: number;
-  document_type: string;
-  document_url: string;
-  uploaded_at?: string;
-}
-
-interface OwnerVerificationData {
-  id?: number;
-  user_id?: number;
-  business_name: string;
-  business_type: string;
-  gstn_number: string;
-  contact_email: string;
-  contact_number: string;
-  status: string;
-  admin_remark?: string | null;
-  approved_at?: string | null;
-  approvedAt?: string | null;
-  created_at?: string | null;
-  createdAt?: string | null;
-  documents?: OwnerDocumentItem[];
-}
+import { type VenueItem } from '../services/venueService';
+import { type CourtItem } from '../services/courtService';
+import {
+  readOwnerProfileCache,
+  updateOwnerProfileCache,
+  loadOwnerProfileProgressive,
+  type OwnerVerificationData,
+} from '../services/ownerProfileCache';
 
 export default function OwnerProfile() {
   const navigate = useNavigate();
+  const uid = getCurrentUserId();
+
+  // Synchronously hydrate from cache / localStorage / JWT for 0ms first paint
+  const [initialCache] = useState(() => readOwnerProfileCache(uid));
 
   // Active Tab state
   const [activeTab, setActiveTab] = useState<'personal' | 'business' | 'documents' | 'payout' | 'security'>('personal');
 
-  // Loading & action states
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading & action states (false immediately if cached personal info exists)
+  const [isLoading, setIsLoading] = useState(
+    () => !(initialCache.personal?.name || initialCache.personal?.email)
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [savingPayout, setSavingPayout] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // Stats state
-  const [venues, setVenues] = useState<VenueItem[]>([]);
-  const [courts, setCourts] = useState<CourtItem[]>([]);
+  const [venues, setVenues] = useState<VenueItem[]>(() => initialCache.venues || []);
+  const [courts, setCourts] = useState<CourtItem[]>(() => initialCache.courts || []);
 
   // Backend User Profile Info
   const [accountMeta, setAccountMeta] = useState<{
@@ -92,28 +75,36 @@ export default function OwnerProfile() {
     primaryRole: string;
     active: boolean;
     createdAt?: string;
-  }>({
-    primaryRole: 'OWNER',
-    active: true,
-  });
+  }>(() => initialCache.accountMeta || { primaryRole: 'OWNER', active: true });
 
-  // Profile Form state (populated from auth-service /api/users/profile)
-  const [personalForm, setPersonalForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-  });
+  // Profile Form state (populated immediately from cache, then synced with auth-service)
+  const [personalForm, setPersonalForm] = useState(
+    () => initialCache.personal || { name: '', email: '', phone: '' }
+  );
 
-  // Business & Verification Details state (populated from owner-verification /api/owner-request/my-request)
-  const [verificationData, setVerificationData] = useState<OwnerVerificationData | null>(null);
+  // Business & Verification Details state (populated immediately from cache, then synced)
+  const [verificationData, setVerificationData] = useState<OwnerVerificationData | null>(
+    () => initialCache.verification ?? null
+  );
 
   // Payout / Bank Settings state (stored locally)
-  const [payoutForm, setPayoutForm] = useState({
-    accountHolder: '',
-    bankName: 'HDFC Bank',
-    accountNumber: '',
-    ifscCode: '',
-    upiId: '',
+  const [payoutForm, setPayoutForm] = useState(() => {
+    const fallbackHolder = initialCache.personal?.name || '';
+    try {
+      const savedPayout = localStorage.getItem('owner_payout_settings');
+      if (savedPayout) {
+        return JSON.parse(savedPayout);
+      }
+    } catch {
+      // ignore
+    }
+    return {
+      accountHolder: fallbackHolder,
+      bankName: 'HDFC Bank',
+      accountNumber: '',
+      ifscCode: '',
+      upiId: '',
+    };
   });
 
   // Password Change state
@@ -136,101 +127,91 @@ export default function OwnerProfile() {
     }
   };
 
-  // Load all data from backend APIs
-  const loadProfileData = async () => {
+  // Progressive non-blocking load: each microservice updates UI independently
+  const syncProfileFromServer = async (force: boolean = false) => {
+    let active = true;
     try {
-      setIsLoading(true);
-      const uid = getCurrentUserId();
-
-      const [profileRes, ownerReqRes, venuesRes, courtsRes] = await Promise.all([
-        viewProfile().catch(() => null),
-        uid ? getMyOwnerRequestApi(uid).catch(() => null) : Promise.resolve(null),
-        fetchMyVenuesApi(true, uid).catch(() => ({ data: [] })),
-        fetchCourtsApi().catch(() => []),
-      ]);
-
-      // 1. Populate personal profile from auth-service
-      let resolvedName = '';
-      if (profileRes) {
-        resolvedName = profileRes.name || profileRes.fullName || profileRes.username || '';
-        setPersonalForm({
-          name: resolvedName,
-          email: profileRes.email || '',
-          phone: profileRes.phone || '',
-        });
-        setAccountMeta({
-          id: profileRes.id ?? uid ?? undefined,
-          primaryRole:
-            profileRes.primaryRole ||
-            (Array.isArray(profileRes.roles) && profileRes.roles.length > 0
-              ? profileRes.roles[0]
-              : 'OWNER'),
-          active: profileRes.active !== undefined ? Boolean(profileRes.active) : true,
-          createdAt: profileRes.createdAt,
-        });
-      } else {
-        const cached = localStorage.getItem('user_profile') || localStorage.getItem('user');
-        if (cached) {
-          try {
-            const parsed: UserProfile = JSON.parse(cached);
-            resolvedName = parsed.fullName || parsed.username || '';
-            setPersonalForm({
-              name: resolvedName,
-              email: parsed.email || '',
-              phone: parsed.phone || '',
-            });
-          } catch {
-            // ignore
-          }
-        }
-      }
-
-      // 2. Populate owner verification details from owner-verification service
-      if (ownerReqRes && ownerReqRes.success && ownerReqRes.data) {
-        setVerificationData(ownerReqRes.data as OwnerVerificationData);
-      } else {
-        setVerificationData(null);
-      }
-
-      // 3. Populate venues & courts
-      const venueList = Array.isArray(venuesRes) ? venuesRes : venuesRes?.data || [];
-      setVenues(venueList);
-      const ownerVenueIds = new Set(venueList.map((v: any) => String(v.id)));
-      const ownerCourts = (courtsRes || []).filter((c: CourtItem) =>
-        ownerVenueIds.has(String(c.venue_id))
-      );
-      setCourts(ownerCourts);
-
-      // 4. Load saved payout data from localStorage if exists
-      const savedPayout = localStorage.getItem('owner_payout_settings');
-      if (savedPayout) {
-        try {
-          setPayoutForm(JSON.parse(savedPayout));
-        } catch {
-          // ignore
-        }
-      } else if (resolvedName) {
-        setPayoutForm((prev) => ({
-          ...prev,
-          accountHolder: resolvedName,
-        }));
-      }
+      await loadOwnerProfileProgressive({
+        uid,
+        force,
+        callbacks: {
+          onPersonal: (personal, meta) => {
+            if (!active) return;
+            setPersonalForm(personal);
+            setAccountMeta(meta);
+            setIsLoading(false);
+            if (!localStorage.getItem('owner_payout_settings') && personal.name) {
+              setPayoutForm((prev: typeof payoutForm) =>
+                prev.accountHolder ? prev : { ...prev, accountHolder: personal.name }
+              );
+            }
+          },
+          onVerification: (verification) => {
+            if (!active) return;
+            setVerificationData(verification);
+          },
+          onInventory: (venueList, ownerCourts) => {
+            if (!active) return;
+            setVenues(venueList);
+            setCourts(ownerCourts);
+          },
+        },
+      });
     } catch (err) {
       console.error('Error loading owner profile:', err);
       toast.error('Failed to load some profile details');
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
+      if (active) {
+        setIsLoading(false);
+        setRefreshing(false);
+      }
     }
+    return () => {
+      active = false;
+    };
   };
 
   useEffect(() => {
-    loadProfileData();
-  }, []);
+    let isMounted = true;
+    loadOwnerProfileProgressive({
+      uid,
+      callbacks: {
+        onPersonal: (personal, meta) => {
+          if (!isMounted) return;
+          setPersonalForm(personal);
+          setAccountMeta(meta);
+          setIsLoading(false);
+          if (!localStorage.getItem('owner_payout_settings') && personal.name) {
+            setPayoutForm((prev: typeof payoutForm) =>
+              prev.accountHolder ? prev : { ...prev, accountHolder: personal.name }
+            );
+          }
+        },
+        onVerification: (verification) => {
+          if (!isMounted) return;
+          setVerificationData(verification);
+        },
+        onInventory: (venueList, ownerCourts) => {
+          if (!isMounted) return;
+          setVenues(venueList);
+          setCourts(ownerCourts);
+        },
+      },
+    }).finally(() => {
+      if (isMounted) {
+        setIsLoading(false);
+        setRefreshing(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [uid]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await loadProfileData();
+    await syncProfileFromServer(true);
     toast.success('Profile details refreshed from server');
   };
 
@@ -244,20 +225,25 @@ export default function OwnerProfile() {
         phone: personalForm.phone,
       });
 
-      setPersonalForm((prev) => ({
-        ...prev,
-        name: updated.name || prev.name,
-        phone: updated.phone || prev.phone,
-      }));
+      const nextPersonal = {
+        ...personalForm,
+        name: updated.name || personalForm.name,
+        phone: updated.phone || personalForm.phone,
+      };
+      setPersonalForm(nextPersonal);
+      updateOwnerProfileCache(uid, {
+        personal: nextPersonal,
+        profileUpdatedAt: Date.now(),
+      });
 
       // Sync cached user in localStorage
       try {
         const raw = localStorage.getItem('user_profile') || localStorage.getItem('user');
         if (raw) {
           const user = JSON.parse(raw);
-          user.fullName = updated.name || personalForm.name;
-          user.username = updated.name || personalForm.name;
-          user.phone = updated.phone || personalForm.phone;
+          user.fullName = nextPersonal.name;
+          user.username = nextPersonal.name;
+          user.phone = nextPersonal.phone;
           localStorage.setItem('user_profile', JSON.stringify(user));
         }
       } catch {
@@ -579,7 +565,7 @@ export default function OwnerProfile() {
                     value={personalForm.name}
                     onChange={(e) => setPersonalForm({ ...personalForm, name: e.target.value })}
                     placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
 
@@ -592,7 +578,7 @@ export default function OwnerProfile() {
                     value={personalForm.phone}
                     onChange={(e) => setPersonalForm({ ...personalForm, phone: e.target.value })}
                     placeholder="+91 98765 43210"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
 
@@ -906,7 +892,7 @@ export default function OwnerProfile() {
                     value={payoutForm.accountHolder}
                     onChange={(e) => setPayoutForm({ ...payoutForm, accountHolder: e.target.value })}
                     placeholder="Exact name as in bank account"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
 
@@ -916,7 +902,7 @@ export default function OwnerProfile() {
                   <select
                     value={payoutForm.bankName}
                     onChange={(e) => setPayoutForm({ ...payoutForm, bankName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   >
                     <option value="HDFC Bank">HDFC Bank</option>
                     <option value="ICICI Bank">ICICI Bank</option>
@@ -937,7 +923,7 @@ export default function OwnerProfile() {
                     value={payoutForm.accountNumber}
                     onChange={(e) => setPayoutForm({ ...payoutForm, accountNumber: e.target.value })}
                     placeholder="Enter bank account number"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-mono"
                   />
                 </div>
 
@@ -950,7 +936,7 @@ export default function OwnerProfile() {
                     value={payoutForm.ifscCode}
                     onChange={(e) => setPayoutForm({ ...payoutForm, ifscCode: e.target.value.toUpperCase() })}
                     placeholder="e.g. HDFC0001234"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all uppercase font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all uppercase font-mono"
                   />
                 </div>
 
@@ -962,7 +948,7 @@ export default function OwnerProfile() {
                     value={payoutForm.upiId}
                     onChange={(e) => setPayoutForm({ ...payoutForm, upiId: e.target.value })}
                     placeholder="e.g. yourturf@okaxis"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
 
@@ -1015,7 +1001,7 @@ export default function OwnerProfile() {
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
                     placeholder="Enter current password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10 transition-all"
                   />
                 </div>
 
@@ -1027,7 +1013,7 @@ export default function OwnerProfile() {
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                     placeholder="Minimum 6 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
 
@@ -1039,7 +1025,7 @@ export default function OwnerProfile() {
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                     placeholder="Repeat new password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
               </div>

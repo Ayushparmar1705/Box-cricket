@@ -126,7 +126,7 @@ export const redirectByRole = (roles: string[] | string): string => {
 /**
  * Fetch profile of currently logged-in user using the token header.
  */
-export const viewProfile = async () => {
+export const viewProfile = async (options?: { signal?: AbortSignal }) => {
   const token = localStorage.getItem('token');
 
   if (!token) {
@@ -137,6 +137,7 @@ export const viewProfile = async () => {
     headers: {
       Authorization: `Bearer ${token}`,
     },
+    signal: options?.signal,
   });
 
   const data = await response.json();

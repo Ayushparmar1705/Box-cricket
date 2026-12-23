@@ -226,7 +226,8 @@ export const updateVenueApi = async (
  */
 export const fetchMyVenuesApi = async (
   status: boolean = true,
-  ownerId?: number | null
+  ownerId?: number | null,
+  options?: { signal?: AbortSignal }
 ): Promise<VenueApiResponse<VenueItem[]>> => {
   let url = `${baseUrl.venue}/api/venues?status=${status}`;
   if (ownerId !== undefined && ownerId !== null) {
@@ -237,6 +238,7 @@ export const fetchMyVenuesApi = async (
   const response = await fetch(url, {
     method: 'GET',
     headers: headers,
+    signal: options?.signal,
   });
 
   const result = await response.json().catch(() => ({}));

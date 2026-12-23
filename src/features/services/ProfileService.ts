@@ -157,7 +157,10 @@ export const rejectOwnerRequestApi = async (id: number | string, remark: string 
 /**
  * getMyOwnerRequestApi: Fetches the logged-in user's own owner verification request status.
  */
-export const getMyOwnerRequestApi = async (userId: number | string) => {
+export const getMyOwnerRequestApi = async (
+    userId: number | string,
+    options?: { signal?: AbortSignal }
+) => {
     try {
         const token = localStorage.getItem("token");
         const headers: Record<string, string> = {};
@@ -168,6 +171,7 @@ export const getMyOwnerRequestApi = async (userId: number | string) => {
         const result = await fetch(`${baseUrl.profile}/api/owner-request/my-request?userId=${userId}`, {
             method: "GET",
             headers: headers,
+            signal: options?.signal,
         });
 
         return await result.json();

@@ -39,6 +39,7 @@ import { type UserProfile, getCurrentUserId, isOwner } from '../services/authSer
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchCourtsApi, type CourtItem } from '../services/courtService';
 import { fetchAllBookingsApi } from '../services/bookingService';
+import { updateOwnerProfileCache } from '../services/ownerProfileCache';
 import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
 interface DashboardBookingRow {
@@ -120,6 +121,11 @@ export default function OwnerDashboard() {
           ownerVenueIds.has(String(c.venue_id))
         );
         setCourts(ownerCourts);
+        updateOwnerProfileCache(ownerId, {
+          venues: venueList,
+          courts: ownerCourts,
+          inventoryUpdatedAt: Date.now(),
+        });
 
         if (Array.isArray(bookingsRes)) {
           const venueMap = new Map<string, string>();

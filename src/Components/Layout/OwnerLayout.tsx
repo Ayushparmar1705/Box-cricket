@@ -26,7 +26,8 @@ import {
   Menu
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { logoutUser, isOwner, type UserProfile } from '../../features/services/authService';
+import { getCurrentUserId, logoutUser, isOwner, type UserProfile } from '../../features/services/authService';
+import { warmOwnerProfileCache } from '../../features/services/ownerProfileCache';
 
 // ============================================================================
 // SIDEBAR NAV ITEMS
@@ -70,9 +71,19 @@ export default function OwnerLayout() {
   const navigate = useNavigate();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    try {
+      const rawUser =
+        localStorage.getItem('user_profile') ||
+        localStorage.getItem('boxcricket_user') ||
+        localStorage.getItem('user');
+      return rawUser ? JSON.parse(rawUser) : null;
+    } catch {
+      return null;
+    }
+  });
 
-  // Route Guard & Load user info from localStorage
+  // Route Guard & background warm-up of owner profile cache
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token || !isOwner()) {
@@ -81,14 +92,22 @@ export default function OwnerLayout() {
       return;
     }
 
-    try {
-      const rawUser = localStorage.getItem('user_profile') || localStorage.getItem('boxcricket_user') || localStorage.getItem('user');
-      if (rawUser) {
-        setUser(JSON.parse(rawUser));
-      }
-    } catch {
-      // fallback
-    }
+    let isMounted = true;
+    warmOwnerProfileCache(getCurrentUserId(), {
+      onPersonal: (personal, meta) => {
+        if (!isMounted || !personal.name) return;
+        setUser({
+          id: meta.id,
+          username: personal.name,
+          fullName: personal.name,
+          email: personal.email,
+          phone: personal.phone,
+        });
+      },
+    });
+    return () => {
+      isMounted = false;
+    };
   }, [navigate]);
 
   // Logout handler
@@ -98,10 +117,10 @@ export default function OwnerLayout() {
     navigate('/player-login');
   };
 
-  const ownerName = user?.username || 'Turf Owner';
+  const ownerName = user?.fullName || user?.username || 'Turf Owner';
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex font-sans selection:bg-emerald-500 selection:text-white relative overflow-x-hidden antialiased">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex font-sans selection:bg-emerald-500 selection:text-white relative overflow-x-hidden antialiased [color-scheme:light]">
 
       {/* ── Soft Ambient Background Glows ── */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
