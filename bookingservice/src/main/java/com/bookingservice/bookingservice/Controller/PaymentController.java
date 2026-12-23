@@ -57,6 +57,18 @@ public class PaymentController {
         }
     }
 
+    private static String escapeJs(String input) {
+        if (input == null) return "";
+        return input
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("'", "\\'")
+                .replace("<", "\\u003C")
+                .replace(">", "\\u003E")
+                .replace("\n", "")
+                .replace("\r", "");
+    }
+
     // 3. Official Razorpay Checkout Screen for Mobile & Web
     @GetMapping(value = "/checkout", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> getCheckoutPage(
@@ -64,24 +76,34 @@ public class PaymentController {
             @RequestParam String orderId,
             @RequestParam long amount,
             @RequestParam String keyId,
-            @RequestParam(required = false, defaultValue = "") String redirectUrl) {
+            @RequestParam(required = false, defaultValue = "") String redirectUrl,
+            @RequestParam(required = false, defaultValue = "") String name,
+            @RequestParam(required = false, defaultValue = "") String email,
+            @RequestParam(required = false, defaultValue = "") String contact) {
 
         long amountInRupees = amount / 100;
+        String safeRedirect = escapeJs(redirectUrl);
+        String safeKeyId = escapeJs(keyId);
+        String safeOrderId = escapeJs(orderId);
+        String safeName = escapeJs(name);
+        String safeEmail = escapeJs(email);
+        String safeContact = escapeJs(contact);
+
         String html = """
             <!DOCTYPE html>
             <html>
             <head>
                 <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
                 <title>Razorpay Checkout</title>
-                <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+                <script src="https://checkout.razorpay.com/v1/checkout.js" onerror="window.__rzpLoadFailed=true;"></script>
                 <style>
                     body {
                         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                         display: flex;
                         justify-content: center;
                         align-items: center;
-                        height: 100vh;
+                        min-height: 100vh;
                         margin: 0;
                         background: #F3F4F6;
                     }
@@ -119,86 +141,144 @@ public class PaymentController {
                 </div>
                 <script>
                     var redirectUrl = "%s";
-                    var options = {
-                        "key": "%s",
-                        "amount": "%d",
-                        "currency": "INR",
-                        "name": "Box Cricket Turf",
-                        "description": "Court Booking #%d",
-                        "order_id": "%s",
-                        "handler": function (response){
-                            document.getElementById('content').innerHTML = '<h3 style="color:#183D30;">Verifying payment...</h3>';
-                            fetch('/api/payments/verify', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    razorpay_order_id: response.razorpay_order_id,
-                                    razorpay_payment_id: response.razorpay_payment_id,
-                                    razorpay_signature: response.razorpay_signature
-                                })
-                            })
-                            .then(function(res) {
-                                if (!res.ok) {
-                                    return res.json().then(function(errData) {
-                                        throw new Error(errData.message || errData.error || 'Payment verification failed');
-                                    });
-                                }
-                                return res.json();
-                            })
-                            .then(function(data) {
-                                document.getElementById('content').innerHTML =
-                                    '<div style="font-size:48px; color:#10B981; margin-bottom:12px;">&#10004;</div>' +
-                                    '<div class="title" style="color:#10B981;">Payment Successful!</div>' +
-                                    '<p class="sub">Returning to Box Cricket app...</p>';
-                                if (window.ReactNativeWebView) {
-                                    window.ReactNativeWebView.postMessage(JSON.stringify({
-                                        type: 'PAYMENT_SUCCESS',
-                                        bookingId: %d
-                                    }));
-                                } else if (redirectUrl && redirectUrl.length > 0) {
-                                    setTimeout(function() {
-                                        window.location.href = redirectUrl;
-                                    }, 600);
-                                }
-                            })
-                            .catch(function(err) {
-                                document.getElementById('content').innerHTML =
-                                    '<div class="title" style="color:#EF4444;">Verification Failed</div>' +
-                                    '<p class="sub">' + (err.message || err) + '</p>';
-                                if (window.ReactNativeWebView) {
-                                    window.ReactNativeWebView.postMessage(JSON.stringify({
-                                        type: 'PAYMENT_FAILED',
-                                        message: err.message || String(err)
-                                    }));
-                                }
-                            });
-                        },
-                        "modal": {
-                            "ondismiss": function() {
-                                if (window.ReactNativeWebView) {
-                                    window.ReactNativeWebView.postMessage(JSON.stringify({
-                                        type: 'PAYMENT_DISMISSED',
-                                        bookingId: %d
-                                    }));
-                                }
-                            }
-                        },
-                        "theme": {
-                            "color": "#183D30"
+                    function postToApp(payload) {
+                        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+                            window.ReactNativeWebView.postMessage(JSON.stringify(payload));
                         }
-                    };
-                    var rzp = new Razorpay(options);
-                    document.getElementById('pay-btn').onclick = function(){
-                        rzp.open();
-                    };
+                    }
+                    function showError(msg) {
+                        document.getElementById('content').innerHTML =
+                            '<div class="title" style="color:#EF4444;">Payment Error</div>' +
+                            '<p class="sub">' + msg + '</p>';
+                        postToApp({ type: 'PAYMENT_FAILED', message: msg });
+                    }
+                    function launchRazorpay() {
+                        if (window.__rzpLoadFailed || typeof Razorpay === 'undefined') {
+                            showError('Unable to load Razorpay checkout. Please check internet connection.');
+                            return;
+                        }
+                        try {
+                            var options = {
+                                "key": "%s",
+                                "amount": %d,
+                                "currency": "INR",
+                                "name": "Box Cricket Turf",
+                                "description": "Court Booking #%d",
+                                "order_id": "%s",
+                                "prefill": {
+                                    "name": "%s",
+                                    "email": "%s",
+                                    "contact": "%s"
+                                },
+                                "handler": function (response){
+                                    document.getElementById('content').innerHTML = '<h3 style="color:#183D30;">Verifying payment...</h3>';
+                                    fetch('/api/payments/verify', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            razorpay_order_id: response.razorpay_order_id,
+                                            razorpay_payment_id: response.razorpay_payment_id,
+                                            razorpay_signature: response.razorpay_signature
+                                        })
+                                    })
+                                    .then(function(res) {
+                                        if (!res.ok) {
+                                            return res.json().then(function(errData) {
+                                                throw new Error(errData.message || errData.error || 'Payment verification failed');
+                                            });
+                                        }
+                                        return res.json();
+                                    })
+                                    .then(function() {
+                                        document.getElementById('content').innerHTML =
+                                            '<div style="font-size:48px; color:#10B981; margin-bottom:12px;">&#10004;</div>' +
+                                            '<div class="title" style="color:#10B981;">Payment Successful!</div>' +
+                                            '<p class="sub">Returning to Box Cricket app...</p>';
+                                        postToApp({ type: 'PAYMENT_SUCCESS', bookingId: %d });
+                                        if (!window.ReactNativeWebView && redirectUrl && redirectUrl.length > 0) {
+                                            setTimeout(function() {
+                                                window.location.href = redirectUrl;
+                                            }, 600);
+                                        }
+                                    })
+                                    .catch(function(err) {
+                                        showError(err.message || String(err));
+                                    });
+                                },
+                                "modal": {
+                                    "ondismiss": function() {
+                                        postToApp({ type: 'PAYMENT_DISMISSED', bookingId: %d });
+                                    }
+                                },
+                                "theme": {
+                                    "color": "#183D30"
+                                }
+                            };
+                            var rzp = new Razorpay(options);
+                            rzp.on('payment.failed', function (resp) {
+                                var desc = (resp && resp.error && (resp.error.description || resp.error.reason)) || 'Payment failed in gateway';
+                                showError(desc);
+                            });
+                            rzp.open();
+                        } catch (e) {
+                            showError(e && e.message ? e.message : 'Could not open Razorpay checkout');
+                        }
+                    }
+                    document.getElementById('pay-btn').onclick = launchRazorpay;
                     window.onload = function() {
-                        setTimeout(function(){ rzp.open(); }, 400);
+                        setTimeout(launchRazorpay, 350);
                     };
                 </script>
             </body>
             </html>
-            """.formatted(bookingId, amountInRupees, redirectUrl, keyId, amount, bookingId, orderId, bookingId, bookingId);
+            """.formatted(
+                bookingId,
+                amountInRupees,
+                safeRedirect,
+                safeKeyId,
+                amount,
+                bookingId,
+                safeOrderId,
+                safeName,
+                safeEmail,
+                safeContact,
+                bookingId,
+                bookingId
+        );
 
+        return ResponseEntity.ok(html);
+    }
+
+    // 4. Optional Razorpay Redirect Callback Fallback
+    @PostMapping(value = "/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE, produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> handleRazorpayCallback(
+            @RequestParam("razorpay_order_id") String orderId,
+            @RequestParam("razorpay_payment_id") String paymentId,
+            @RequestParam("razorpay_signature") String signature,
+            @RequestParam(required = false, defaultValue = "") String redirectUrl) {
+        boolean isSuccess = paymentService.verifyPayment(orderId, paymentId, signature);
+        String safeRedirect = escapeJs(redirectUrl);
+        String html = isSuccess
+                ? """
+                    <!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;">
+                    <h2 style="color:#10B981;">Payment Successful!</h2>
+                    <script>
+                    if (window.ReactNativeWebView) {
+                        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'PAYMENT_SUCCESS' }));
+                    } else if ("%s") {
+                        window.location.href = "%s";
+                    }
+                    </script></body></html>
+                  """.formatted(safeRedirect, safeRedirect)
+                : """
+                    <!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;">
+                    <h2 style="color:#EF4444;">Payment Verification Failed</h2>
+                    <script>
+                    if (window.ReactNativeWebView) {
+                        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'PAYMENT_FAILED', message: 'Signature verification failed' }));
+                    }
+                    </script></body></html>
+                  """;
         return ResponseEntity.ok(html);
     }
 }

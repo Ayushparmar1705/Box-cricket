@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -318,61 +317,5 @@ public class Ownerrequestservice {
         request.setStatus(VerificationStatus.REJECTED);
         Ownerrequestmodel saved = rep.save(request);
         return new ApiResponse(true, "Owner request rejected successfully", saved);
-    }
-
-    /**
-     * Get the owner's selected subscription plan.
-     */
-    public ApiResponse getOwnerSubscription(int userId) {
-        Optional<Ownerrequestmodel> optional = rep.findByUserId(userId);
-        Map<String, Object> data = new HashMap<>();
-        data.put("userId", userId);
-
-        if (optional.isPresent()) {
-            Ownerrequestmodel req = optional.get();
-            String plan = req.getSubscriptionPlan();
-            boolean hasPlan = plan != null && !plan.isBlank();
-            data.put("hasSubscription", hasPlan);
-            data.put("subscriptionPlan", hasPlan ? plan : null);
-            data.put("subscriptionStatus",
-                    hasPlan ? (req.getSubscriptionStatus() != null ? req.getSubscriptionStatus() : "ACTIVE") : "NONE");
-            data.put("subscriptionSelectedAt", req.getSubscriptionSelectedAt());
-        } else {
-            data.put("hasSubscription", false);
-            data.put("subscriptionPlan", null);
-            data.put("subscriptionStatus", "NONE");
-            data.put("subscriptionSelectedAt", null);
-        }
-
-        return new ApiResponse(true, "Owner subscription fetched", data);
-    }
-
-    /**
-     * Select or upgrade an owner's subscription plan (STARTER, PRO, ENTERPRISE).
-     */
-    public ApiResponse selectOwnerSubscription(int userId, String plan) {
-        String normalizedPlan = plan != null ? plan.trim().toUpperCase() : "";
-        if (!Set.of("STARTER", "PRO", "ENTERPRISE").contains(normalizedPlan)) {
-            return new ApiResponse(false, "Invalid subscription plan. Choose STARTER, PRO, or ENTERPRISE.", null);
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        Optional<Ownerrequestmodel> optional = rep.findByUserId(userId);
-        if (optional.isPresent()) {
-            Ownerrequestmodel req = optional.get();
-            req.setSubscriptionPlan(normalizedPlan);
-            req.setSubscriptionStatus("ACTIVE");
-            req.setSubscriptionSelectedAt(now);
-            rep.save(req);
-        }
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("userId", userId);
-        data.put("hasSubscription", true);
-        data.put("subscriptionPlan", normalizedPlan);
-        data.put("subscriptionStatus", "ACTIVE");
-        data.put("subscriptionSelectedAt", now);
-
-        return new ApiResponse(true, "Subscription plan activated: " + normalizedPlan, data);
     }
 }

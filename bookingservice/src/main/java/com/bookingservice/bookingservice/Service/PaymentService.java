@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,11 +40,17 @@ public class PaymentService {
      */
     public Map<String, Object> createOrder(int bookingId, BigDecimal amount) {
         try {
+            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Payment amount must be greater than zero");
+            }
+
             // Initialize Razorpay Client
             RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
 
             // Razorpay expects amount in paise (1 INR = 100 paise)
-            int amountInPaise = amount.multiply(new BigDecimal(100)).intValue();
+            long amountInPaise = amount.setScale(2, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal(100))
+                    .longValue();
 
             // Prepare Order Request JSON
             JSONObject orderRequest = new JSONObject();
@@ -55,8 +62,10 @@ public class PaymentService {
             Order order = razorpayClient.orders.create(orderRequest);
             String razorpayOrderId = order.get("id");
 
-            // Save Payment Record in Database
-            PaymentModel payment = new PaymentModel();
+            // Reuse existing pending payment record for this booking if retrying, avoiding duplicate rows
+            PaymentModel payment = paymentRepositry.findByBookingId(bookingId)
+                    .filter(existing -> !"SUCCESS".equalsIgnoreCase(existing.getPaymentStatus()))
+                    .orElseGet(PaymentModel::new);
             payment.setBookingId(bookingId);
             payment.setRazorpayOrderId(razorpayOrderId);
             payment.setAmount(amount);
