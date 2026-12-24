@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { logoutUser, isAdmin } from '../../features/services/authService';
+import { logoutUser, isAdmin, getValidToken } from '../../features/services/authService';
 import { getOwnerRequestsApi } from '../../features/services/ProfileService';
 
 interface NavItem {
@@ -92,9 +92,9 @@ const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Route Guard: Require valid token and SUPER_ADMIN role
+  // Route Guard: Require valid non-expired token and SUPER_ADMIN role
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getValidToken();
     if (!token || !isAdmin()) {
       toast.error('Super Admin access required. Please sign in.');
       navigate('/admin-login', { replace: true });

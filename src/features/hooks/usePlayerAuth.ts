@@ -29,7 +29,6 @@ export const usePlayerAuth = () => {
   const navigate = useNavigate();
 
   const handleAuthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    console.log(e.target.value);
     setSignupFormData((prev) => ({
       ...prev,
       [e.target.name]: e.target.value
@@ -37,10 +36,39 @@ export const usePlayerAuth = () => {
   }
 
   const handleSignup = async () => {
-    try {
-      const result = await createAccount(signupFormData);
+    const trimmedName = signupFormData.name.trim();
+    const trimmedEmail = signupFormData.email.trim();
+    const digitsPhone = signupFormData.phone.replace(/\D/g, '');
+    const password = signupFormData.password;
 
-      if (result.success || result.status === 200) {
+    if (!trimmedName) {
+      toast.error('Please enter your full name');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    if (digitsPhone.length < 10 || digitsPhone.length > 15) {
+      toast.error('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (!password || password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+    if (isLoading) return;
+
+    setIsLoading(true);
+    try {
+      const result = await createAccount({
+        ...signupFormData,
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: digitsPhone,
+      });
+
+      if (result.success || result.status === 200 || result.status === 201) {
         toast.success(result.message || 'Account created successfully!');
         navigate('/player-login');
       } else {
@@ -48,12 +76,13 @@ export const usePlayerAuth = () => {
       }
     } catch (err: any) {
       toast.error(err.message || 'Registration failed');
+    } finally {
+      setIsLoading(false);
     }
   }
 
 
   const handleLoginChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    console.log(e.target.value);
     setLoginFormData((prev) => ({
       ...prev,
       [e.target.name]: e.target.value
@@ -77,7 +106,6 @@ export const usePlayerAuth = () => {
     setIsLoading(true);
     try {
       const result = await loginUser(loginFormData.email, loginFormData.password);
-      console.log('Login result:', result);
 
       const isSuccess = Boolean(
         result?.success ||

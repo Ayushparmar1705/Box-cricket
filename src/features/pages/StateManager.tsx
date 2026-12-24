@@ -74,7 +74,11 @@ const StateManager: React.FC = () => {
   }, [filterActive]);
 
   const handleFormChange = (fieldName: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [fieldName]: value }));
+    const normalized =
+      fieldName === 'is_active'
+        ? value === 'Active' || value === true
+        : value;
+    setFormData((prev) => ({ ...prev, [fieldName]: normalized }));
   };
 
   const openAddModal = () => {
@@ -113,6 +117,14 @@ const StateManager: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!Number(formData.country)) {
+      toast.error('Please select a country');
+      return;
+    }
+    if (!formData.state_name.trim() || !formData.state_code.trim()) {
+      toast.error('State name and code are required');
+      return;
+    }
     setIsSubmitting(true);
 
     try {

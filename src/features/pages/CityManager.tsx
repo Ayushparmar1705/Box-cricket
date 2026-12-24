@@ -121,14 +121,24 @@ const CityManager: React.FC = () => {
   }, []);
 
   const handleSubmit = async () => {
+    const trimmedName = formData.name.trim();
+    if (!Number(formData.stateId)) {
+      toast.error('Please select a parent state');
+      return;
+    }
+    if (!trimmedName) {
+      toast.error('City name is required');
+      return;
+    }
+
     const isActiveBool = typeof formData.is_active === 'string'
       ? formData.is_active === 'Active'
       : Boolean(formData.is_active);
 
     const payload = {
       state: Number(formData.stateId),
-      city_name: formData.name,
-      city_code: formData.name ? formData.name.substring(0, 3).toUpperCase() : 'CTY',
+      city_name: trimmedName,
+      city_code: trimmedName.replace(/\s+/g, '').substring(0, 3).toUpperCase() || 'CTY',
       is_active: isActiveBool
     };
 

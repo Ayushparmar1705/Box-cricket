@@ -238,11 +238,42 @@ export const decodeToken = (token?: string | null): any => {
 };
 
 /**
+ * Returns true if the JWT token is missing, malformed, or expired.
+ */
+export const isTokenExpired = (token?: string | null): boolean => {
+  const t = token ?? localStorage.getItem('token');
+  if (!t) return true;
+  const decoded = decodeToken(t);
+  if (!decoded) return true;
+  if (typeof decoded.exp === 'number') {
+    return decoded.exp * 1000 <= Date.now();
+  }
+  return false;
+};
+
+/**
+ * Returns the stored JWT if present and not expired, otherwise clears auth storage and returns null.
+ */
+export const getValidToken = (): string | null => {
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+  if (isTokenExpired(token)) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('roles');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('boxcricket_user');
+    return null;
+  }
+  return token;
+};
+
+/**
  * Returns current logged-in user ID as number, or null
  */
 export const getCurrentUserId = (): number | null => {
   // 1. From JWT token claims (userid or userId or sub)
-  const decoded = decodeToken();
+  const token = getValidToken();
+  const decoded = token ? decodeToken(token) : null;
   if (decoded) {
     const rawId = decoded.userid ?? decoded.userId ?? decoded.id;
     if (rawId !== undefined && rawId !== null && !isNaN(Number(rawId))) {
@@ -275,7 +306,8 @@ export const getCurrentUserId = (): number | null => {
  * Returns array of normalized uppercase roles for current user
  */
 export const getCurrentUserRoles = (): string[] => {
-  const decoded = decodeToken();
+  const token = getValidToken();
+  const decoded = token ? decodeToken(token) : null;
   if (decoded) {
     const r = decoded.role || decoded.roles;
     if (r) {

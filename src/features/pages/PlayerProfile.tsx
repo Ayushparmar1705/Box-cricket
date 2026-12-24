@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   User,
   Mail,
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OwnerrequestApi, getMyOwnerRequestApi, type Ownerrequest } from '../services/ProfileService';
-import { viewProfile, getCurrentUserId } from '../services/authService';
+import { viewProfile, getCurrentUserId, getValidToken, updateProfileApi } from '../services/authService';
 
 interface OwnerDocumentState {
   file: File | null;
@@ -29,9 +29,11 @@ interface OwnerDocumentState {
 
 const PlayerProfile: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'profile' ? 'profile' : 'owner';
 
   // Active tab selection: 'owner' (Become Turf Owner) or 'profile' (Edit Player Details)
-  const [activeTab, setActiveTab] = useState<'profile' | 'owner'>('owner');
+  const [activeTab, setActiveTab] = useState<'profile' | 'owner'>(initialTab);
 
   const [ownerForm, setOwnerForm] = useState({
     business_name: "",
@@ -129,6 +131,11 @@ const PlayerProfile: React.FC = () => {
   }
 
   useEffect(() => {
+    if (!getValidToken()) {
+      toast.error('Please login to view your profile');
+      navigate('/player-login', { replace: true });
+      return;
+    }
     fetchProfile();
     try {
       const stored = localStorage.getItem('roles');
@@ -141,7 +148,7 @@ const PlayerProfile: React.FC = () => {
     } catch {
       // ignore
     }
-  }, []);
+  }, [navigate]);
 
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isSubmittingOwner, setIsSubmittingOwner] = useState(false);
@@ -224,7 +231,7 @@ const PlayerProfile: React.FC = () => {
       return;
     }
 
-
+    setIsSubmittingOwner(true);
     try {
       let currentUserId = getCurrentUserId() || undefined;
       if (!currentUserId) {
@@ -292,12 +299,35 @@ const PlayerProfile: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const trimmedName = profileForm.username.trim();
+    const trimmedPhone = profileForm.phone.trim();
+    if (!trimmedName) {
+      toast.error('Full name is required');
+      return;
+    }
+
     try {
       setIsSavingProfile(true);
+      await updateProfileApi({
+        name: trimmedName,
+        phone: trimmedPhone || undefined,
+      });
+      const existingRaw = localStorage.getItem('boxcricket_user');
+      if (existingRaw) {
+        try {
+          const parsed = JSON.parse(existingRaw);
+          localStorage.setItem(
+            'boxcricket_user',
+            JSON.stringify({ ...parsed, name: trimmedName, username: trimmedName, phone: trimmedPhone })
+          );
+        } catch {
+          // ignore
+        }
+      }
       toast.success("Profile saved successfully");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving profile", error);
-      toast.error("Failed to save profile");
+      toast.error(error?.message || "Failed to save profile");
     } finally {
       setIsSavingProfile(false);
     }
@@ -655,7 +685,7 @@ const PlayerProfile: React.FC = () => {
               </div>
 
               {/* SECTION 3: OWNER DOCUMENT UPLOADS */}
-              <div className="grid-12 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-xl space-y-6">
+              <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-xl space-y-6">
                 <div className="border-b border-slate-800/80 pb-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -667,14 +697,14 @@ const PlayerProfile: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Upload PDF or Image scans of your verification documents (Adhar card, Pan card, GST certificate).
+                    Upload PDF or Image scans of your verification documents (Adhar card, Pan card).
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                   {/* ── Document 1: Adhar Card ── */}
-                  <div className="col-span-6 p-5 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-4 flex flex-col justify-between">
+                  <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-4 flex flex-col justify-between">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -721,7 +751,7 @@ const PlayerProfile: React.FC = () => {
                   </div>
 
                   {/* ── Document 2: PAN Card ── */}
-                  <div className="p-5 col-span-6 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-4 flex flex-col justify-between">
+                  <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-4 flex flex-col justify-between">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-white flex items-center gap-1.5">

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Shield, Plus, Trash2, UserPlus, Users, Search, RefreshCw, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 import {
   fetchAllRolesApi,
   createRoleApi,
@@ -91,7 +92,9 @@ const RoleManager: React.FC = () => {
 
     setIsSubmittingAssign(true);
     try {
-      await assignRoleToUserApi(Number(assignUserId.trim()), assignRoleId);
+      const selectedRole = roles.find((r) => String(r.id) === String(assignRoleId));
+      const roleName = selectedRole?.name || assignRoleId;
+      await assignRoleToUserApi(Number(assignUserId.trim()), roleName);
       toast.success('Role assigned to user successfully');
       setIsAssignModalOpen(false);
       setAssignUserId('');
@@ -128,10 +131,10 @@ const RoleManager: React.FC = () => {
   };
 
   // Remove Role from User
-  const handleRemoveRole = async (userId: number, roleId: string, roleName: string) => {
+  const handleRemoveRole = async (userId: number, _roleId: string, roleName: string) => {
     if (!window.confirm(`Remove role '${roleName}' from User #${userId}?`)) return;
     try {
-      await removeRoleFromUserApi(userId, roleId);
+      await removeRoleFromUserApi(userId, roleName);
       toast.success(`Role '${roleName}' removed`);
       handleSearchUserRoles();
     } catch (err: any) {
@@ -193,8 +196,8 @@ const RoleManager: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="p-12 text-center text-[#909099] bg-[#141416] rounded-[12px] border border-[#27272A]">
-              <RefreshCw className="w-7 h-7 animate-spin mx-auto mb-2 text-[#A78BFA]" />
+            <div className="p-12 text-center text-[#909099] bg-[#141416] rounded-[12px] border border-[#27272A] space-y-3">
+              <CommonLoadingBar />
               <p className="text-[13px]">Loading roles...</p>
             </div>
           ) : roles.length === 0 ? (

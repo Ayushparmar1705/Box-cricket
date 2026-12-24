@@ -66,7 +66,11 @@ const CountryManager: React.FC = () => {
   }, [filterActive]);
 
   const handleFormChange = (fieldName: string, value: any) => {
-    setFormData(prev => ({ ...prev, [fieldName]: value }));
+    const normalized =
+      fieldName === 'is_active'
+        ? value === 'Active' || value === true
+        : value;
+    setFormData(prev => ({ ...prev, [fieldName]: normalized }));
   };
 
   const openAddModal = () => {
@@ -93,6 +97,10 @@ const CountryManager: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.country_name.trim() || !formData.country_code.trim()) {
+      toast.error('Country name and code are required');
+      return;
+    }
     setIsSubmitting(true);
 
     try {

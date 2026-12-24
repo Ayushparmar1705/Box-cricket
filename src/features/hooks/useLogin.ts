@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loginUser, redirectByRole } from '../services/authService';
+import { decodeToken, loginUser, logoutUser, redirectByRole } from '../services/authService';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
@@ -15,44 +15,66 @@ export const useLogin = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) {
+      toast.error("Please enter email");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    if (!password.trim()) {
+      toast.error("Please enter password");
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
     try {
-      if (!email.trim()) {
-        toast.error("Please enter email");
-        return;
-      }
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
-        toast.error("Please enter a valid email address");
-        return;
-      }
-      if (!password.trim()) {
-        toast.error("Please enter password");
-        return;
-      }
-
-      const data = await loginUser(email, password);
+      const data = await loginUser(email.trim(), password);
       if (data && data.token) {
-        // Save the token for authenticated API requests
-        localStorage.setItem('token', data.token);
-        const roles = data.roles || (data.role ? [data.role] : ['ADMIN']);
-        localStorage.setItem('roles', JSON.stringify(roles));
+        const decoded = decodeToken(data.token);
+        const rawRoles = data.roles || (data.role ? [data.role] : null) || decoded?.roles || decoded?.role || [];
+        const rolesList = (Array.isArray(rawRoles) ? rawRoles : [rawRoles])
+          .map((r: unknown) => (typeof r === 'string' ? r : (r as { name?: string })?.name || '').toUpperCase().replace(/^ROLE_/, ''))
+          .filter(Boolean);
 
-        const uId = data.userId || data.user?.id || data.id;
+        const hasAdminAccess = rolesList.some((r) => r === 'ADMIN' || r === 'SUPER_ADMIN' || r === 'SUPERADMIN');
+        if (!hasAdminAccess) {
+          logoutUser();
+          const msg = 'Admin or Super Admin privileges are required to access this portal.';
+          setError(msg);
+          toast.error(msg);
+          return;
+        }
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('roles', JSON.stringify(rolesList));
+
+        const uId = data.userId || data.user?.id || data.id || decoded?.userid || decoded?.userId;
         if (uId) {
           localStorage.setItem('userId', String(uId));
         }
+        localStorage.setItem(
+          'boxcricket_user',
+          JSON.stringify(
+            data.user || {
+              id: uId,
+              email: email.trim(),
+              username: email.trim().split('@')[0],
+              roles: rolesList,
+            }
+          )
+        );
 
         toast.success('Logged in successfully');
-        const targetPath = redirectByRole(roles);
-        navigate(targetPath);
+        navigate(redirectByRole(rolesList));
       } else {
         toast.error('Invalid credentials');
-        navigate('/admin-login');
       }
-    } catch (err: any) {
-      const message = err.message || 'An unexpected error occurred';
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'An unexpected error occurred';
       setError(message);
       toast.error(message);
     } finally {

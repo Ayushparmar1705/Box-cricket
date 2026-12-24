@@ -501,10 +501,17 @@ export default function VenuePicker({
           </button>
         </div>
 
-        <div
-          ref={mapContainer}
-          className="w-full h-[350px]"
-        />
+        {API_KEY ? (
+          <div
+            ref={mapContainer}
+            className="w-full h-[350px]"
+          />
+        ) : (
+          <div className={`w-full h-[350px] flex flex-col items-center justify-center p-6 text-center text-[13px] ${isLight ? 'bg-slate-50 text-slate-600' : 'bg-[#18181B] text-[#A1A1AA]'}`}>
+            <p className="font-medium mb-1">Interactive map unavailable (missing VITE_MAPTILER_API_KEY)</p>
+            <p className="text-[12px] opacity-80">You can still search addresses via OpenStreetMap above or enter Latitude / Longitude manually below.</p>
+          </div>
+        )}
       </div>
 
       <p className={`text-[12px] ${isLight ? 'text-slate-500' : 'text-[#909099]'}`}>

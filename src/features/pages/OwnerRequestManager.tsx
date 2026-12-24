@@ -16,6 +16,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 import {
   getOwnerRequestsApi,
   approveOwnerRequestApi,
@@ -316,7 +317,7 @@ const OwnerRequestManager: React.FC = () => {
         <div className="overflow-x-auto">
           {loading ? (
             <div className="py-16 text-center text-[#909099] text-[14px] flex flex-col items-center justify-center gap-3">
-              <RefreshCw size={22} className="animate-spin text-[#A78BFA]" />
+              <CommonLoadingBar />
               <span>Fetching turf owner applications...</span>
             </div>
           ) : filteredRequests.length === 0 ? (

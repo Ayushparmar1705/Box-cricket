@@ -26,13 +26,14 @@ import {
   type VenueItem
 } from '../services/venueService';
 import { fetchCitiesApi, type CityItem } from '../services/cityService';
-import { getCurrentUserId, isOwner } from '../services/authService';
+import { getCurrentUserId } from '../services/authService';
 
 // ── Reusable Common Components ──────────────────────────────────────────────
 import CommonTable, { type TableColumn } from '../../Components/Common/CommonTable';
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonConfirmModal from '../../Components/Common/CommonConfirmModal';
 import CommonForm, { type FormField } from '../../Components/Common/CommonForm';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 import VenueLocationPicker from '../../Components/Common/VenueLocationPicker';
 
 // ── Default Initial Form State (12 Venue Fields) ───────────────────────────
@@ -59,7 +60,7 @@ interface VenueManagerProps {
 
 export default function VenueManager({ onVenuesUpdated, showTitle = true }: VenueManagerProps) {
   const location = useLocation();
-  const isOwnerPanel = location.pathname.includes('/owner-') || isOwner();
+  const isOwnerPanel = location.pathname.startsWith('/owner-');
   const currentOwnerId = isOwnerPanel ? getCurrentUserId() : null;
   const isLight = isOwnerPanel;
   const tableTheme: 'light' | 'dark' = isLight ? 'light' : 'dark';
@@ -121,7 +122,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         setTotalItems(filteredList.length);
       }
       if (onVenuesUpdated) onVenuesUpdated();
-    } catch {
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to load venues');
       setVenues([]);
     } finally {
       setIsLoadingVenues(false);
@@ -235,6 +237,10 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
     }
     if (venueForm.opening_time === venueForm.closing_time) {
       toast.error('Opening time and closing time cannot be the same');
+      return;
+    }
+    if (venueForm.opening_time > venueForm.closing_time) {
+      toast.error('Opening time must be earlier than closing time');
       return;
     }
 
@@ -752,7 +758,7 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
               : 'bg-[#141416] border-[#27272A]'
           }`}
         >
-          <RefreshCw className={`w-7 h-7 animate-spin mx-auto ${isLight ? 'text-emerald-500' : 'text-[#A78BFA]'}`} />
+          <CommonLoadingBar />
           <h3 className={`text-[14px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>
             Loading Venues...
           </h3>

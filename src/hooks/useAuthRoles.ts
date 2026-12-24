@@ -1,42 +1,46 @@
 import { useState, useEffect, useCallback } from 'react';
 import { logoutUser, type UserProfile } from '../features/services/authService';
 
-export const useAuthRoles = () => {
-  const [roles, setRoles] = useState<string[]>([]);
-  const [user, setUser] = useState<UserProfile | null>(null);
+const readStoredAuth = (): { roles: string[]; user: UserProfile | null } => {
+  let currentRoles: string[] = [];
+  let currentUser: UserProfile | null = null;
 
-  const refreshAuth = useCallback(() => {
-    let currentRoles: string[] = [];
-    let currentUser: UserProfile | null = null;
-
-    try {
-      const userStr = localStorage.getItem('boxcricket_user');
-      if (userStr) {
-        currentUser = JSON.parse(userStr);
-        if (Array.isArray(currentUser?.roles)) {
-          currentRoles = currentUser.roles.map((r: any) =>
-            typeof r === 'string' ? r : r?.name || ''
-          );
-        }
+  try {
+    const userStr = localStorage.getItem('boxcricket_user');
+    if (userStr) {
+      currentUser = JSON.parse(userStr) as UserProfile;
+      if (Array.isArray(currentUser?.roles)) {
+        currentRoles = currentUser.roles.map((r: unknown) =>
+          typeof r === 'string' ? r : (r as { name?: string })?.name || ''
+        );
       }
-
-      if (currentRoles.length === 0) {
-        const rolesStr = localStorage.getItem('roles');
-        if (rolesStr) {
-          const parsed = JSON.parse(rolesStr);
-          if (Array.isArray(parsed)) currentRoles = parsed;
-        }
-      }
-    } catch {
-      // ignore JSON errors
     }
 
-    setRoles(currentRoles);
-    setUser(currentUser);
+    if (currentRoles.length === 0) {
+      const rolesStr = localStorage.getItem('roles');
+      if (rolesStr) {
+        const parsed = JSON.parse(rolesStr);
+        if (Array.isArray(parsed)) currentRoles = parsed;
+      }
+    }
+  } catch {
+    // ignore JSON errors
+  }
+
+  return { roles: currentRoles, user: currentUser };
+};
+
+export const useAuthRoles = () => {
+  const [roles, setRoles] = useState<string[]>(() => readStoredAuth().roles);
+  const [user, setUser] = useState<UserProfile | null>(() => readStoredAuth().user);
+
+  const refreshAuth = useCallback(() => {
+    const next = readStoredAuth();
+    setRoles(next.roles);
+    setUser(next.user);
   }, []);
 
   useEffect(() => {
-    refreshAuth();
     window.addEventListener('storage', refreshAuth);
     return () => window.removeEventListener('storage', refreshAuth);
   }, [refreshAuth]);

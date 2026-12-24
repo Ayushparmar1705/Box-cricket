@@ -23,7 +23,7 @@ import {
   Activity
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { logoutUser, type UserProfile } from '../services/authService';
+import { getValidToken, logoutUser, type UserProfile } from '../services/authService';
 import { fetchCitiesApi } from '../services/cityService';
 
 const PlayerDashboard: React.FC = () => {
@@ -44,7 +44,7 @@ const PlayerDashboard: React.FC = () => {
     address: ''
   });
   const [isSubmittingOwner, setIsSubmittingOwner] = useState(false);
-  const [ownerRequestSent, setOwnerRequestSent] = useState(false);
+  const [ownerRequestSent] = useState(false);
 
   useEffect(() => {
     fetchCitiesApi()
@@ -57,6 +57,13 @@ const PlayerDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const token = getValidToken();
+    if (!token) {
+      toast.error('Please login to access your player dashboard.');
+      navigate('/player-login', { replace: true });
+      return;
+    }
+
     try {
       const userStr = localStorage.getItem('boxcricket_user');
       const storedUser = userStr ? JSON.parse(userStr) : null;
@@ -69,7 +76,7 @@ const PlayerDashboard: React.FC = () => {
     } catch {
       // ignore
     }
-  }, []);
+  }, [navigate]);
 
   const handleLogout = () => {
     logoutUser();
@@ -89,16 +96,10 @@ const PlayerDashboard: React.FC = () => {
     }
 
     setIsSubmittingOwner(true);
-    setTimeout(() => {
-      setIsSubmittingOwner(false);
-      setOwnerRequestSent(true);
-      toast.success('🎉 Turf Owner request submitted! Role upgraded to Owner.');
-      // Add OWNER role to local roles
-      const updatedRoles = Array.from(new Set([...roles, 'TURF_OWNER', 'OWNER']));
-      localStorage.setItem('roles', JSON.stringify(updatedRoles));
-      setRoles(updatedRoles);
-      setShowOwnerModal(false);
-    }, 1200);
+    setShowOwnerModal(false);
+    setIsSubmittingOwner(false);
+    toast('Complete KYC document upload in Player Profile to submit for admin approval.', { icon: '📝' });
+    navigate('/player-profile?tab=owner');
   };
 
   const playerName = user?.username || 'Player Champ';

@@ -124,7 +124,11 @@ export const approveOwnerRequestApi = async (id: number | string, remark: string
             headers: headers,
         });
 
-        return await result.json();
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) {
+            throw new Error(data?.message || data?.error || `Failed to approve request (${result.status})`);
+        }
+        return data;
     } catch (error) {
         console.error("Error approving owner request:", error);
         throw error;
@@ -147,7 +151,11 @@ export const rejectOwnerRequestApi = async (id: number | string, remark: string 
             headers: headers,
         });
 
-        return await result.json();
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) {
+            throw new Error(data?.message || data?.error || `Failed to reject request (${result.status})`);
+        }
+        return data;
     } catch (error) {
         console.error("Error rejecting owner request:", error);
         throw error;
@@ -174,7 +182,11 @@ export const getMyOwnerRequestApi = async (
             signal: options?.signal,
         });
 
-        return await result.json();
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) {
+            throw new Error(data?.message || data?.error || `Failed to load owner request (${result.status})`);
+        }
+        return data;
     } catch (error) {
         console.error("Error fetching my owner request:", error);
         throw error;

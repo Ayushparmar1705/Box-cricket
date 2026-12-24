@@ -49,11 +49,12 @@ import {
   type SurfaceType,
 } from '../services/courtService';
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
-import { getCurrentUserId, isOwner } from '../services/authService';
+import { getCurrentUserId } from '../services/authService';
 
 // Common Components
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonConfirmModal from '../../Components/Common/CommonConfirmModal';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 import { create, view, type CategoryItem } from '../services/categoryService';
 
 interface CourtManagerProps {
@@ -69,7 +70,7 @@ export default function CourtManager({
 }: CourtManagerProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const isOwnerPanel = location.pathname.includes('/owner-') || isOwner();
+  const isOwnerPanel = location.pathname.startsWith('/owner-');
   const currentOwnerId = isOwnerPanel ? getCurrentUserId() : null;
   const isLight = isOwnerPanel;
   const modalTheme: 'light' | 'dark' = isLight ? 'light' : 'dark';
@@ -85,6 +86,7 @@ export default function CourtManager({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [selectedVenueFilter, setSelectedVenueFilter] = useState<string>('ALL');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
 
   // Modals state
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -162,24 +164,38 @@ export default function CourtManager({
   const [formData, setFormData] = useState<CourtPayload>(initialForm);
 
   const isFirstFilterRun = useRef(true);
+  const filterAbortRef = useRef<AbortController | null>(null);
   const venuesRef = useRef<VenueItem[]>([]);
 
-  // Fetch courts from backend using active filters: venueId, isActive, search
+  // Fetch courts from backend using active filters: venueId, categoryId, isActive, search
   const fetchFilteredCourts = async (
     vFilter = selectedVenueFilter,
+    cFilter = selectedCategoryFilter,
     sFilter = statusFilter,
     searchVal = searchTerm
   ) => {
+    filterAbortRef.current?.abort();
+    const controller = new AbortController();
+    filterAbortRef.current = controller;
+    setIsFiltering(true);
+
     try {
       const activeParam = sFilter === 'ALL' ? undefined : sFilter === 'ACTIVE';
       const venueParam = vFilter !== 'ALL' ? vFilter : undefined;
+      const categoryParam = cFilter !== 'ALL' ? cFilter : undefined;
       const searchParam = searchVal.trim() || undefined;
 
-      const fetched = await fetchCourtsApi({
-        venueId: venueParam,
-        isActive: activeParam,
-        search: searchParam,
-      });
+      const fetched = await fetchCourtsApi(
+        {
+          venueId: venueParam,
+          categoryId: categoryParam,
+          isActive: activeParam,
+          search: searchParam,
+        },
+        { signal: controller.signal }
+      );
+
+      if (controller.signal.aborted) return;
 
       if (isOwnerPanel) {
         const currentVenues = venuesRef.current;
@@ -202,22 +218,30 @@ export default function CourtManager({
           onCourtsUpdated(fetched.length);
         }
       }
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       console.error('Error fetching filtered courts from backend:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to filter courts');
+    } finally {
+      if (filterAbortRef.current === controller) {
+        setIsFiltering(false);
+      }
     }
   };
 
-  // Debounce backend query on filter/search change (skip initial mount since loadData() handles it)
+  // Debounce backend query on any filter dropdown or search change (skip initial mount since loadData() handles it)
   useEffect(() => {
     if (isFirstFilterRun.current) {
       isFirstFilterRun.current = false;
       return;
     }
     const timer = setTimeout(() => {
-      fetchFilteredCourts(selectedVenueFilter, statusFilter, searchTerm);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [selectedVenueFilter, statusFilter, searchTerm]);
+      fetchFilteredCourts(selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm);
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm]);
 
   // Load venues, categories, and initial courts
   const loadData = async () => {
@@ -505,12 +529,6 @@ export default function CourtManager({
 
   return (
     <div className={`space-y-6 animate-in fade-in duration-200 ${standalone ? 'p-6 max-w-7xl mx-auto' : ''}`}>
-      {/* ── Status Change Top Linear Loading Bar ── */}
-      {togglingStatusCourtId !== null && (
-        <div className={`fixed top-0 left-0 right-0 z-[100] h-1.5 overflow-hidden shadow-sm ${isLight ? 'bg-emerald-100' : 'bg-[#27272A]'}`}>
-          <div className={`h-full animate-pulse w-full transition-all duration-300 ${isLight ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600' : 'bg-[#8B5CF6]'}`} />
-        </div>
-      )}
       {/* ── Standalone Navigation Bar (when accessed directly) ── */}
       {standalone && (
         <div className={`flex items-center justify-between pb-4 border-b ${isLight ? 'border-slate-200' : 'border-[#27272A]'}`}>
@@ -603,7 +621,7 @@ export default function CourtManager({
           {/* Refresh Button */}
           <button
             onClick={loadData}
-            disabled={isLoading}
+            disabled={isLoading || isFiltering}
             className={`rounded-[8px] border transition-colors duration-[180ms] cursor-pointer disabled:opacity-50 ${
               isLight
                 ? 'p-2.5 bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs'
@@ -611,7 +629,7 @@ export default function CourtManager({
             }`}
             title="Refresh Courts"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? (isLight ? 'animate-spin text-emerald-600' : 'animate-spin text-[#A78BFA]') : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${(isLoading || isFiltering) ? (isLight ? 'animate-spin text-emerald-600' : 'animate-spin text-[#A78BFA]') : ''}`} />
           </button>
 
           {/* Add New Court Button */}
@@ -665,10 +683,22 @@ export default function CourtManager({
         />
       </div>
 
+      {/* ── Active Filter Rounded Loading Indicator (All Dropdowns & Search) ── */}
+      {isFiltering && !isLoading && (
+        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] font-medium ${
+          isLight
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : 'bg-[#141416] border-[#27272A] text-[#A78BFA]'
+        }`}>
+          <CommonLoadingBar size="w-5 h-5" />
+          <span>Filtering courts from server...</span>
+        </div>
+      )}
+
       {/* ── Courts Grid Display ── */}
       {isLoading ? (
         <div className={`p-12 text-center space-y-3 rounded-[12px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141416] border-[#27272A]'}`}>
-          <RefreshCw className={`w-7 h-7 animate-spin mx-auto ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
+          <CommonLoadingBar />
           <h3 className={`text-[14px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>Loading Courts & Arena Specifications...</h3>
         </div>
       ) : filteredCourts.length === 0 ? (
@@ -676,18 +706,23 @@ export default function CourtManager({
           <Layers className={`w-9 h-9 mx-auto ${isLight ? 'text-emerald-600' : 'text-[#62626B]'}`} />
           <h3 className={`text-[15px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>No Courts Found</h3>
           <p className={`text-[13px] max-w-sm mx-auto ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
-            {searchTerm
-              ? `No courts match "${searchTerm}". Try resetting your search filter.`
+            {searchTerm || selectedCategoryFilter !== 'ALL' || selectedVenueFilter !== 'ALL' || statusFilter !== 'ALL'
+              ? 'No courts match your selected filters. Try resetting a dropdown or search term.'
               : 'Click "Add New Court" above to configure your first playing turf or ground.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 transition-opacity duration-150 ${isFiltering ? 'opacity-65' : 'opacity-100'}`}>
           {filteredCourts.map((crt) => {
             const surfaceInfo = getSurfaceBadge(crt.surface_type);
             const displayName = crt.court_name || crt.courtNumber || 'Unnamed Court';
             const displayVenue = crt.venue_name || crt.turfName || 'Main Venue';
-            const displayCategory = crt.category_name || 'Sport Category';
+            const matchedCatObj = categories.find((c) => String(c.id) === String(crt.category_id));
+            const displayCategory =
+              (crt.category_name && crt.category_name !== 'Sport Category' ? crt.category_name : null) ||
+              matchedCatObj?.category_name ||
+              matchedCatObj?.name ||
+              'Sport Category';
             const firstImage =
               crt.images && crt.images.length > 0
                 ? crt.images[0].imageUrl || (crt.images[0] as any).image_url
@@ -702,12 +737,6 @@ export default function CourtManager({
                     : 'bg-[#141416] border-[#27272A] hover:border-[#3F3F46]'
                 }`}
               >
-                {/* Individual Card Status Loading Bar */}
-                {togglingStatusCourtId === crt.id && (
-                  <div className={`absolute top-0 left-0 right-0 z-30 h-1 overflow-hidden ${isLight ? 'bg-emerald-100 h-1.5' : 'bg-[#27272A]'}`}>
-                    <div className={`h-full animate-pulse w-full ${isLight ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600' : 'bg-[#8B5CF6]'}`} />
-                  </div>
-                )}
                 {/* Court Image Banner */}
                 {firstImage ? (
                   <div className={`relative h-44 w-full overflow-hidden ${isLight ? 'bg-slate-100' : 'bg-[#09090B]'}`}>
@@ -862,7 +891,7 @@ export default function CourtManager({
                       >
                         {togglingStatusCourtId === crt.id ? (
                           <>
-                            <RefreshCw className={`w-3 h-3 animate-spin ${isLight ? 'text-emerald-600' : 'text-[#A78BFA]'}`} />
+                            <CommonLoadingBar size="w-4 h-4" />
                             <span>Updating...</span>
                           </>
                         ) : (

@@ -22,99 +22,127 @@ export interface UserRoleMapping {
   roleName?: string;
 }
 
+const getAuthHeaders = (withJson = false): Record<string, string> => {
+  const token = localStorage.getItem('token');
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (withJson) headers['Content-Type'] = 'application/json';
+  return headers;
+};
+
+const parseJsonSafe = async (res: Response): Promise<Record<string, unknown>> => {
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+};
+
 export const fetchAllRolesApi = async (): Promise<RoleModel[]> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return Array.isArray(data) ? data : data.data || [];
+  const res = await fetch(`${baseUrl.auth}/api/roles`, {
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json().catch(() => []);
+  if (!res.ok) {
+    throw new Error((data as { message?: string })?.message || 'Failed to load roles');
+  }
+  return Array.isArray(data) ? data : (data as { data?: RoleModel[] }).data || [];
+};
+
+export const createRoleApi = async (name: string, description?: string): Promise<RoleModel> => {
+  const res = await fetch(`${baseUrl.auth}/api/roles`, {
+    method: 'POST',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify({ name, description }),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error((data.message as string) || 'Failed to create role');
+  }
+  return data as unknown as RoleModel;
+};
+
+export const deleteRoleApi = async (id: number | string): Promise<Record<string, unknown>> => {
+  const res = await fetch(`${baseUrl.auth}/api/roles/${id}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(
+      (data.message as string) ||
+        (res.status === 404 || res.status === 405
+          ? 'Master role deletion is not supported by the backend API.'
+          : 'Failed to delete role')
+    );
+  }
+  return data;
+};
+
+export const assignRoleToUserApi = async (
+  userId: number | string,
+  roleName: string
+): Promise<Record<string, unknown>> => {
+  const res = await fetch(
+    `${baseUrl.auth}/api/users/${userId}/roles/add?role=${encodeURIComponent(roleName.toUpperCase())}`,
+    {
+      method: 'POST',
+      headers: getAuthHeaders(true),
     }
-  } catch (err) {
-    console.warn('Role API not reachable, returning default roles:', err);
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error((data.message as string) || 'Failed to assign role to user');
   }
-  return [
-    { id: '1', name: 'SUPERADMIN', description: 'Full System Access & Governance', isSystem: true },
-    { id: '2', name: 'ADMIN', description: 'City & Location Manager Access', isSystem: true },
-    { id: '3', name: 'OWNER', description: 'Turf Business Owner & Booking Manager', isSystem: true },
-    { id: '4', name: 'PLAYER', description: 'Match Booking Player User', isSystem: true },
-  ];
+  return data;
 };
 
-export const createRoleApi = async (name: string, description?: string): Promise<any> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name, description })
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: true, message: `Role ${name} created` };
-  }
-};
-
-export const deleteRoleApi = async (id: number | string): Promise<any> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles/${id}`, {
+export const removeRoleFromUserApi = async (
+  userId: number | string,
+  roleName: string
+): Promise<Record<string, unknown>> => {
+  const res = await fetch(
+    `${baseUrl.auth}/api/users/${userId}/roles/${encodeURIComponent(roleName.toUpperCase())}`,
+    {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: true, message: 'Role removed' };
+      headers: getAuthHeaders(),
+    }
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error((data.message as string) || 'Failed to remove role from user');
   }
-};
-
-export const assignRoleToUserApi = async (userId: number | string, roleId: number | string): Promise<any> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles/assign`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId, roleId })
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: true, message: 'Role assigned to user' };
-  }
-};
-
-export const removeRoleFromUserApi = async (userId: number | string, roleId: number | string): Promise<any> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles/remove`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId, roleId })
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: true, message: 'Role revoked from user' };
-  }
+  return data;
 };
 
 export const fetchUserRolesApi = async (userId: number | string): Promise<UserRoleMapping[]> => {
-  try {
-    const token = localStorage.getItem('token');
-    const res = await fetch(`${baseUrl.auth}/api/roles/user/${userId}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return Array.isArray(data) ? data : data.roles || [];
-    }
-  } catch (err) {
-    console.warn('Error fetching user roles:', err);
+  const res = await fetch(`${baseUrl.auth}/api/users/${userId}/roles`, {
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { message?: string })?.message || 'Failed to fetch user roles');
   }
-  return [
-    {
-      id: { userId: Number(userId), roleId: '4' },
-      role: { name: 'PLAYER', description: 'Match Booking Player User' }
+
+  const rawRoles = Array.isArray(data)
+    ? data
+    : ((data as { roles?: unknown[] }).roles || []);
+
+  return rawRoles.map((entry, idx) => {
+    if (typeof entry === 'string') {
+      return {
+        id: { userId: Number(userId), roleId: entry || idx },
+        role: { name: entry },
+      };
     }
-  ];
+    const obj = entry as { id?: number | string; name?: string; description?: string; role?: { name?: string; description?: string } };
+    const roleName = obj.role?.name || obj.name || 'UNKNOWN';
+    return {
+      id: { userId: Number(userId), roleId: obj.id ?? roleName },
+      role: {
+        name: roleName,
+        description: obj.role?.description || obj.description,
+      },
+    };
+  });
 };

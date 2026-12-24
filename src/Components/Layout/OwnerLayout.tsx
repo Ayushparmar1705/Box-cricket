@@ -26,7 +26,7 @@ import {
   Menu
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getCurrentUserId, logoutUser, isOwner, type UserProfile } from '../../features/services/authService';
+import { getCurrentUserId, getValidToken, logoutUser, isOwner, type UserProfile } from '../../features/services/authService';
 import { warmOwnerProfileCache } from '../../features/services/ownerProfileCache';
 
 // ============================================================================
@@ -85,7 +85,7 @@ export default function OwnerLayout() {
 
   // Route Guard & background warm-up of owner profile cache
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getValidToken();
     if (!token || !isOwner()) {
       toast.error('Owner access required. Please sign in with an Owner account.');
       navigate('/player-login', { replace: true });

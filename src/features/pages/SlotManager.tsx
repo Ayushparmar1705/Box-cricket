@@ -159,8 +159,9 @@ export default function SlotManager() {
       try {
         const uid = getCurrentUserId() || 1;
         await cancelBookingApi(id, uid, 'Cancelled by owner');
-      } catch {
-        // Fallback to local update if offline
+      } catch (err: any) {
+        toast.error(err?.message || `Failed to cancel booking ${id}`);
+        return;
       }
     }
 

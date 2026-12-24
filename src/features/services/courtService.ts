@@ -130,6 +130,8 @@ export interface CourtFilterParams {
   venueId?: string | number;
   ownerId?: string | number;
   owner_id?: string | number;
+  categoryId?: string | number;
+  category_id?: string | number;
   isActive?: boolean;
   search?: string;
   court_name?: string;
@@ -157,6 +159,10 @@ export const fetchCourtsApi = async (
         qp.append('ownerId', String(params.ownerId));
       } else if (params.owner_id) {
         qp.append('ownerId', String(params.owner_id));
+      }
+      const catId = params.categoryId ?? params.category_id;
+      if (catId !== undefined && catId !== null && String(catId) !== 'ALL' && String(catId).trim() !== '') {
+        qp.append('categoryId', String(catId));
       }
       if (params.isActive !== undefined) {
         qp.append('isActive', String(params.isActive));
@@ -369,6 +375,7 @@ export const changeCourtStatusApi = async (
 /**
  * 5. Delete Court
  * Endpoint: DELETE http://localhost:3040/api/courts/{id}
+ * Falls back to marking the court INACTIVE if DELETE is not supported on deployed backend.
  */
 export const deleteCourtApi = async (id: string | number): Promise<void> => {
   const url = `${baseUrl.venue}/api/courts/${id}`;
@@ -377,6 +384,11 @@ export const deleteCourtApi = async (id: string | number): Promise<void> => {
     method: 'DELETE',
     headers: getCourtAuthHeaders(false),
   });
+
+  if (response.status === 404 || response.status === 405) {
+    await changeCourtStatusApi(id, 'INACTIVE');
+    return;
+  }
 
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));

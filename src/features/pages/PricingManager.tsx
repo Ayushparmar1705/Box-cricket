@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
 // Services
 import {
@@ -318,13 +319,6 @@ export default function PricingManager() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
-      {/* ── Status Change Top Linear Loading Bar ── */}
-      {togglingStatusRuleId !== null && (
-        <div className="fixed top-0 left-0 right-0 z-[100] h-1.5 bg-emerald-100 overflow-hidden shadow-sm">
-          <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 animate-pulse w-full transition-all duration-300" />
-        </div>
-      )}
-
       {/* ── Header & Action Toolbar ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -463,7 +457,7 @@ export default function PricingManager() {
       {/* ── Rules Grid Display ── */}
       {isLoading ? (
         <div className="p-12 text-center space-y-3 rounded-3xl bg-white border border-slate-200 shadow-sm">
-          <RefreshCw className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
+          <CommonLoadingBar />
           <h3 className="text-sm font-bold text-slate-800">Loading Pricing Rules from Backend...</h3>
         </div>
       ) : filteredRules.length === 0 ? (
@@ -501,13 +495,6 @@ export default function PricingManager() {
                     : 'border-slate-200 bg-slate-50/60 opacity-80'
                 }`}
               >
-                {/* Individual Card Status Loading Bar */}
-                {togglingStatusRuleId === rule.id && (
-                  <div className="absolute top-0 left-0 right-0 z-30 h-1.5 bg-emerald-100 overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 animate-pulse w-full" />
-                  </div>
-                )}
-
                 {/* Header Banner */}
                 <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-3 bg-gradient-to-r from-slate-50/50 to-white">
                   <div className="space-y-1">
@@ -591,7 +578,7 @@ export default function PricingManager() {
                             title="Deactivate rule (Soft Delete)"
                           >
                             {togglingStatusRuleId === rule.id ? (
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-500" />
+                              <CommonLoadingBar size="w-4 h-4" />
                             ) : (
                               <Trash2 className="w-3.5 h-3.5" />
                             )}
@@ -607,7 +594,7 @@ export default function PricingManager() {
                           title="Reactivate pricing rule"
                         >
                           {togglingStatusRuleId === rule.id ? (
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                            <CommonLoadingBar size="w-4 h-4" />
                           ) : (
                             <RotateCcw className="w-3.5 h-3.5" />
                           )}
