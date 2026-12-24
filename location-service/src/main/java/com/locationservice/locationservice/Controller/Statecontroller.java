@@ -23,7 +23,7 @@ public class Statecontroller {
 
     @PostMapping
     @PreAuthorize(("hasRole('SUPER_ADMIN')"))
-    public ResponseEntity<ApiResponse<Void>> create(@RequestBody  Staterequestdto state){
+    public ResponseEntity<ApiResponse<Void>> create(@Valid @RequestBody Staterequestdto state){
         ApiResponse<Void> res = service.create(state);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }

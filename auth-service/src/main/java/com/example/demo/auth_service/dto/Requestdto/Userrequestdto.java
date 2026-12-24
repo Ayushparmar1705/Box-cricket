@@ -3,6 +3,7 @@ package com.example.demo.auth_service.dto.Requestdto;
 import com.example.demo.auth_service.Model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.util.Set;
 
@@ -16,9 +17,11 @@ public class Userrequestdto {
     private String email;
 
     @NotBlank(message = "Phone number is required")
+    @Size(max = 15, message = "Phone number must not exceed 15 characters")
     private String phone;
 
     @NotBlank(message = "Password is required")
+    @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 
     private Set<Role> roles;

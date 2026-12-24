@@ -30,7 +30,7 @@ public class Countrycontroller {
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> create(@RequestBody Countryrequestdto country) {
+    public ResponseEntity<ApiResponse<Void>> create(@Valid @RequestBody Countryrequestdto country) {
         ApiResponse<Void> res = service.create(country);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }

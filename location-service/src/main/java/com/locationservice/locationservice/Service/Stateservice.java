@@ -64,25 +64,30 @@ public class Stateservice {
     }
 
     public ApiResponse<String> changeStatus(int id) {
-        Statemodel model = rep.findById(id).get();
+        Statemodel model = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("State not found with id: " + id));
         model.set_active(!model.is_active());
         rep.save(model);
         return ApiResponse.success(
-                model.is_active() ? "State activated successfully" : "Country deactivated successfully");
+                model.is_active() ? "State activated successfully" : "State deactivated successfully");
 
     }
 
     public ApiResponse<Void> updateState(Staterequestdto dto, int id) {
 
-        Optional<Statemodel> model = rep.findById(id);
-        if (model.isEmpty()) {
-            return ApiResponse.success("State not exists");
+        Statemodel state = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("State not found with id: " + id));
+        if (dto.getState_name() != null && !dto.getState_name().isBlank()) {
+            state.setState_name(dto.getState_name().trim());
         }
-        dto.setState_name(dto.getState_name());
-        dto.setState_code(dto.getState_code());
-        Statemodel state = model.get();
-        state.setState_name(dto.getState_name());
-        state.setState_code(dto.getState_code());
+        if (dto.getState_code() != null && !dto.getState_code().isBlank()) {
+            state.setState_code(dto.getState_code().trim().toUpperCase());
+        }
+        if (dto.getCountry() > 0) {
+            Countrymodel country = countryrep.findById(dto.getCountry())
+                    .orElseThrow(() -> new java.util.NoSuchElementException("Country not found with id: " + dto.getCountry()));
+            state.setCountry(country);
+        }
         rep.save(state);
         return ApiResponse.success("State updated successfully");
     }

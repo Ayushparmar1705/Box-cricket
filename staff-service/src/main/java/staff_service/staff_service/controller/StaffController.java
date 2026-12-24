@@ -3,6 +3,7 @@ package staff_service.staff_service.controller;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import staff_service.staff_service.model.StaffEntity;
@@ -23,6 +24,7 @@ public class StaffController {
         this.staffService = staffService;
     }
 
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PostMapping({"", "/create"})
     public ResponseEntity<Map<String, Object>> createStaff(
             @Valid @RequestBody StaffEntity request,
@@ -136,6 +138,7 @@ public class StaffController {
         }
     }
 
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PutMapping("/status/{id}/{status}")
     public ResponseEntity<Map<String, Object>> changeStatus(
             @PathVariable UUID id,
@@ -147,6 +150,10 @@ public class StaffController {
             response.put("message", "Staff status updated successfully");
             response.put("data", updated);
             return ResponseEntity.status(HttpStatus.OK).body(response);
+        } catch (java.util.NoSuchElementException err) {
+            response.put("status", HttpStatus.NOT_FOUND.value());
+            response.put("message", err.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         } catch (RuntimeException err) {
             response.put("status", HttpStatus.BAD_REQUEST.value());
             response.put("message", "Staff status update failed: " + err.getMessage());

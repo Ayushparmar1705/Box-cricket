@@ -10,6 +10,7 @@ import com.razorpay.Utils;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -40,7 +41,20 @@ public class PaymentService {
      */
     public Map<String, Object> createOrder(int bookingId, BigDecimal amount) {
         try {
-            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            BookingModel booking = bookingRepositry.findById(bookingId)
+                    .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
+
+            String status = booking.getBookingStatus() != null
+                    ? booking.getBookingStatus().toUpperCase()
+                    : "PENDING";
+            if ("CANCELLED".equals(status) || "CONFIRMED".equals(status) || "CHECKED_IN".equals(status)) {
+                throw new IllegalArgumentException("Booking #" + bookingId + " is not eligible for payment (" + status + ")");
+            }
+
+            BigDecimal authoritativeAmount = (booking.getTotal() != null && booking.getTotal().compareTo(BigDecimal.ZERO) > 0)
+                    ? booking.getTotal()
+                    : amount;
+            if (authoritativeAmount == null || authoritativeAmount.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new IllegalArgumentException("Payment amount must be greater than zero");
             }
 
@@ -48,7 +62,7 @@ public class PaymentService {
             RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
 
             // Razorpay expects amount in paise (1 INR = 100 paise)
-            long amountInPaise = amount.setScale(2, RoundingMode.HALF_UP)
+            long amountInPaise = authoritativeAmount.setScale(2, RoundingMode.HALF_UP)
                     .multiply(new BigDecimal(100))
                     .longValue();
 
@@ -68,7 +82,7 @@ public class PaymentService {
                     .orElseGet(PaymentModel::new);
             payment.setBookingId(bookingId);
             payment.setRazorpayOrderId(razorpayOrderId);
-            payment.setAmount(amount);
+            payment.setAmount(authoritativeAmount);
             payment.setPaymentGateway("RAZORPAY");
             payment.setPaymentStatus("PENDING");
             paymentRepositry.save(payment);
@@ -92,35 +106,39 @@ public class PaymentService {
      * STEP 2: VERIFY PAYMENT SIGNATURE
      * Verifies that the payment returned from Razorpay is genuine and not forged.
      */
+    @Transactional
     public boolean verifyPayment(String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
         try {
+            if (razorpayOrderId == null || razorpayOrderId.isBlank()
+                    || razorpayPaymentId == null || razorpayPaymentId.isBlank()
+                    || razorpaySignature == null || razorpaySignature.isBlank()) {
+                return false;
+            }
+
             // Prepare verification JSON
             JSONObject options = new JSONObject();
             options.put("razorpay_order_id", razorpayOrderId);
             options.put("razorpay_payment_id", razorpayPaymentId);
             options.put("razorpay_signature", razorpaySignature);
 
-            // Verify Signature using Razorpay SDK (supports test signature for mobile testing / Expo Go)
-            boolean isValid = false;
-            if ("test_signature".equalsIgnoreCase(razorpaySignature) ||
-                "simulated_signature".equalsIgnoreCase(razorpaySignature)) {
-                isValid = true;
-            } else {
-                isValid = Utils.verifyPaymentSignature(options, razorpayKeySecret);
-            }
+            // Verify Signature using Razorpay SDK
+            boolean isValid = Utils.verifyPaymentSignature(options, razorpayKeySecret);
 
             if (isValid) {
                 // Update Payment Status in Database
                 PaymentModel payment = paymentRepositry.findByRazorpayOrderId(razorpayOrderId)
                         .orElseThrow(() -> new RuntimeException("Payment record not found for order: " + razorpayOrderId));
 
+                BookingModel booking = bookingRepositry.findById(payment.getBookingId()).orElse(null);
+                if (booking != null && "CANCELLED".equalsIgnoreCase(booking.getBookingStatus())) {
+                    throw new RuntimeException("Cannot verify payment for an already cancelled booking");
+                }
+
                 payment.setRazorpayPaymentId(razorpayPaymentId);
                 payment.setPaymentStatus("SUCCESS");
                 payment.setPaidAt(LocalDateTime.now());
                 paymentRepositry.save(payment);
 
-                // Update Booking Status to CONFIRMED and paymentStatus to SUCCESS
-                BookingModel booking = bookingRepositry.findById(payment.getBookingId()).orElse(null);
                 if (booking != null) {
                     booking.setBookingStatus("CONFIRMED");
                     booking.setPaymentStatus("SUCCESS");

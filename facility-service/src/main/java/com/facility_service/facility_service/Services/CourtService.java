@@ -116,28 +116,39 @@ public class CourtService {
         return courtRepository.findByVenueId(venueId);
     }
 
-    // Get courts with all filters: venueId, ownerId, isActive, search, court_name
+    // Get courts with all filters: venueId, ownerId, categoryId, isActive, search, court_name
+    public List<CourtEntity> getAllCourts(Integer venueId, Integer ownerId, Integer categoryId, Boolean isActive,
+            String search, String court_name) {
+        Specification<CourtEntity> specification = Courtspecification.filter(venueId, ownerId, categoryId, isActive,
+                search, court_name);
+        return courtRepository.findAll(specification);
+    }
+
+    // Overload without categoryId for backward compatibility
     public List<CourtEntity> getAllCourts(Integer venueId, Integer ownerId, Boolean isActive, String search,
             String court_name) {
-        Specification<CourtEntity> specification = Courtspecification.filter(venueId, ownerId, isActive, search,
-                court_name);
-        return courtRepository.findAll(specification);
+        return getAllCourts(venueId, ownerId, null, isActive, search, court_name);
     }
 
     // Overload without ownerId for backward compatibility
     public List<CourtEntity> getAllCourts(Integer venueId, Boolean isActive, String search, String court_name) {
-        return getAllCourts(venueId, null, isActive, search, court_name);
+        return getAllCourts(venueId, null, null, isActive, search, court_name);
     }
 
     // Alias methods for findByVenueOwnerUserId
+    public List<CourtEntity> findByVenueOwnerUserId(Integer venueId, Integer ownerId, Integer categoryId,
+            Boolean isActive, String search, String court_name) {
+        return getAllCourts(venueId, ownerId, categoryId, isActive, search, court_name);
+    }
+
     public List<CourtEntity> findByVenueOwnerUserId(Integer venueId, Integer ownerId, Boolean isActive, String search,
             String court_name) {
-        return getAllCourts(venueId, ownerId, isActive, search, court_name);
+        return getAllCourts(venueId, ownerId, null, isActive, search, court_name);
     }
 
     public List<CourtEntity> findByVenueOwnerUserId(Integer venueId, Boolean isActive, String search,
             String court_name) {
-        return getAllCourts(venueId, null, isActive, search, court_name);
+        return getAllCourts(venueId, null, null, isActive, search, court_name);
     }
 
     // Find courts by venue owner id (list)
@@ -178,7 +189,8 @@ public class CourtService {
                 court.setMaxPlayers(request.getMaxPlayers());
             if (request.getDescription() != null)
                 court.setDescription(request.getDescription());
-            court.setActive(request.isActive());
+            if (request.getIsActive() != null)
+                court.setActive(request.getIsActive());
         }
 
         CourtEntity updatedCourt = courtRepository.save(court);

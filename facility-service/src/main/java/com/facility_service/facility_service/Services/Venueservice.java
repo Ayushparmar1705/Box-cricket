@@ -133,13 +133,8 @@ public class Venueservice {
         // Step 2: Convert venue entity to response DTO
         Venueresponsedto responseDto = mapper.toResponseDto(venue);
 
-        // Step 3: Fetch active courts for this venue
+        // Step 3: Fetch active courts for this venue (do not expose deactivated courts)
         List<CourtEntity> courts = courtRepository.findByVenueIdAndIsActive(id, true);
-
-        // If no active courts found, fallback to all courts
-        if (courts.isEmpty()) {
-            courts = courtRepository.findByVenueId(id);
-        }
 
         // Step 4: Convert court entities to court response DTOs
         List<CourtResponseDto> courtDtos = courtMapper.toResponseDtoList(courts);

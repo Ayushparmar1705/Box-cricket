@@ -45,7 +45,7 @@ public class PricingRuleController {
      * URL: POST http://localhost:3040/api/pricing/create
      * Access: Authenticated OWNER, SUPER_ADMIN, or PLAYER
      */
-    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN', 'PLAYER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PostMapping(value = { "", "/create" })
     public ResponseEntity<Map<String, Object>> createPricing(
             @Valid @RequestBody Pricingruleentity pricing,
@@ -145,7 +145,7 @@ public class PricingRuleController {
      * URL: PUT http://localhost:3040/api/pricing/{id}
      * Access: Authenticated OWNER, SUPER_ADMIN, or PLAYER
      */
-    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN', 'PLAYER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PutMapping(value = { "/{id}", "/update/{id}" })
     public ResponseEntity<Map<String, Object>> updatePricing(
             @PathVariable Integer id,

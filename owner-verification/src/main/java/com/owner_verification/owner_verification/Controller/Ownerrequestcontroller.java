@@ -4,12 +4,14 @@ import com.owner_verification.owner_verification.Dto.Requestdto.OwnerRegistratio
 import com.owner_verification.owner_verification.Model.Ownerrequestmodel;
 import com.owner_verification.owner_verification.Response.ApiResponse;
 import com.owner_verification.owner_verification.Service.Ownerrequestservice;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,17 +52,15 @@ public class Ownerrequestcontroller {
             Authentication authentication) {
 
         String principal = authentication != null ? authentication.getName() : null;
-        System.out.println("User ID from token principal: " + principal);
-
-        if (dto.getUser_id() == 0) {
-            if (dto.getId() > 0) {
-                dto.setUser_id(dto.getId());
-            } else if (principal != null) {
-                try {
-                    dto.setUser_id(Integer.parseInt(principal));
-                } catch (NumberFormatException ignored) {
-                }
+        if (principal != null) {
+            try {
+                dto.setUser_id(Integer.parseInt(principal));
+            } catch (NumberFormatException ignored) {
             }
+        }
+        if (dto.getUser_id() <= 0) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Authenticated numeric user ID is required", null));
         }
 
         try {
@@ -77,12 +77,34 @@ public class Ownerrequestcontroller {
     /**
      * Submit Owner Request with JSON body (when document URLs are already uploaded)
      */
+    @PreAuthorize("hasRole('PLAYER')")
     @PostMapping(value = "/json", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse> createOwnerRequestWithJson(
-            @Valid @RequestBody OwnerRegistrationRequestDto dto) {
+            @Valid @RequestBody OwnerRegistrationRequestDto dto,
+            Authentication authentication) {
+        if (authentication != null && authentication.getName() != null) {
+            try {
+                dto.setUser_id(Integer.parseInt(authentication.getName()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (dto.getUser_id() <= 0) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Authenticated numeric user ID is required", null));
+        }
         ApiResponse response = service.makeOwner(dto);
         HttpStatus status = response.isSuccess() ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST;
         return ResponseEntity.status(status).body(response);
+    }
+
+    private boolean isSuperAdmin(Authentication authentication) {
+        if (authentication == null) return false;
+        for (GrantedAuthority ga : authentication.getAuthorities()) {
+            if ("ROLE_SUPER_ADMIN".equalsIgnoreCase(ga.getAuthority())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -93,23 +115,27 @@ public class Ownerrequestcontroller {
             @RequestParam(required = false) Integer userId,
             Authentication authentication) {
 
-        Integer targetUserId = userId;
-        if (targetUserId == null && authentication != null && authentication.getName() != null) {
+        Integer targetUserId = null;
+        if (authentication != null && authentication.getName() != null) {
             try {
                 targetUserId = Integer.parseInt(authentication.getName());
             } catch (NumberFormatException ignored) {
             }
         }
+        if (isSuperAdmin(authentication) && userId != null && userId > 0) {
+            targetUserId = userId;
+        }
 
-        if (targetUserId == null) {
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse(false, "User ID is required", null));
+        if (targetUserId == null || targetUserId <= 0) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Authenticated user ID is required", null));
         }
 
         com.owner_verification.owner_verification.Dto.Responsedto.OwnerRegistrationResponseDto dto = service
                 .getRequestWithDocumentsByUserId(targetUserId);
         if (dto == null) {
-            return ResponseEntity.ok(new ApiResponse(false, "No request found for current user", null));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ApiResponse(false, "No request found for current user", null));
         }
         return ResponseEntity.ok(new ApiResponse(true, "Request fetched successfully", dto));
     }
@@ -128,11 +154,26 @@ public class Ownerrequestcontroller {
      * Get specific request by ID
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse> getRequestById(@PathVariable int id) {
+    public ResponseEntity<ApiResponse> getRequestById(
+            @PathVariable int id,
+            Authentication authentication) {
         Ownerrequestmodel model = service.getRequestById(id);
         if (model == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new ApiResponse(false, "Request not found", null));
+        }
+        if (!isSuperAdmin(authentication)) {
+            int authUserId = -1;
+            if (authentication != null && authentication.getName() != null) {
+                try {
+                    authUserId = Integer.parseInt(authentication.getName());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            if (authUserId != model.getUser_id()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new ApiResponse(false, "Access denied", null));
+            }
         }
         return ResponseEntity.ok(new ApiResponse(true, "Request found", model));
     }
@@ -146,16 +187,18 @@ public class Ownerrequestcontroller {
             @PathVariable int id,
             @RequestParam(required = false, defaultValue = "") String remark,
             @RequestParam(required = false, defaultValue = "0") int approvedBy,
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
 
-        if (approvedBy == 0 && authentication != null && authentication.getName() != null) {
+        if (authentication != null && authentication.getName() != null) {
             try {
                 approvedBy = Integer.parseInt(authentication.getName());
             } catch (NumberFormatException ignored) {
             }
         }
-        ApiResponse response = service.approveRequest(id, remark, approvedBy);
-        return ResponseEntity.ok(response);
+        String authHeader = httpRequest.getHeader("Authorization");
+        ApiResponse response = service.approveRequest(id, remark, approvedBy, authHeader);
+        return ResponseEntity.status(response.isSuccess() ? HttpStatus.OK : HttpStatus.BAD_REQUEST).body(response);
     }
 
     /**
@@ -169,13 +212,13 @@ public class Ownerrequestcontroller {
             @RequestParam(required = false, defaultValue = "0") int approvedBy,
             Authentication authentication) {
 
-        if (approvedBy == 0 && authentication != null && authentication.getName() != null) {
+        if (authentication != null && authentication.getName() != null) {
             try {
                 approvedBy = Integer.parseInt(authentication.getName());
             } catch (NumberFormatException ignored) {
             }
         }
         ApiResponse response = service.rejectRequest(id, remark, approvedBy);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(response.isSuccess() ? HttpStatus.OK : HttpStatus.BAD_REQUEST).body(response);
     }
 }

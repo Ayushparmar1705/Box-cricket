@@ -19,9 +19,15 @@ public class UserServiceClient {
      * user_roles table)
      */
     public void addOwnerRole(int userId) {
-        restClient.post()
-                .uri("/api/users/{userId}/roles/add?role=OWNER", userId)
-                .retrieve()
-                .toBodilessEntity();
+        addOwnerRole(userId, null);
+    }
+
+    public void addOwnerRole(int userId, String authHeader) {
+        RestClient.RequestBodySpec spec = restClient.post()
+                .uri("/api/users/{userId}/roles/add?role=OWNER", userId);
+        if (authHeader != null && !authHeader.isBlank()) {
+            spec = spec.header("Authorization", authHeader);
+        }
+        spec.retrieve().toBodilessEntity();
     }
 }

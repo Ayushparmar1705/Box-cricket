@@ -36,24 +36,22 @@ public class Venuecontroller {
      * URL: POST /api/venues
      * Allows owner or admin to create a new venue with an image upload.
      */
-    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN', 'PLAYER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> create(
             @Valid @ModelAttribute Venuerequestdto dto,
             Authentication authentication) {
 
-        // Get logged in user ID from token
         int userId = Integer.parseInt(authentication.getName());
         dto.setOwner_id(userId);
 
-        // Call service to save venue
         Venueresponsedto createdVenue = service.create(dto);
 
         Map<String, Object> response = new HashMap<>();
-        response.put("status", 200);
+        response.put("status", 201);
         response.put("message", "Venue created successfully");
         response.put("data", createdVenue);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /**
@@ -197,15 +195,31 @@ public class Venuecontroller {
         }
     }
 
+    private boolean isSuperAdminAuth(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPER_ADMIN".equalsIgnoreCase(a.getAuthority())
+                        || "ROLE_ADMIN".equalsIgnoreCase(a.getAuthority()));
+    }
+
     /**
      * 5. TOGGLE VENUE ACTIVE/INACTIVE STATUS
      * URL: PUT /api/venues?venueid=2&status=true
      */
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PutMapping
     public ResponseEntity<Map<String, String>> toggleStatus(
             @RequestParam("venueid") int venueid,
-            @RequestParam("status") boolean status) {
+            @RequestParam("status") boolean status,
+            Authentication authentication) {
+
+        if (!isSuperAdminAuth(authentication) && authentication != null) {
+            Venueresponsedto existing = service.getVenueById(venueid);
+            int callerId = Integer.parseInt(authentication.getName());
+            if (existing.getOwner_id() != callerId) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("status", "error", "message", "Access denied: you can only modify your own venue"));
+            }
+        }
 
         service.toggleStatus(venueid, status);
 
@@ -222,7 +236,17 @@ public class Venuecontroller {
     @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     @PutMapping(path = "/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> update(
-            @Valid @ModelAttribute Updatevenuerequestdto dto) {
+            @Valid @ModelAttribute Updatevenuerequestdto dto,
+            Authentication authentication) {
+
+        if (!isSuperAdminAuth(authentication) && authentication != null) {
+            Venueresponsedto existing = service.getVenueById(dto.getVenue_id());
+            int callerId = Integer.parseInt(authentication.getName());
+            if (existing.getOwner_id() != callerId) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("status", 403, "message", "Access denied: you can only modify your own venue"));
+            }
+        }
 
         Venuemodel updatedVenue = service.update(dto);
 

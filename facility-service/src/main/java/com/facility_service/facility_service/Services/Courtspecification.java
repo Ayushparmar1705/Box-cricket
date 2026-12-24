@@ -9,10 +9,11 @@ import java.util.List;
 
 public class Courtspecification {
 
-    // Overload with ownerId included
+    // Overload with ownerId and categoryId included
     public static Specification<CourtEntity> filter(
             Integer venueId,
             Integer ownerId,
+            Integer categoryId,
             Boolean isActive,
             String search,
             String courtname) {
@@ -29,12 +30,17 @@ public class Courtspecification {
                 predicates.add(cb.equal(root.join("venue").get("owner_id"), ownerId));
             }
 
-            // 3. Filter by active / inactive status
+            // 3. Filter by sports category ID
+            if (categoryId != null) {
+                predicates.add(cb.equal(root.get("categoryId"), categoryId));
+            }
+
+            // 4. Filter by active / inactive status
             if (isActive != null) {
                 predicates.add(cb.equal(root.get("isActive"), isActive));
             }
 
-            // 4. Filter by court name (partial, case-insensitive match)
+            // 5. Filter by court name (partial, case-insensitive match)
             if (courtname != null && !courtname.trim().isEmpty()) {
                 predicates.add(cb.like(
                         cb.lower(root.get("courtName")),
@@ -42,7 +48,7 @@ public class Courtspecification {
                 ));
             }
 
-            // 5. Keyword search across court name and description
+            // 6. Keyword search across court name and description
             if (search != null && !search.trim().isEmpty()) {
                 String keyword = "%" + search.trim().toLowerCase() + "%";
                 Predicate nameMatch = cb.like(cb.lower(root.get("courtName")), keyword);
@@ -54,12 +60,22 @@ public class Courtspecification {
         };
     }
 
+    // Overload with ownerId included
+    public static Specification<CourtEntity> filter(
+            Integer venueId,
+            Integer ownerId,
+            Boolean isActive,
+            String search,
+            String courtname) {
+        return filter(venueId, ownerId, null, isActive, search, courtname);
+    }
+
     // Overload without ownerId for backward compatibility
     public static Specification<CourtEntity> filter(
             Integer venueId,
             Boolean isActive,
             String search,
             String courtname) {
-        return filter(venueId, null, isActive, search, courtname);
+        return filter(venueId, null, null, isActive, search, courtname);
     }
 }

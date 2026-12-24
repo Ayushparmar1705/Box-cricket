@@ -1,9 +1,9 @@
 package com.category.category_service.Controller;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.NoSuchElementException;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,32 +29,19 @@ public class Categorycontroller {
         this.service = service;
     }
 
-    // Helper method to create uniform status/message maps without duplication
-    private Map<String, String> createResponseMap(String status, String message) {
-        Map<String, String> map = new HashMap<>();
-        map.put("status", status);
-        map.put("message", message);
-        return map;
-    }
-
     @PostMapping
-    @PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('PLAYER') or hasRole('OWNER')")
-    public ResponseEntity<ApiResponse> create(@RequestBody Categoryrequestdto dto) {
-        service.createCategory(dto);
-        ApiResponse response = new ApiResponse("200", "Category created succesfully", null);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('OWNER')")
+    public ResponseEntity<ApiResponse> create(@Valid @RequestBody Categoryrequestdto dto) {
+        Categoryentity created = service.createCategory(dto);
+        ApiResponse response = new ApiResponse("201", "Category created successfully", created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
     @PreAuthorize("permitAll() or hasRole('SUPER_ADMIN') or hasRole('PLAYER') or hasRole('OWNER')")
     public ResponseEntity<?> viewCategory() {
         List<Categoryentity> result = service.viewCategory();
-        if (result != null) {
-            return ResponseEntity.status(HttpStatus.OK).body(result);
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(createResponseMap("404", "No categories found"));
-        }
+        return ResponseEntity.status(HttpStatus.OK).body(result);
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -63,9 +50,10 @@ public class Categorycontroller {
         try {
             service.categoryStatus(id, status);
             return ResponseEntity.status(HttpStatus.OK).body("Category status updated successfully");
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error updating category status");
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 }

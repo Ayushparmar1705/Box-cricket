@@ -61,7 +61,8 @@ public class Countryservice {
     }
 
     public ApiResponse<String> changeStatus(int id) {
-        Countrymodel model = rep.findById(id).get();
+        Countrymodel model = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Country not found with id: " + id));
         model.set_active(!model.is_active());
         rep.save(model);
         return ApiResponse.success(
@@ -71,15 +72,14 @@ public class Countryservice {
 
     public ApiResponse<Void> updateCountry(Countryrequestdto dto, int id){
 
-        Optional<Countrymodel> model = rep.findById(id);
-        if(model.isEmpty()){
-            return ApiResponse.success("Country not exists");
+        Countrymodel country = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Country not found with id: " + id));
+        if (dto.getCountry_name() != null && !dto.getCountry_name().isBlank()) {
+            country.setCountry_name(dto.getCountry_name().trim());
         }
-        dto.setCountry_name(dto.getCountry_name());
-        dto.setCountry_code(dto.getCountry_code());
-        Countrymodel country =  model.get();
-        country.setCountry_name(dto.getCountry_name());
-        country.setCountry_code(dto.getCountry_code());
+        if (dto.getCountry_code() != null && !dto.getCountry_code().isBlank()) {
+            country.setCountry_code(dto.getCountry_code().trim().toUpperCase());
+        }
         rep.save(country);
         return ApiResponse.success("Country updated successfully");
     }

@@ -148,13 +148,15 @@ public class CourtController {
         return null;
     }
 
-    // 5. Get all courts with filters: venueId, ownerId, isActive, search, court_name
+    // 5. Get all courts with filters: venueId, ownerId, categoryId, isActive, search, court_name
     @GetMapping({ "", "/view" })
     public ResponseEntity<Map<String, Object>> getAllCourts(
             @RequestParam(name = "venueId", required = false) Integer venueId,
             @RequestParam(name = "venue_id", required = false) Integer venue_id,
             @RequestParam(name = "ownerId", required = false) Integer ownerId,
             @RequestParam(name = "owner_id", required = false) Integer owner_id,
+            @RequestParam(name = "categoryId", required = false) Integer categoryId,
+            @RequestParam(name = "category_id", required = false) Integer category_id,
             @RequestParam(name = "isActive", required = false) Boolean isActive,
             @RequestParam(name = "is_active", required = false) Boolean is_active,
             @RequestParam(name = "search", required = false) String search,
@@ -165,6 +167,7 @@ public class CourtController {
         try {
             Integer targetVenueId = venueId != null ? venueId : venue_id;
             Integer targetOwnerId = ownerId != null ? ownerId : owner_id;
+            Integer targetCategoryId = categoryId != null ? categoryId : category_id;
             Boolean targetIsActive = isActive != null ? isActive : is_active;
             String targetCourtName = court_name != null ? court_name : courtName;
 
@@ -177,6 +180,7 @@ public class CourtController {
             List<CourtEntity> courts = courtService.findByVenueOwnerUserId(
                     targetVenueId,
                     targetOwnerId,
+                    targetCategoryId,
                     targetIsActive,
                     search,
                     targetCourtName);
@@ -303,5 +307,14 @@ public class CourtController {
             response.put("message", "Court status change failed: " + err.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
+    }
+
+    // 9. Soft delete / deactivate court
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
+    @DeleteMapping({ "/{id}", "/delete/{id}" })
+    public ResponseEntity<Map<String, Object>> deleteCourt(
+            @PathVariable int id,
+            Authentication authentication) {
+        return changeCourtStatus(id, false, null, authentication);
     }
 }

@@ -1,6 +1,7 @@
 package com.category.category_service.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 
@@ -18,32 +19,36 @@ public class Categoryservice {
     }
 
     public Categoryentity createCategory(Categoryrequestdto dto) {
-        Categoryentity entity = new Categoryentity();
-        entity.setCategory_name(dto.getCategory_name());
-        boolean isExists = rep.existsByName(dto.getCategory_name());
+        String trimmedName = dto.getCategory_name() != null ? dto.getCategory_name().trim() : "";
+        if (trimmedName.isEmpty()) {
+            throw new IllegalArgumentException("Category name is required");
+        }
+        boolean isExists = rep.existsByName(trimmedName);
         if (isExists) {
             throw new DuplicateResourceException("Category already exists");
         }
+        Categoryentity entity = new Categoryentity();
+        entity.setCategory_name(trimmedName);
+        entity.setActive(true);
         return rep.save(entity);
     }
 
     public List<Categoryentity> viewCategory() {
-        List<Categoryentity> result = rep.findAll();
-        if (result.size() > 0) {
-            return result;
-        } else {
-            return null;
-        }
+        return rep.findAll();
     }
 
     public Categoryentity categoryStatus(int id, String status) {
-        Categoryentity result = rep.findById(id).orElseThrow(() -> new RuntimeException("Category not found"));
+        if (!"Active".equalsIgnoreCase(status) && !"Inactive".equalsIgnoreCase(status)) {
+            throw new IllegalArgumentException("Status must be 'Active' or 'Inactive'");
+        }
+        Categoryentity result = rep.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Category not found with id: " + id));
         result.setActive("Active".equalsIgnoreCase(status));
         return rep.save(result);
     }
 
     public Categoryentity getCategoryById(int id) {
-        Categoryentity result = rep.findById(id).orElseThrow(() -> new RuntimeException("Category not found"));
-        return result;
+        return rep.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Category not found with id: " + id));
     }
 }

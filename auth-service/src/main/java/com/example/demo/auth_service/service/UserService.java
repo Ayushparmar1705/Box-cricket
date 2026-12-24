@@ -39,28 +39,29 @@ public class UserService {
 
     @Transactional
     public Userresponsedto createUser(Userrequestdto dto) {
-        if (dto.getEmail() != null && userrepo.existsByEmail(dto.getEmail().trim())) {
-            throw new DuplicateResourceException("User with email " + dto.getEmail() + " already exists");
+        if (dto.getDisplayName().isEmpty()) {
+            throw new IllegalArgumentException("Full name is required");
         }
-        if (dto.getPhone() != null && !dto.getPhone().trim().isEmpty()
-                && userrepo.existsByPhone(dto.getPhone().trim())) {
-            throw new DuplicateResourceException("User with phone " + dto.getPhone() + " already exists");
+        String normalizedEmail = dto.getEmail() != null ? dto.getEmail().trim().toLowerCase() : "";
+        String trimmedPhone = dto.getPhone() != null ? dto.getPhone().trim() : "";
+
+        if (!normalizedEmail.isEmpty() && userrepo.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("User with email " + normalizedEmail + " already exists");
+        }
+        if (!trimmedPhone.isEmpty() && userrepo.existsByPhone(trimmedPhone)) {
+            throw new DuplicateResourceException("User with phone " + trimmedPhone + " already exists");
         }
 
         User user = userMapper.toEntity(dto);
+        user.setEmail(normalizedEmail);
+        user.setPhone(trimmedPhone);
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
 
+        // Public signup must always start with PLAYER role to prevent privilege escalation
         Set<Roles> assignedRoles = new HashSet<>();
-        if (dto.getRoles() != null && !dto.getRoles().isEmpty()) {
-            for (Role r : dto.getRoles()) {
-                Roles roleEntity = rolerepo.findByName(r).orElseGet(() -> rolerepo.save(new Roles(r)));
-                assignedRoles.add(roleEntity);
-            }
-        } else {
-            Roles defaultRole = rolerepo.findByName(Role.PLAYER)
-                    .orElseGet(() -> rolerepo.save(new Roles(Role.PLAYER)));
-            assignedRoles.add(defaultRole);
-        }
+        Roles defaultRole = rolerepo.findByName(Role.PLAYER)
+                .orElseGet(() -> rolerepo.save(new Roles(Role.PLAYER)));
+        assignedRoles.add(defaultRole);
         user.setRoles(assignedRoles);
 
         User savedUser = userrepo.save(user);
@@ -68,8 +69,13 @@ public class UserService {
     }
 
     public Loginresponsedto authenticateUser(Loginrequestdto dto) {
-        User user = userrepo.findByEmail(dto.getEmail())
+        String email = dto.getEmail() != null ? dto.getEmail().trim().toLowerCase() : "";
+        User user = userrepo.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+
+        if (!user.isActive()) {
+            throw new RuntimeException("Account is deactivated. Please contact support.");
+        }
 
         boolean passwordMatchers = passwordEncoder.matches(dto.getPassword(), user.getPasswordHash());
         if (!passwordMatchers) {
@@ -78,12 +84,18 @@ public class UserService {
 
         List<String> roleNames = new ArrayList<>();
         for (Roles role : user.getRoles()) {
-            roleNames.add(role.getName().name());
+            if (role != null && role.getName() != null) {
+                roleNames.add(role.getName().name());
+            }
         }
         if (roleNames.isEmpty()) {
             roleNames.add("PLAYER");
         }
-        String primaryRole = roleNames.get(0);
+        List<String> priority = List.of("SUPER_ADMIN", "ADMIN", "OWNER", "STAFF", "PLAYER");
+        String primaryRole = priority.stream()
+                .filter(roleNames::contains)
+                .findFirst()
+                .orElse(roleNames.get(0));
         Set<String> roleSet = new HashSet<>(roleNames);
         String token = jwtService.generateToken(user.getEmail(), user.getId(), roleSet);
 
@@ -144,9 +156,12 @@ public class UserService {
 
     @Transactional
     public User changeRole(Integer id, String role) {
+        if (role == null || role.trim().isEmpty()) {
+            throw new IllegalArgumentException("Role is required");
+        }
         User user = getUserById(id);
         try {
-            Role newRole = Role.valueOf(role.toUpperCase());
+            Role newRole = Role.valueOf(role.trim().toUpperCase());
             Roles roleEntity = rolerepo.findByName(newRole)
                     .orElseGet(() -> rolerepo.save(new Roles(newRole)));
 
@@ -158,7 +173,7 @@ public class UserService {
             user.setRoles(roles);
             return userrepo.save(user);
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Invalid role: " + role);
+            throw new IllegalArgumentException("Invalid role: " + role);
         }
     }
 

@@ -5,10 +5,13 @@ import com.example.demo.auth_service.dto.Requestdto.Rolerequestdto;
 import com.example.demo.auth_service.dto.Requestdto.Userrolerequestdto;
 import com.example.demo.auth_service.dto.Responsedto.Roleresponsedto;
 import com.example.demo.auth_service.dto.Responsedto.Userroleresponsedto;
+import com.example.demo.auth_service.exception.DuplicateResourceException;
 import com.example.demo.auth_service.service.Userrolesservice;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -28,11 +31,14 @@ public class Userrolecontroller {
 
     // ─── 1. Create a New Role (Master Data) ──────────────────────────────────
     // POST /api/roles
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/roles")
     public ResponseEntity<?> createRole(@Valid @RequestBody Rolerequestdto dto) {
         try {
             Roleresponsedto createdRole = userRoleService.createRole(dto);
-            return ResponseEntity.ok(createdRole);
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdRole);
+        } catch (DuplicateResourceException e) {
+            throw e;
         } catch (RuntimeException e) {
             Map<String, String> err = new HashMap<>();
             err.put("status", "400");
@@ -43,6 +49,7 @@ public class Userrolecontroller {
 
     // ─── 2. View All Available Master Roles ──────────────────────────────────
     // GET /api/roles
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping("/roles")
     public ResponseEntity<List<Roleresponsedto>> getAllRoles() {
         List<Roleresponsedto> roles = userRoleService.getAllRoles();
@@ -51,6 +58,7 @@ public class Userrolecontroller {
 
     // ─── 3. View Roles Assigned to a Specific User ──────────────────────────
     // GET /api/users/{userId}/roles
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping("/users/{userId}/roles")
     public ResponseEntity<?> getUserRoles(@PathVariable Integer userId) {
         try {
@@ -66,6 +74,7 @@ public class Userrolecontroller {
 
     // ─── 4. Assign / Replace Multiple Roles for a User ─────────────────────
     // PUT /api/users/{userId}/roles
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/users/{userId}/roles")
     public ResponseEntity<?> assignRolesToUser(
             @PathVariable Integer userId,
@@ -83,6 +92,7 @@ public class Userrolecontroller {
 
     // ─── 5. Add a Single Role to User ────────────────────────────────────────
     // POST /api/users/{userId}/roles/add?role=OWNER
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/users/{userId}/roles/add")
     public ResponseEntity<?> addRoleToUser(
             @PathVariable Integer userId,
@@ -100,6 +110,7 @@ public class Userrolecontroller {
 
     // ─── 6. Remove a Role from User ──────────────────────────────────────────
     // DELETE /api/users/{userId}/roles/{roleName}
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/users/{userId}/roles/{roleName}")
     public ResponseEntity<?> removeRoleFromUser(
             @PathVariable Integer userId,

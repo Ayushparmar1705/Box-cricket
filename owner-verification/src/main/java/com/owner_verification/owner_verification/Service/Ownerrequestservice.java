@@ -275,6 +275,11 @@ public class Ownerrequestservice {
      * both PLAYER and OWNER roles.
      */
     public ApiResponse approveRequest(int id, String remark, int approvedBy) {
+        return approveRequest(id, remark, approvedBy, null);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public ApiResponse approveRequest(int id, String remark, int approvedBy, String authHeader) {
 
         Optional<Ownerrequestmodel> optional = rep.findById(id);
 
@@ -282,18 +287,17 @@ public class Ownerrequestservice {
             return new ApiResponse(false, "Owner request not found", null);
         }
         Ownerrequestmodel request = optional.get();
+        if (request.getStatus() != VerificationStatus.PENDING) {
+            return new ApiResponse(false, "Only pending owner requests can be approved", null);
+        }
+
         request.setAdmin_remark(remark);
         request.setApproved_by(approvedBy);
         request.setStatus(VerificationStatus.APPROVED);
+        request.setApprovedAt(java.time.LocalDateTime.now());
         Ownerrequestmodel saved = rep.save(request);
 
-        // Add OWNER role to user in auth-service (preserves existing PLAYER role and
-        // inserts into user_roles table)
-        try {
-            userServiceClient.addOwnerRole(request.getUser_id());
-        } catch (Exception e) {
-            System.err.println("Note: Could not call auth-service auto-role update: " + e.getMessage());
-        }
+        userServiceClient.addOwnerRole(request.getUser_id(), authHeader);
 
         return new ApiResponse(true, "Owner request approved successfully and user granted OWNER role", saved);
     }
@@ -302,16 +306,17 @@ public class Ownerrequestservice {
      * Reject Owner Request:
      * Updates request status to REJECTED in DB with admin remark.
      */
+    @org.springframework.transaction.annotation.Transactional
     public ApiResponse rejectRequest(int id, String remark, int approvedBy) {
 
-        System.out.println("Id = " + id);
-        System.out.println("Remark = " + remark);
-        System.out.println("Approved By = " + approvedBy);
         Optional<Ownerrequestmodel> optional = rep.findById(id);
         if (optional.isEmpty()) {
             return new ApiResponse(false, "Owner request not found", null);
         }
         Ownerrequestmodel request = optional.get();
+        if (request.getStatus() != VerificationStatus.PENDING) {
+            return new ApiResponse(false, "Only pending owner requests can be rejected", null);
+        }
         request.setAdmin_remark(remark);
         request.setApproved_by(approvedBy);
         request.setStatus(VerificationStatus.REJECTED);

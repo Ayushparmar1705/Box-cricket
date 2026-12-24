@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +34,36 @@ public class BookingService {
     private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
 
     public BookingModel createBooking(BookingModel booking) {
-        System.out.println("Booking information = " + booking);
+        return saveLockedBooking(booking, false);
+    }
+
+    private BookingModel saveLockedBooking(BookingModel booking, boolean allowCustomStatus) {
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking payload is required");
+        }
+        if (booking.getCourtId() <= 0) {
+            throw new IllegalArgumentException("Valid courtId is required");
+        }
+        if (booking.getBookingDate() == null) {
+            throw new IllegalArgumentException("Booking date is required");
+        }
+        if (booking.getStartTime() == null) {
+            throw new IllegalArgumentException("Start time is required");
+        }
+        if (booking.getTotal() != null && booking.getTotal().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Booking total cannot be negative");
+        }
 
         int courtId = booking.getCourtId();
         LocalDate bookingDate = booking.getBookingDate();
         LocalTime newStartTime = booking.getStartTime();
 
-        // Calculate new booking's end time as a temporary local variable
         int duration = booking.getDuration() > 0 ? booking.getDuration() : 1;
-        LocalTime newEndTime = newStartTime.plusHours(duration);
+        if (duration > 24) {
+            throw new IllegalArgumentException("Booking duration cannot exceed 24 hours");
+        }
+        LocalDateTime newStartDt = LocalDateTime.of(bookingDate, newStartTime);
+        LocalDateTime newEndDt = newStartDt.plusHours(duration);
 
         // Lock for this specific court & date (Redisson if Redis is available, otherwise local ReentrantLock)
         String lockKey = "lock:court:" + courtId + ":" + bookingDate;
@@ -60,7 +82,7 @@ public class BookingService {
                 throw new RuntimeException("Another booking is in progress for this court. Please try again.");
             }
 
-            // Check existing bookings for overlap
+            // Check existing bookings for overlap using LocalDateTime to avoid midnight wrap-around bugs
             List<BookingModel> existingBookings = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
 
             for (BookingModel existing : existingBookings) {
@@ -70,24 +92,31 @@ public class BookingService {
                 }
 
                 LocalTime existingStart = existing.getStartTime();
+                if (existingStart == null) {
+                    continue;
+                }
                 int existingDuration = existing.getDuration() > 0 ? existing.getDuration() : 1;
-                LocalTime existingEnd = existingStart.plusHours(existingDuration);
+                LocalDateTime existingStartDt = LocalDateTime.of(bookingDate, existingStart);
+                LocalDateTime existingEndDt = existingStartDt.plusHours(existingDuration);
 
-                // Check Overlap: (newStart < existingEnd) AND (newEnd > existingStart)
-                boolean isOverlapping = newStartTime.isBefore(existingEnd) && newEndTime.isAfter(existingStart);
+                boolean isOverlapping = newStartDt.isBefore(existingEndDt) && newEndDt.isAfter(existingStartDt);
 
                 if (isOverlapping) {
                     throw new RuntimeException(
-                            "This slot is already booked from " + existingStart + " to " + existingEnd);
+                            "This slot is already booked from " + existingStart + " to " + existingEndDt.toLocalTime());
                 }
             }
 
-            // If caller didn't specify an owner block status, default to PENDING
-            if (booking.getBookingStatus() == null || booking.getBookingStatus().isBlank()) {
+            if (!allowCustomStatus) {
                 booking.setBookingStatus("PENDING");
-            }
-            if (booking.getPaymentStatus() == null || booking.getPaymentStatus().isBlank()) {
                 booking.setPaymentStatus("PENDING");
+            } else {
+                if (booking.getBookingStatus() == null || booking.getBookingStatus().isBlank()) {
+                    booking.setBookingStatus("PENDING");
+                }
+                if (booking.getPaymentStatus() == null || booking.getPaymentStatus().isBlank()) {
+                    booking.setPaymentStatus("PENDING");
+                }
             }
             return bookingRepositry.save(booking);
 
@@ -134,7 +163,7 @@ public class BookingService {
             booking.setBookingStatus("CONFIRMED");
             booking.setPaymentStatus("PAID");
         }
-        return createBooking(booking);
+        return saveLockedBooking(booking, true);
     }
 
     public List<BookingModel> getBookingsByUserId(int userId) {
@@ -190,11 +219,12 @@ public class BookingService {
     }
 
     // Mark a confirmed booking as CHECKED_IN at the turf gate
+    @Transactional
     public BookingModel checkInBooking(int id) {
         BookingModel booking = getBookingById(id);
-        if ("CANCELLED".equalsIgnoreCase(booking.getBookingStatus()) ||
-                "BLOCKED".equalsIgnoreCase(booking.getBookingStatus())) {
-            throw new RuntimeException("Cannot check in a cancelled or blocked slot");
+        String status = booking.getBookingStatus() != null ? booking.getBookingStatus().toUpperCase() : "PENDING";
+        if (!"CONFIRMED".equals(status)) {
+            throw new RuntimeException("Only CONFIRMED bookings can be checked in (current status: " + status + ")");
         }
         booking.setBookingStatus("CHECKED_IN");
         return bookingRepositry.save(booking);
@@ -209,7 +239,7 @@ public class BookingService {
         if (venueIds != null && !venueIds.isEmpty()) {
             bookings = bookingRepositry.findByVenueIdInOrderByCreatedAtDesc(venueIds);
         } else {
-            bookings = bookingRepositry.findAll();
+            bookings = bookingRepositry.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
         }
 
         LocalDate today = LocalDate.now();
@@ -255,8 +285,8 @@ public class BookingService {
                 upcomingToday.add(b);
             }
 
-            // 3. Payout calculation (exclude CANCELLED and BLOCKED)
-            if (!"CANCELLED".equals(status) && !"BLOCKED".equals(status) && b.getVenueId() != null) {
+            // 3. Payout calculation (only settled CONFIRMED / CHECKED_IN bookings count toward revenue)
+            if (("CONFIRMED".equals(status) || "CHECKED_IN".equals(status)) && b.getVenueId() != null) {
                 totalGross = totalGross.add(amount);
 
                 int vId = b.getVenueId();

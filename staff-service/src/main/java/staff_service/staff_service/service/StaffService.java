@@ -6,6 +6,7 @@ import staff_service.staff_service.model.StaffEntity;
 import staff_service.staff_service.repository.StaffRepository;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Service
@@ -19,12 +20,18 @@ public class StaffService {
 
     @Transactional
     public StaffEntity createStaff(StaffEntity request) {
+        if (request.getUserId() == null || request.getUserId() <= 0) {
+            throw new IllegalArgumentException("Valid userId is required");
+        }
+        if (request.getOwnerId() == null || request.getOwnerId() <= 0) {
+            throw new IllegalArgumentException("Valid ownerId is required");
+        }
         return staffRepository.save(request);
     }
 
     public StaffEntity getStaffById(UUID id) {
         return staffRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Staff record not found with id: " + id));
+                .orElseThrow(() -> new NoSuchElementException("Staff record not found with id: " + id));
     }
 
     public List<StaffEntity> getStaffByOwner(Integer ownerId, Boolean isActive) {
@@ -55,7 +62,7 @@ public class StaffService {
     @Transactional
     public StaffEntity changeStatus(UUID id, boolean status) {
         StaffEntity entity = staffRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Staff record not found with id: " + id));
+                .orElseThrow(() -> new NoSuchElementException("Staff record not found with id: " + id));
         entity.setActive(status);
         return staffRepository.save(entity);
     }

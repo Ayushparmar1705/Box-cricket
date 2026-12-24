@@ -45,12 +45,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             List<String> roles = jwtService.extractRoles(token);
 
             List<SimpleGrantedAuthority> authorities = new ArrayList<>();
-            for (String r : roles) {
-                String roleName = r.toUpperCase();
-                if (!roleName.startsWith("ROLE_")) {
-                    roleName = "ROLE_" + roleName;
+            if (roles != null) {
+                for (String r : roles) {
+                    if (r == null || r.isBlank()) {
+                        continue;
+                    }
+                    String roleName = r.trim().toUpperCase();
+                    if (!roleName.startsWith("ROLE_")) {
+                        roleName = "ROLE_" + roleName;
+                    }
+                    authorities.add(new SimpleGrantedAuthority(roleName));
                 }
-                authorities.add(new SimpleGrantedAuthority(roleName));
             }
 
             UsernamePasswordAuthenticationToken authentication =

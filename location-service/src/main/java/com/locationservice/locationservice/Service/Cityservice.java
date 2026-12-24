@@ -60,12 +60,8 @@ public class Cityservice {
     }
 
     public ApiResponse<String> changeStatus(int id) {
-        // Statemodel model = null;
-        Optional<Citymodel> cityOpt = rep.findById(id);
-        if (cityOpt.isEmpty()) {
-            return ApiResponse.success("City does not exist");
-        }
-        Citymodel city = cityOpt.get();
+        Citymodel city = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("City not found with id: " + id));
         city.set_active(!city.is_active());
         rep.save(city);
         return ApiResponse.success(
@@ -73,20 +69,17 @@ public class Cityservice {
     }
 
     public ApiResponse<Void> updateCity(Cityrequestdto dto, int id) {
-        Optional<Citymodel> model = rep.findById(id);
-        if (model.isEmpty()) {
-            return ApiResponse.success("City not exists");
-        }
-        Citymodel city = model.get();
+        Citymodel city = rep.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("City not found with id: " + id));
         if (dto.getCity_name() != null && !dto.getCity_name().isBlank()) {
-            city.setCity_name(dto.getCity_name());
+            city.setCity_name(dto.getCity_name().trim());
         }
         if (dto.getCity_code() != null && !dto.getCity_code().isBlank()) {
-            city.setCity_code(dto.getCity_code());
+            city.setCity_code(dto.getCity_code().trim().toUpperCase());
         }
         if (dto.getState() > 0) {
             Statemodel state = staterep.findById(dto.getState())
-                    .orElseThrow(() -> new RuntimeException("State not found"));
+                    .orElseThrow(() -> new java.util.NoSuchElementException("State not found with id: " + dto.getState()));
             city.setState(state);
         }
         rep.save(city);

@@ -140,7 +140,6 @@ public class PricingruleService {
             existingRule.setValidTo(updatedData.getValidTo());
         }
 
-        existingRule.setActive(updatedData.isActive());
         if (updatedData.getIsActive() != null) {
             existingRule.setIsActive(updatedData.getIsActive());
         }

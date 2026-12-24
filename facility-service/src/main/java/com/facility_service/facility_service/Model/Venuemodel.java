@@ -44,10 +44,10 @@ public class Venuemodel implements java.io.Serializable {
     private String phone_number;
     private String email;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue")
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue", orphanRemoval = true)
     private List<Venueamenitiesmodel> venue_amenities;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue")
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue", orphanRemoval = true)
     private List<VenueCategoryModel> venue_categories;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "venue", fetch = FetchType.LAZY)

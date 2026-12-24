@@ -25,7 +25,7 @@ public class Citycontroller {
 
     @PostMapping
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> create(@RequestBody Cityrequestdto city) {
+    public ResponseEntity<ApiResponse<Void>> create(@Valid @RequestBody Cityrequestdto city) {
         ApiResponse<Void> res = service.create(city);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }

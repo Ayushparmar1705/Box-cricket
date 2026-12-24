@@ -69,6 +69,19 @@ public class PaymentController {
                 .replace("\r", "");
     }
 
+    private static String sanitizeRedirectUrl(String input) {
+        if (input == null) return "";
+        String trimmed = input.trim();
+        String lower = trimmed.toLowerCase();
+        boolean allowedScheme = lower.startsWith("http://")
+                || lower.startsWith("https://")
+                || lower.startsWith("mobileapp://")
+                || lower.startsWith("boxcricket://")
+                || lower.startsWith("exp://")
+                || trimmed.startsWith("/");
+        return allowedScheme ? escapeJs(trimmed) : "";
+    }
+
     // 3. Official Razorpay Checkout Screen for Mobile & Web
     @GetMapping(value = "/checkout", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> getCheckoutPage(
@@ -82,7 +95,7 @@ public class PaymentController {
             @RequestParam(required = false, defaultValue = "") String contact) {
 
         long amountInRupees = amount / 100;
-        String safeRedirect = escapeJs(redirectUrl);
+        String safeRedirect = sanitizeRedirectUrl(redirectUrl);
         String safeKeyId = escapeJs(keyId);
         String safeOrderId = escapeJs(orderId);
         String safeName = escapeJs(name);
@@ -147,9 +160,11 @@ public class PaymentController {
                         }
                     }
                     function showError(msg) {
-                        document.getElementById('content').innerHTML =
+                        var el = document.getElementById('content');
+                        el.innerHTML =
                             '<div class="title" style="color:#EF4444;">Payment Error</div>' +
-                            '<p class="sub">' + msg + '</p>';
+                            '<p class="sub"></p>';
+                        el.querySelector('p').textContent = msg;
                         postToApp({ type: 'PAYMENT_FAILED', message: msg });
                     }
                     function launchRazorpay() {
@@ -257,7 +272,7 @@ public class PaymentController {
             @RequestParam("razorpay_signature") String signature,
             @RequestParam(required = false, defaultValue = "") String redirectUrl) {
         boolean isSuccess = paymentService.verifyPayment(orderId, paymentId, signature);
-        String safeRedirect = escapeJs(redirectUrl);
+        String safeRedirect = sanitizeRedirectUrl(redirectUrl);
         String html = isSuccess
                 ? """
                     <!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;">
