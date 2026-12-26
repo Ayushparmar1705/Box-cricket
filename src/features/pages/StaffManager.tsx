@@ -25,7 +25,7 @@ import {
 } from '../services/staffService';
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchAllBookingsApi, checkInBookingApi, type BackendBookingItem } from '../services/bookingService';
-import { getCurrentUserId } from '../services/authService';
+import { getCurrentUserId, fetchUserNamesMapApi } from '../services/authService';
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
@@ -78,7 +78,18 @@ export default function StaffManager() {
         const belongs = ownerVenueIds.size === 0 || ownerVenueIds.has(Number(b.venueId));
         return belongs && (st === 'CONFIRMED' || st === 'CHECKED_IN' || st === 'PENDING');
       });
-      setCheckInBookings(relevantBookings);
+      const missingIds = relevantBookings
+        .filter((b) => !b.userName?.trim())
+        .map((b) => Number(b.userId));
+      const userNameMap = missingIds.length > 0
+        ? await fetchUserNamesMapApi(missingIds)
+        : new Map<number, string>();
+      setCheckInBookings(
+        relevantBookings.map((b) => ({
+          ...b,
+          userName: b.userName?.trim() || userNameMap.get(Number(b.userId)) || undefined,
+        }))
+      );
     } catch (err: any) {
       toast.error(err?.message || 'Failed to load staff & gate data');
     } finally {
@@ -302,7 +313,7 @@ export default function StaffManager() {
                   return (
                     <tr key={b.id} className="hover:bg-slate-50/70">
                       <td className="py-3.5 px-6 font-bold text-slate-900 font-mono">
-                        #{b.id} · Player #{b.userId}
+                        #{b.id} · {b.userName || `Player #${b.userId}`}
                       </td>
                       <td className="py-3.5 px-6 font-semibold text-slate-700">
                         {venueNameMap.get(Number(b.venueId)) || `Venue #${b.venueId}`} (Court #{b.courtId})

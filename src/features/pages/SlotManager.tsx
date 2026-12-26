@@ -1,29 +1,33 @@
 // ============================================================================
 // File: SlotManager.tsx
 // Description: Slot Bookings & Match Schedule Management Page
+// Paid player bookings auto-confirm automatically after Razorpay verification;
+// owners/admins only manage walk-ins, maintenance blocks, gate check-ins, and cancellations.
 // ============================================================================
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Calendar,
   Search,
-  Check,
   X,
   Phone,
   RefreshCw,
   Plus,
   Ban,
-  UserCheck
+  UserCheck,
+  CheckCircle2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   fetchAllBookingsApi,
   cancelBookingApi,
-  createOwnerSlotBlockApi
+  checkInBookingApi,
+  createOwnerSlotBlockApi,
 } from '../services/bookingService';
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchCourtsApi, type CourtItem } from '../services/courtService';
-import { getCurrentUserId, isOwner } from '../services/authService';
+import { getCurrentUserId, fetchUserNamesMapApi } from '../services/authService';
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
@@ -35,18 +39,41 @@ export interface Booking {
   date: string;
   timeSlot: string;
   amount: number;
-  paymentStatus: 'PAID' | 'PENDING' | 'REFUNDED' | 'N/A';
-  bookingStatus: 'CONFIRMED' | 'PENDING' | 'CANCELLED' | 'BLOCKED';
+  paymentStatus: 'PAID' | 'PENDING' | 'REFUNDED' | 'EXPIRED' | 'N/A';
+  bookingStatus: 'CONFIRMED' | 'CHECKED_IN' | 'PENDING' | 'CANCELLED' | 'BLOCKED';
 }
 
+type BookingFilterKey = 'ALL' | 'CONFIRMED' | 'CHECKED_IN' | 'PENDING' | 'BLOCKED' | 'CANCELLED';
+
+const FILTER_LABELS: Record<BookingFilterKey, string> = {
+  ALL: 'ALL',
+  CONFIRMED: 'CONFIRMED',
+  CHECKED_IN: 'CHECKED IN',
+  PENDING: 'AWAITING PAYMENT',
+  BLOCKED: 'BLOCKED',
+  CANCELLED: 'CANCELLED',
+};
+
+const getTodayLocalIso = (): string => {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 export default function SlotManager() {
+  const location = useLocation();
+  const isOwnerPanel = location.pathname.startsWith('/owner-');
+  const scopedOwnerId = isOwnerPanel ? getCurrentUserId() : null;
+
   const [bookings, setBookings] = useState<Booking[]>([]);
-
-  const [bookingFilter, setBookingFilter] = useState<'ALL' | 'CONFIRMED' | 'PENDING' | 'BLOCKED' | 'CANCELLED'>('ALL');
+  const [bookingFilter, setBookingFilter] = useState<BookingFilterKey>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [actionBookingId, setActionBookingId] = useState<string | null>(null);
 
-  // Owner Venues & Courts for Walk-In / Block Slot Modal
+  // Venues & Courts for Walk-In / Block Slot Modal
   const [venues, setVenues] = useState<VenueItem[]>([]);
   const [courts, setCourts] = useState<CourtItem[]>([]);
   const [showBlockModal, setShowBlockModal] = useState(false);
@@ -55,7 +82,7 @@ export default function SlotManager() {
     type: 'WALK_IN' as 'WALK_IN' | 'MAINTENANCE',
     venueId: '',
     courtId: '',
-    bookingDate: new Date().toISOString().split('T')[0],
+    bookingDate: getTodayLocalIso(),
     startTime: '18:00',
     duration: '1',
     amount: '1000',
@@ -63,68 +90,95 @@ export default function SlotManager() {
     reason: '',
   });
 
-  const loadBookingsFromBackend = async () => {
-    setIsLoading(true);
+  const loadBookingsFromBackend = useCallback(async (showSpinner: boolean = true) => {
+    if (showSpinner) {
+      setIsLoading(true);
+    }
     try {
-      const ownerId = isOwner() ? getCurrentUserId() : null;
       const [allBookings, venuesRes, courtsRes] = await Promise.all([
         fetchAllBookingsApi().catch(() => []),
-        fetchMyVenuesApi(true, ownerId).catch(() => ({ data: [] })),
-        fetchCourtsApi().catch(() => []),
+        fetchMyVenuesApi(true, scopedOwnerId).catch(() => ({ data: [] })),
+        fetchCourtsApi(scopedOwnerId ? { ownerId: scopedOwnerId } : undefined).catch(() => []),
       ]);
 
-      const venueList = Array.isArray(venuesRes) ? venuesRes : venuesRes?.data || [];
+      const venueList: VenueItem[] = Array.isArray(venuesRes) ? venuesRes : venuesRes?.data || [];
+      const courtList: CourtItem[] = Array.isArray(courtsRes) ? courtsRes : [];
       setVenues(venueList);
-      setCourts(Array.isArray(courtsRes) ? courtsRes : []);
+      setCourts(courtList);
 
-      if (venueList.length > 0 && !blockForm.venueId) {
-        const firstVenueId = String(venueList[0].id);
-        const matchingCourt = (courtsRes || []).find((c: CourtItem) => String(c.venue_id) === firstVenueId);
-        setBlockForm((prev) => ({
-          ...prev,
-          venueId: firstVenueId,
-          courtId: matchingCourt ? String(matchingCourt.id) : '',
-        }));
+      if (venueList.length > 0) {
+        setBlockForm((prev) => {
+          if (prev.venueId) return prev;
+          const firstVenueId = String(venueList[0].id);
+          const matchingCourt = courtList.find((c) => String(c.venue_id) === firstVenueId);
+          return {
+            ...prev,
+            venueId: firstVenueId,
+            courtId: matchingCourt ? String(matchingCourt.id) : '',
+          };
+        });
       }
 
       const venueMap = new Map<number, string>();
-      venueList.forEach((v: any) => venueMap.set(Number(v.id), v.venue_name || v.name || `Venue #${v.id}`));
+      venueList.forEach((v) => venueMap.set(Number(v.id), v.venue_name || v.name || `Venue #${v.id}`));
 
-      const ownerVenueIds = new Set(venueList.map((v: any) => Number(v.id)));
-      const filtered = ownerId && ownerVenueIds.size > 0
+      const ownerVenueIds = new Set(venueList.map((v) => Number(v.id)));
+      const filtered = scopedOwnerId
         ? allBookings.filter((b) => ownerVenueIds.has(Number(b.venueId)))
         : allBookings;
 
-      const mapped: Booking[] = filtered.map((b) => {
+      const sorted = [...filtered].sort((a, b) => {
+        const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        if (tB !== tA) return tB - tA;
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
+
+      const missingNameIds = sorted
+        .filter((b) => (b.bookingStatus || '').toUpperCase() !== 'BLOCKED' && !b.userName?.trim())
+        .map((b) => Number(b.userId));
+      const userNameMap = missingNameIds.length > 0
+        ? await fetchUserNamesMapApi(missingNameIds)
+        : new Map<number, string>();
+
+      const mapped: Booking[] = sorted.map((b) => {
         const bStatus = (b.bookingStatus || '').toUpperCase();
         const pStatus = (b.paymentStatus || '').toUpperCase();
+        const venueLabel = b.venueName || venueMap.get(Number(b.venueId)) || `Venue #${b.venueId}`;
+        const courtLabel = b.courtName || `Court #${b.courtId}`;
+        const resolvedPlayerName =
+          b.userName?.trim() ||
+          userNameMap.get(Number(b.userId)) ||
+          (b.cancellationReason && (bStatus === 'CONFIRMED' || bStatus === 'CHECKED_IN')
+            ? b.cancellationReason
+            : `Player #${b.userId}`);
+
         return {
           id: String(b.id),
-          playerName:
-            bStatus === 'BLOCKED'
-              ? 'Maintenance Block'
-              : b.cancellationReason && bStatus === 'CONFIRMED'
-              ? b.cancellationReason
-              : `Player #${b.userId}`,
+          playerName: bStatus === 'BLOCKED' ? 'Maintenance Block' : resolvedPlayerName,
           playerPhone:
             bStatus === 'BLOCKED'
               ? b.cancellationReason || 'Turf Unavailable'
               : `User ID: ${b.userId}`,
-          turfName: `${venueMap.get(Number(b.venueId)) || `Venue #${b.venueId}`} (Court #${b.courtId})`,
+          turfName: `${venueLabel} (${courtLabel})`,
           date: b.bookingDate || '—',
-          timeSlot: `${b.startTime || ''} (${b.duration || 1} hr)`,
+          timeSlot: `${(b.startTime || '').slice(0, 5)} (${b.duration || 1} hr)`,
           amount: Number(b.total || 0),
           paymentStatus:
             pStatus === 'SUCCESS' || pStatus === 'PAID'
               ? 'PAID'
-              : pStatus === 'REFUNDED'
+              : pStatus === 'REFUND_INITIATED' || pStatus === 'REFUNDED'
               ? 'REFUNDED'
+              : pStatus === 'EXPIRED'
+              ? 'EXPIRED'
               : pStatus === 'N/A'
               ? 'N/A'
               : 'PENDING',
           bookingStatus:
             bStatus === 'CONFIRMED'
               ? 'CONFIRMED'
+              : bStatus === 'CHECKED_IN'
+              ? 'CHECKED_IN'
               : bStatus === 'BLOCKED'
               ? 'BLOCKED'
               : bStatus === 'CANCELLED'
@@ -133,49 +187,48 @@ export default function SlotManager() {
         };
       });
       setBookings(mapped);
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to load bookings from database');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load bookings from database');
       setBookings([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [scopedOwnerId]);
 
   useEffect(() => {
-    loadBookingsFromBackend();
-  }, []);
+    const id = window.setTimeout(() => {
+      void loadBookingsFromBackend(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [loadBookingsFromBackend]);
 
-  const saveBookings = (updated: Booking[]) => {
-    setBookings(updated);
+  const handleCancelBooking = async (id: string) => {
+    if (!/^\d+$/.test(id)) return;
+    setActionBookingId(id);
     try {
-      localStorage.setItem('boxcricket_bookings', JSON.stringify(updated));
-    } catch {
-      // fallback
+      const uid = getCurrentUserId() || 1;
+      await cancelBookingApi(id, uid, isOwnerPanel ? 'Cancelled by owner' : 'Cancelled by admin');
+      toast.success(`Booking #${id} cancelled`);
+      await loadBookingsFromBackend(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : `Failed to cancel booking #${id}`);
+    } finally {
+      setActionBookingId(null);
     }
   };
 
-  const handleUpdateBookingStatus = async (id: string, status: 'CONFIRMED' | 'CANCELLED') => {
-    if (status === 'CANCELLED' && /^\d+$/.test(id)) {
-      try {
-        const uid = getCurrentUserId() || 1;
-        await cancelBookingApi(id, uid, 'Cancelled by owner');
-      } catch (err: any) {
-        toast.error(err?.message || `Failed to cancel booking ${id}`);
-        return;
-      }
+  const handleCheckInBooking = async (id: string) => {
+    if (!/^\d+$/.test(id)) return;
+    setActionBookingId(id);
+    try {
+      await checkInBookingApi(id);
+      toast.success(`Booking #${id} checked in`);
+      await loadBookingsFromBackend(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : `Failed to check in booking #${id}`);
+    } finally {
+      setActionBookingId(null);
     }
-
-    const updated = bookings.map((b) =>
-      b.id === id
-        ? {
-            ...b,
-            bookingStatus: status,
-            paymentStatus: status === 'CONFIRMED' ? ('PAID' as const) : b.paymentStatus,
-          }
-        : b
-    );
-    saveBookings(updated);
-    toast.success(`Booking ${id} ${status.toLowerCase()}`);
   };
 
   const handleCreateSlotBlock = async (e: React.FormEvent) => {
@@ -199,13 +252,14 @@ export default function SlotManager() {
       await createOwnerSlotBlockApi(
         {
           userId: uid,
+          userName: isMaintenance ? 'Maintenance Block' : note,
           venueId: Number(blockForm.venueId),
           courtId: Number(blockForm.courtId),
           bookingDate: blockForm.bookingDate,
           startTime: startTimeFormatted,
           duration: Number(blockForm.duration || 1),
           total: amount,
-          cancellationReason: note,
+          cancellationReason: isMaintenance ? note : undefined,
         },
         blockForm.type
       );
@@ -216,9 +270,9 @@ export default function SlotManager() {
           : 'Walk-in booking added & slot locked!'
       );
       setShowBlockModal(false);
-      await loadBookingsFromBackend();
-    } catch (err: any) {
-      toast.error(err.message || 'Could not save slot block');
+      await loadBookingsFromBackend(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Could not save slot block');
     } finally {
       setIsSubmittingBlock(false);
     }
@@ -241,6 +295,16 @@ export default function SlotManager() {
     });
   }, [bookings, bookingFilter, searchTerm]);
 
+  const confirmedCount = bookings.filter(
+    (b) => b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'CHECKED_IN'
+  ).length;
+  const awaitingPaymentCount = bookings.filter((b) => b.bookingStatus === 'PENDING').length;
+  const settledRevenue = bookings.reduce(
+    (sum, b) =>
+      b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'CHECKED_IN' ? sum + b.amount : sum,
+    0
+  );
+
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* ── Toolbar Header ── */}
@@ -251,7 +315,7 @@ export default function SlotManager() {
             <span>Slot Bookings & Match Schedule</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Live slot reservations, player confirmations, and payment tracking across all arenas.
+            Paid player bookings auto-confirm instantly after Razorpay payment — no manual confirmation needed.
           </p>
         </div>
 
@@ -267,7 +331,7 @@ export default function SlotManager() {
 
           <button
             type="button"
-            onClick={loadBookingsFromBackend}
+            onClick={() => void loadBookingsFromBackend(true)}
             disabled={isLoading}
             className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer disabled:opacity-50 shadow-xs"
             title="Refresh bookings"
@@ -280,7 +344,7 @@ export default function SlotManager() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Search player, phone, or ID..."
+              placeholder="Search player, venue, or ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 w-48 sm:w-64 shadow-xs"
@@ -288,8 +352,8 @@ export default function SlotManager() {
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold shadow-xs">
-            {(['ALL', 'CONFIRMED', 'PENDING', 'BLOCKED', 'CANCELLED'] as const).map((st) => (
+          <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold shadow-xs flex-wrap">
+            {(['ALL', 'CONFIRMED', 'CHECKED_IN', 'PENDING', 'BLOCKED', 'CANCELLED'] as const).map((st) => (
               <button
                 key={st}
                 onClick={() => setBookingFilter(st)}
@@ -299,7 +363,7 @@ export default function SlotManager() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                {st}
+                {FILTER_LABELS[st]}
               </button>
             ))}
           </div>
@@ -313,24 +377,17 @@ export default function SlotManager() {
           <div className="text-xl font-extrabold text-slate-900 mt-1">{bookings.length}</div>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-emerald-600 uppercase">Confirmed Matches</div>
-          <div className="text-xl font-extrabold text-emerald-700 mt-1">
-            {bookings.filter((b) => b.bookingStatus === 'CONFIRMED').length}
-          </div>
+          <div className="text-[11px] font-bold text-emerald-600 uppercase">Confirmed (Paid)</div>
+          <div className="text-xl font-extrabold text-emerald-700 mt-1">{confirmedCount}</div>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-amber-600 uppercase">Pending Confirmation</div>
-          <div className="text-xl font-extrabold text-amber-700 mt-1">
-            {bookings.filter((b) => b.bookingStatus === 'PENDING').length}
-          </div>
+          <div className="text-[11px] font-bold text-amber-600 uppercase">Awaiting Payment</div>
+          <div className="text-xl font-extrabold text-amber-700 mt-1">{awaitingPaymentCount}</div>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="text-[11px] font-bold text-slate-400 uppercase">Expected Revenue</div>
+          <div className="text-[11px] font-bold text-slate-400 uppercase">Settled Revenue</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
-            ₹
-            {bookings
-              .reduce((sum, b) => (b.bookingStatus !== 'CANCELLED' ? sum + b.amount : sum), 0)
-              .toLocaleString()}
+            ₹{settledRevenue.toLocaleString('en-IN')}
           </div>
         </div>
       </div>
@@ -364,70 +421,86 @@ export default function SlotManager() {
                   </td>
                 </tr>
               ) : (
-                filteredBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-4 px-6 font-bold text-emerald-700 font-mono">{b.id}</td>
-                    <td className="py-4 px-6">
-                      <div className="font-bold text-slate-900">{b.playerName}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                        <Phone className="w-3 h-3 text-slate-400" />
-                        {b.playerPhone}
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 text-slate-700 font-semibold">{b.turfName}</td>
-                    <td className="py-4 px-6">
-                      <div className="font-bold text-slate-800">{b.date}</div>
-                      <div className="text-[11px] text-emerald-700 font-medium">{b.timeSlot}</div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="font-extrabold text-slate-900">₹{b.amount}</div>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          b.paymentStatus === 'PAID'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                            : 'bg-amber-50 text-amber-700 border border-amber-100'
-                        }`}
-                      >
-                        {b.paymentStatus}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
-                          b.bookingStatus === 'CONFIRMED'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : b.bookingStatus === 'PENDING'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : b.bookingStatus === 'BLOCKED'
-                            ? 'bg-slate-100 text-slate-700 border-slate-300'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
-                        }`}
-                      >
-                        {b.bookingStatus}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-right space-x-2">
-                      {b.bookingStatus === 'PENDING' && (
-                        <button
-                          onClick={() => handleUpdateBookingStatus(b.id, 'CONFIRMED')}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all shadow-xs cursor-pointer inline-flex items-center gap-1"
+                filteredBookings.map((b) => {
+                  const isBusy = actionBookingId === b.id;
+                  return (
+                    <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-4 px-6 font-bold text-emerald-700 font-mono">#{b.id}</td>
+                      <td className="py-4 px-6">
+                        <div className="font-bold text-slate-900">{b.playerName}</div>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-slate-400" />
+                          {b.playerPhone}
+                        </div>
+                      </td>
+                      <td className="py-4 px-6 text-slate-700 font-semibold">{b.turfName}</td>
+                      <td className="py-4 px-6">
+                        <div className="font-bold text-slate-800">{b.date}</div>
+                        <div className="text-[11px] text-emerald-700 font-medium">{b.timeSlot}</div>
+                      </td>
+                      <td className="py-4 px-6">
+                        <div className="font-extrabold text-slate-900">₹{b.amount.toLocaleString('en-IN')}</div>
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            b.paymentStatus === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                              : b.paymentStatus === 'REFUNDED'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-100'
+                              : b.paymentStatus === 'EXPIRED'
+                              ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-100'
+                          }`}
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Confirm</span>
-                        </button>
-                      )}
-                      {b.bookingStatus !== 'CANCELLED' && (
-                        <button
-                          onClick={() => handleUpdateBookingStatus(b.id, 'CANCELLED')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs"
+                          {b.paymentStatus}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                            b.bookingStatus === 'CONFIRMED'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : b.bookingStatus === 'CHECKED_IN'
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : b.bookingStatus === 'PENDING'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : b.bookingStatus === 'BLOCKED'
+                              ? 'bg-slate-100 text-slate-700 border-slate-300'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
                         >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Cancel</span>
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                          {FILTER_LABELS[b.bookingStatus]}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-right space-x-2 whitespace-nowrap">
+                        {b.bookingStatus === 'PENDING' && (
+                          <span className="text-[11px] font-medium text-amber-700 mr-1">
+                            Auto-confirms on payment
+                          </span>
+                        )}
+                        {b.bookingStatus === 'CONFIRMED' && (
+                          <button
+                            disabled={isBusy}
+                            onClick={() => void handleCheckInBooking(b.id)}
+                            className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs transition-all shadow-xs cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Check In</span>
+                          </button>
+                        )}
+                        {b.bookingStatus !== 'CANCELLED' && b.bookingStatus !== 'CHECKED_IN' && (
+                          <button
+                            disabled={isBusy}
+                            onClick={() => void handleCancelBooking(b.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 disabled:opacity-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>Cancel</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

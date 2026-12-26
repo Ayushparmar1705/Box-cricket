@@ -39,6 +39,7 @@ import { fetchCountriesApi } from '../services/countryService';
 import { fetchStatesApi } from '../services/stateService';
 import { fetchCitiesApi } from '../services/cityService';
 import { fetchAllBookingsApi, type BackendBookingItem } from '../services/bookingService';
+import { fetchUserNamesMapApi } from '../services/authService';
 import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
 interface RevenuePoint {
@@ -288,28 +289,40 @@ const SuperAdminDashboard: React.FC = () => {
         });
       }
 
-      // Sort recent bookings newest-first
-      const sortedRecent = [...bookingsList]
+      // Sort recent bookings newest-first and resolve player names for legacy rows
+      const recentSlice = [...bookingsList]
         .sort((a, b) => {
           const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
           const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
           if (tB !== tA) return tB - tA;
           return Number(b.id || 0) - Number(a.id || 0);
         })
-        .slice(0, 6)
-        .map((b) => {
-          const st = (b.bookingStatus || 'PENDING').toUpperCase();
-          const vName = b.venueName || venueNameMap.get(String(b.venueId)) || `Venue #${b.venueId}`;
-          const cLabel = b.courtName || `Court #${b.courtId}`;
-          return {
-            id: `BK-${b.id}`,
-            userLabel: st === 'BLOCKED' ? 'Maintenance Block' : `Player #${b.userId}`,
-            venue: `${vName} · ${cLabel}`,
-            time: `${b.bookingDate || '—'}, ${(b.startTime || '').slice(0, 5)} (${b.duration || 1} hr)`,
-            amount: Number(b.total || 0),
-            status: st,
-          };
-        });
+        .slice(0, 6);
+
+      const missingUserIds = recentSlice
+        .filter((b) => (b.bookingStatus || '').toUpperCase() !== 'BLOCKED' && !b.userName?.trim())
+        .map((b) => Number(b.userId));
+      const userNameMap = missingUserIds.length > 0
+        ? await fetchUserNamesMapApi(missingUserIds)
+        : new Map<number, string>();
+
+      const sortedRecent = recentSlice.map((b) => {
+        const st = (b.bookingStatus || 'PENDING').toUpperCase();
+        const vName = b.venueName || venueNameMap.get(String(b.venueId)) || `Venue #${b.venueId}`;
+        const cLabel = b.courtName || `Court #${b.courtId}`;
+        const playerLabel =
+          b.userName?.trim() ||
+          userNameMap.get(Number(b.userId)) ||
+          `Player #${b.userId}`;
+        return {
+          id: `BK-${b.id}`,
+          userLabel: st === 'BLOCKED' ? 'Maintenance Block' : playerLabel,
+          venue: `${vName} · ${cLabel}`,
+          time: `${b.bookingDate || '—'}, ${(b.startTime || '').slice(0, 5)} (${b.duration || 1} hr)`,
+          amount: Number(b.total || 0),
+          status: st,
+        };
+      });
 
       setLiveCounts({
         totalVenues: allVenuesById.size,

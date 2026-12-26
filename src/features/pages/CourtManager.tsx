@@ -11,7 +11,7 @@
 // Supports multiple court images upload via Cloudinary & http://localhost:3040/api/court/create
 // ============================================================================
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Layers,
   Plus,
@@ -167,8 +167,8 @@ export default function CourtManager({
   const filterAbortRef = useRef<AbortController | null>(null);
   const venuesRef = useRef<VenueItem[]>([]);
 
-  // Fetch courts from backend using active filters: venueId, categoryId, isActive, search
-  const fetchFilteredCourts = async (
+  // Fetch courts from backend using active filters: venueId, ownerId, categoryId, isActive, search
+  const fetchFilteredCourts = useCallback(async (
     vFilter = selectedVenueFilter,
     cFilter = selectedCategoryFilter,
     sFilter = statusFilter,
@@ -182,12 +182,17 @@ export default function CourtManager({
     try {
       const activeParam = sFilter === 'ALL' ? undefined : sFilter === 'ACTIVE';
       const venueParam = vFilter !== 'ALL' ? vFilter : undefined;
-      const categoryParam = cFilter !== 'ALL' ? cFilter : undefined;
+      const categoryParam =
+        cFilter !== 'ALL' && /^\d+$/.test(cFilter) && Number(cFilter) > 0
+          ? Number(cFilter)
+          : undefined;
       const searchParam = searchVal.trim() || undefined;
+      const ownerParam = isOwnerPanel && currentOwnerId ? currentOwnerId : undefined;
 
       const fetched = await fetchCourtsApi(
         {
           venueId: venueParam,
+          ownerId: ownerParam,
           categoryId: categoryParam,
           isActive: activeParam,
           search: searchParam,
@@ -197,26 +202,18 @@ export default function CourtManager({
 
       if (controller.signal.aborted) return;
 
-      if (isOwnerPanel) {
-        const currentVenues = venuesRef.current;
-        if (currentVenues.length > 0) {
-          const ownerVenueIds = new Set(currentVenues.map((v) => String(v.id)));
-          const scopedCourts = fetched.filter((c) => ownerVenueIds.has(String(c.venue_id)));
-          setCourts(scopedCourts);
-          if (onCourtsUpdated) {
-            onCourtsUpdated(scopedCourts.length);
-          }
-        } else {
-          setCourts(fetched);
-          if (onCourtsUpdated) {
-            onCourtsUpdated(fetched.length);
-          }
+      const venueMap = new Map(venuesRef.current.map((v) => [String(v.id), v.venue_name || v.name]));
+      const enriched = fetched.map((c) => {
+        const mappedName = venueMap.get(String(c.venue_id));
+        if (mappedName && (!c.venue_name || c.venue_name === 'Arena Ground')) {
+          return { ...c, venue_name: mappedName };
         }
-      } else {
-        setCourts(fetched);
-        if (onCourtsUpdated) {
-          onCourtsUpdated(fetched.length);
-        }
+        return c;
+      });
+
+      setCourts(enriched);
+      if (onCourtsUpdated) {
+        onCourtsUpdated(enriched.length);
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') return;
@@ -227,7 +224,14 @@ export default function CourtManager({
         setIsFiltering(false);
       }
     }
-  };
+  }, [currentOwnerId, isOwnerPanel, onCourtsUpdated, searchTerm, selectedCategoryFilter, selectedVenueFilter, statusFilter]);
+
+  // Abort any in-flight filter request when unmounting
+  useEffect(() => {
+    return () => {
+      filterAbortRef.current?.abort();
+    };
+  }, []);
 
   // Debounce backend query on any filter dropdown or search change (skip initial mount since loadData() handles it)
   useEffect(() => {
@@ -236,19 +240,34 @@ export default function CourtManager({
       return;
     }
     const timer = setTimeout(() => {
-      fetchFilteredCourts(selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm);
+      void fetchFilteredCourts(selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm);
     }, 250);
     return () => {
       clearTimeout(timer);
     };
-  }, [selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm]);
+  }, [selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm, fetchFilteredCourts]);
 
-  // Load venues, categories, and initial courts
-  const loadData = async () => {
+  // Load venues, categories, and courts (preserving active filters)
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
+      const ownerParam = isOwnerPanel && currentOwnerId ? currentOwnerId : undefined;
+      const activeParam = statusFilter === 'ALL' ? undefined : statusFilter === 'ACTIVE';
+      const venueParam = selectedVenueFilter !== 'ALL' ? selectedVenueFilter : undefined;
+      const categoryParam =
+        selectedCategoryFilter !== 'ALL' && /^\d+$/.test(selectedCategoryFilter) && Number(selectedCategoryFilter) > 0
+          ? Number(selectedCategoryFilter)
+          : undefined;
+      const searchParam = searchTerm.trim() || undefined;
+
       const [fetchedCourts, venuesRes, fetchedCategories] = await Promise.all([
-        fetchCourtsApi().catch(() => []),
+        fetchCourtsApi({
+          ownerId: ownerParam,
+          venueId: venueParam,
+          categoryId: categoryParam,
+          isActive: activeParam,
+          search: searchParam,
+        }).catch(() => []),
         fetchMyVenuesApi(true, currentOwnerId).catch(() => ({ data: [] })),
         view().catch(() => []),
       ]);
@@ -258,36 +277,35 @@ export default function CourtManager({
       setVenues(venueList);
       setCategories(fetchedCategories);
 
-      if (isOwnerPanel) {
-        const ownerVenueIds = new Set(venueList.map((v) => String(v.id)));
-        const scopedCourts = fetchedCourts.filter((c) => ownerVenueIds.has(String(c.venue_id)));
-        setCourts(scopedCourts);
-        if (onCourtsUpdated) {
-          onCourtsUpdated(scopedCourts.length);
+      const venueMap = new Map(venueList.map((v) => [String(v.id), v.venue_name || v.name]));
+      const enriched = fetchedCourts.map((c) => {
+        const mappedName = venueMap.get(String(c.venue_id));
+        if (mappedName && (!c.venue_name || c.venue_name === 'Arena Ground')) {
+          return { ...c, venue_name: mappedName };
         }
-      } else {
-        setCourts(fetchedCourts);
-        if (onCourtsUpdated) {
-          onCourtsUpdated(fetchedCourts.length);
-        }
+        return c;
+      });
+
+      setCourts(enriched);
+      if (onCourtsUpdated) {
+        onCourtsUpdated(enriched.length);
       }
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentOwnerId, isOwnerPanel, onCourtsUpdated, searchTerm, selectedCategoryFilter, selectedVenueFilter, statusFilter]);
 
   useEffect(() => {
-    loadData();
+    const id = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(id);
+    // Initial load only; subsequent filter changes use debounced fetchFilteredCourts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Filtered courts computation
+  // Filtered courts computation (mirrors backend filters to prevent stale flash during debounce)
   const filteredCourts = courts.filter((crt) => {
-    // Only show courts that belong to this owner's venues
-    if (isOwnerPanel) {
-      const ownerVenueIds = new Set(venues.map((v) => String(v.id)));
-      if (!ownerVenueIds.has(String(crt.venue_id))) return false;
-    }
-
     // Status Filter
     if (statusFilter !== 'ALL' && crt.status !== statusFilter) return false;
 
@@ -296,7 +314,7 @@ export default function CourtManager({
       return false;
     }
 
-    // Category Filter
+    // Sports Category Filter
     if (selectedCategoryFilter !== 'ALL' && String(crt.category_id) !== String(selectedCategoryFilter)) {
       return false;
     }
@@ -304,9 +322,11 @@ export default function CourtManager({
     // Search Query
     if (searchTerm.trim()) {
       const query = searchTerm.toLowerCase();
+      const matchedCatObj = categories.find((c) => String(c.id) === String(crt.category_id));
+      const catName = matchedCatObj?.category_name || matchedCatObj?.name || crt.category_name || '';
       const matchName = (crt.court_name || crt.courtNumber || '').toLowerCase().includes(query);
       const matchVenue = (crt.venue_name || crt.turfName || '').toLowerCase().includes(query);
-      const matchCat = (crt.category_name || '').toLowerCase().includes(query);
+      const matchCat = catName.toLowerCase().includes(query);
       const matchSurface = (crt.surface_type || '').toLowerCase().includes(query);
       const matchDesc = (crt.description || '').toLowerCase().includes(query);
       return matchName || matchVenue || matchCat || matchSurface || matchDesc;
@@ -315,6 +335,19 @@ export default function CourtManager({
     return true;
   });
 
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    selectedVenueFilter !== 'ALL' ||
+    selectedCategoryFilter !== 'ALL' ||
+    statusFilter !== 'ALL';
+
+  const handleResetFilters = () => {
+    setSelectedVenueFilter('ALL');
+    setSelectedCategoryFilter('ALL');
+    setStatusFilter('ALL');
+    setSearchTerm('');
+  };
+
   // Open Add Modal
   const handleOpenAdd = () => {
     if (isOwnerPanel && venues.length === 0) {
@@ -322,14 +355,14 @@ export default function CourtManager({
       return;
     }
     const defaultVenue = venues[0];
-    const defaultCat = categories[0];
-    const catName = defaultCat ? (defaultCat.category_name || defaultCat.name) : 'Box Cricket';
+    const defaultCat = categories.find((c) => c.active !== false && c.is_active !== false) || categories[0];
+    const catName = defaultCat ? (defaultCat.category_name || defaultCat.name || '') : '';
     setFormData({
       ...initialForm,
-      venue_id: defaultVenue ? String(defaultVenue.id) : '1',
-      venue_name: defaultVenue ? (defaultVenue.venue_name || defaultVenue.name) : 'Apex Arena Ground',
-      category_id: defaultCat ? String(defaultCat.id) : 'cat-1',
-      category_name: catName || 'Box Cricket',
+      venue_id: defaultVenue ? String(defaultVenue.id) : '',
+      venue_name: defaultVenue ? (defaultVenue.venue_name || defaultVenue.name) : '',
+      category_id: defaultCat ? String(defaultCat.id) : '',
+      category_name: catName,
     });
     setEditingCourt(null);
     setShowAddCategoryInline(false);
@@ -597,25 +630,45 @@ export default function CourtManager({
             </div>
           )}
 
-          {/* Category Filter Dropdown */}
+          {/* Sports Category Filter Dropdown (backed by courts.category_id -> categories.id) */}
           {categories.length > 0 && (
             <div className={`flex items-center gap-1.5 border rounded-[8px] px-3 text-[13px] ${
               isLight ? 'py-1.5 bg-white border-slate-200 shadow-xs' : 'h-10 bg-[#18181B] border-[#27272A] hover:border-[#3F3F46]'
             }`}>
               <Tag className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-[#A1A1AA]'}`} />
               <select
+                aria-label="Filter by sports category"
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                className={`bg-transparent outline-none cursor-pointer max-w-[130px] truncate ${isLight ? 'font-bold text-slate-700' : 'font-medium text-[#E4E4E7]'}`}
+                className={`bg-transparent outline-none cursor-pointer max-w-[150px] truncate ${isLight ? 'font-bold text-slate-700' : 'font-medium text-[#E4E4E7]'}`}
               >
                 <option value="ALL" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>All Sports</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={String(c.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
-                    {c.category_name || c.name}
-                  </option>
-                ))}
+                {categories.map((c) => {
+                  const isInactive = c.active === false || c.is_active === false;
+                  const label = `${c.category_name || c.name || `Sport #${c.id}`}${isInactive ? ' (Inactive)' : ''}`;
+                  return (
+                    <option key={c.id} value={String(c.id)} className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>
+                      {label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
+          )}
+
+          {/* Clear Active Filters Button */}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className={`px-3 rounded-[8px] border text-[12px] font-semibold transition-colors cursor-pointer ${
+                isLight
+                  ? 'py-2 bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                  : 'h-10 bg-[#18181B] border-[#27272A] text-[#A1A1AA] hover:text-[#FAFAFA] hover:border-[#3F3F46]'
+              }`}
+            >
+              Clear
+            </button>
           )}
 
           {/* Refresh Button */}
@@ -706,7 +759,7 @@ export default function CourtManager({
           <Layers className={`w-9 h-9 mx-auto ${isLight ? 'text-emerald-600' : 'text-[#62626B]'}`} />
           <h3 className={`text-[15px] font-medium ${isLight ? 'text-slate-800 font-bold' : 'text-[#FAFAFA]'}`}>No Courts Found</h3>
           <p className={`text-[13px] max-w-sm mx-auto ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
-            {searchTerm || selectedCategoryFilter !== 'ALL' || selectedVenueFilter !== 'ALL' || statusFilter !== 'ALL'
+            {hasActiveFilters
               ? 'No courts match your selected filters. Try resetting a dropdown or search term.'
               : 'Click "Add New Court" above to configure your first playing turf or ground.'}
           </p>

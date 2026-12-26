@@ -160,9 +160,12 @@ export const fetchCourtsApi = async (
       } else if (params.owner_id) {
         qp.append('ownerId', String(params.owner_id));
       }
-      const catId = params.categoryId ?? params.category_id;
-      if (catId !== undefined && catId !== null && String(catId) !== 'ALL' && String(catId).trim() !== '') {
-        qp.append('categoryId', String(catId));
+      const rawCatId = params.categoryId ?? params.category_id;
+      if (rawCatId !== undefined && rawCatId !== null && String(rawCatId) !== 'ALL' && /^\d+$/.test(String(rawCatId).trim())) {
+        const numericCatId = Number(rawCatId);
+        if (numericCatId > 0) {
+          qp.append('categoryId', String(numericCatId));
+        }
       }
       if (params.isActive !== undefined) {
         qp.append('isActive', String(params.isActive));
@@ -217,6 +220,55 @@ export const fetchCourtsApi = async (
   const result = await response.json();
   const rawList = Array.isArray(result) ? result : result.data || [];
 
+  return Array.isArray(rawList) ? rawList.map(normalizeCourt) : [];
+};
+
+/**
+ * 1b. Fetch Courts Filtered by Sports Category
+ * Endpoint: GET /api/courts/category/{categoryId}
+ */
+export const fetchCourtsByCategoryApi = async (
+  categoryId: string | number,
+  params?: Omit<CourtFilterParams, 'categoryId' | 'category_id'>,
+  options?: { signal?: AbortSignal }
+): Promise<CourtItem[]> => {
+  const numericCatId = Number(categoryId);
+  if (!Number.isInteger(numericCatId) || numericCatId <= 0) {
+    throw new Error('Invalid sports category ID');
+  }
+
+  const qp = new URLSearchParams();
+  if (params?.venueId && params.venueId !== 'ALL') {
+    qp.append('venueId', String(params.venueId));
+  }
+  if (params?.ownerId) {
+    qp.append('ownerId', String(params.ownerId));
+  } else if (params?.owner_id) {
+    qp.append('ownerId', String(params.owner_id));
+  }
+  if (params?.isActive !== undefined) {
+    qp.append('isActive', String(params.isActive));
+  }
+  if (params?.search && params.search.trim()) {
+    qp.append('search', params.search.trim());
+  }
+
+  const qs = qp.toString();
+  const url = `${baseUrl.venue}/api/courts/category/${numericCatId}${qs ? `?${qs}` : ''}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: getCourtAuthHeaders(false),
+    signal: options?.signal,
+  });
+
+  if (!response.ok) {
+    const errorJson = await response.json().catch(() => ({}));
+    throw new Error(getErrorMessage(errorJson, 'Failed to fetch courts by sport category'));
+  }
+
+  const result = await response.json();
+  const rawList = Array.isArray(result) ? result : result.data || [];
   return Array.isArray(rawList) ? rawList.map(normalizeCourt) : [];
 };
 

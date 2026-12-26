@@ -24,7 +24,7 @@ import {
   type BackendBookingItem
 } from '../services/bookingService';
 import { fetchMyVenuesApi } from '../services/venueService';
-import { getCurrentUserId, isOwner } from '../services/authService';
+import { getCurrentUserId, isOwner, fetchUserNamesMapApi } from '../services/authService';
 import CommonLoadingBar from '../../Components/Common/CommonLoadingBar';
 
 export default function OwnerPayouts() {
@@ -56,8 +56,21 @@ export default function OwnerPayouts() {
       setVenueNameMap(map);
 
       const summary = await fetchOwnerSummaryApi(venueIds);
+      const todayRows = summary.upcomingToday || [];
+      const missingIds = todayRows
+        .filter((m) => (m.bookingStatus || '').toUpperCase() !== 'BLOCKED' && !m.userName?.trim())
+        .map((m) => Number(m.userId));
+      const userNameMap = missingIds.length > 0
+        ? await fetchUserNamesMapApi(missingIds)
+        : new Map<number, string>();
+
       setNotifications(summary.notifications || []);
-      setUpcomingToday(summary.upcomingToday || []);
+      setUpcomingToday(
+        todayRows.map((m) => ({
+          ...m,
+          userName: m.userName?.trim() || userNameMap.get(Number(m.userId)) || undefined,
+        }))
+      );
       setPayoutSummary(
         summary.payoutSummary || {
           totalGrossRevenue: 0,
@@ -178,7 +191,7 @@ export default function OwnerPayouts() {
                     <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                       <Clock className="w-3 h-3 text-emerald-600" />
                       <span>
-                        {m.startTime} ({m.duration || 1} hr) · Player #{m.userId}
+                        {m.startTime} ({m.duration || 1} hr) · {m.userName || `Player #${m.userId}`}
                       </span>
                     </div>
                   </div>

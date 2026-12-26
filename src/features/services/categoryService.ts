@@ -9,6 +9,8 @@ export interface CategoryItem {
   id: string | number;
   category_name?: string;
   name?: string;
+  active?: boolean;
+  is_active?: boolean;
   created_at?: string;
 }
 

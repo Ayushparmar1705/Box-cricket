@@ -350,3 +350,54 @@ export const isAdmin = (): boolean => {
   return roles.some((r) => r.includes('ADMIN'));
 };
 
+const userNameCache = new Map<number, string>();
+
+/**
+ * Fetches and caches display names for a set of user IDs via auth-service.
+ * Used as a fallback for legacy bookings created before userName was persisted.
+ */
+export const fetchUserNamesMapApi = async (userIds: number[]): Promise<Map<number, string>> => {
+  const result = new Map<number, string>();
+  const uniqueIds = Array.from(new Set(userIds.filter((id) => Number.isFinite(id) && id > 0)));
+  const missingIds: number[] = [];
+
+  uniqueIds.forEach((id) => {
+    const cached = userNameCache.get(id);
+    if (cached) {
+      result.set(id, cached);
+    } else {
+      missingIds.push(id);
+    }
+  });
+
+  const token = getValidToken();
+  if (!token || missingIds.length === 0) {
+    return result;
+  }
+
+  await Promise.all(
+    missingIds.map(async (id) => {
+      try {
+        const res = await fetch(`${Api.auth}/api/users/${id}`, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        const resolvedName = String(data?.name || data?.fullName || '').trim();
+        if (resolvedName) {
+          userNameCache.set(id, resolvedName);
+          result.set(id, resolvedName);
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    })
+  );
+
+  return result;
+};
+

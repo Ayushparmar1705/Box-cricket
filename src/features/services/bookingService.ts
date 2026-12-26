@@ -3,6 +3,7 @@ import baseUrl from '../../api/Api';
 export interface BackendBookingItem {
   id: number;
   userId: number;
+  userName?: string;
   venueId: number;
   courtId: number;
   venueName?: string;
@@ -59,6 +60,7 @@ export const cancelBookingApi = async (
 
 export interface OwnerSlotBlockPayload {
   userId: number;
+  userName?: string;
   venueId: number;
   courtId: number;
   bookingDate: string; // YYYY-MM-DD
@@ -88,6 +90,8 @@ export interface OwnerNotificationItem {
   bookingId: number;
   venueId: number;
   courtId: number;
+  userId?: number;
+  userName?: string;
   status: string;
   amount: number;
   bookingDate: string;

@@ -35,7 +35,7 @@ import {
 } from 'recharts';
 
 // Services
-import { type UserProfile, getCurrentUserId, isOwner } from '../services/authService';
+import { type UserProfile, getCurrentUserId, isOwner, fetchUserNamesMapApi } from '../services/authService';
 import { fetchMyVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchCourtsApi, type CourtItem } from '../services/courtService';
 import { fetchAllBookingsApi } from '../services/bookingService';
@@ -244,11 +244,24 @@ export default function OwnerDashboard() {
             return Number(b.id || 0) - Number(a.id || 0);
           });
 
-          const mapped = sortedBookings.slice(0, 6).map((b) => {
+          const recentSlice = sortedBookings.slice(0, 6);
+          const missingIds = recentSlice
+            .filter((b) => (b.bookingStatus || '').toUpperCase() !== 'BLOCKED' && !b.userName?.trim())
+            .map((b) => Number(b.userId));
+          const userNameMap = missingIds.length > 0
+            ? await fetchUserNamesMapApi(missingIds)
+            : new Map<number, string>();
+
+          const mapped = recentSlice.map((b) => {
             const st = (b.bookingStatus || 'PENDING').toUpperCase();
+            const resolvedPlayer =
+              b.userName?.trim() ||
+              userNameMap.get(Number(b.userId)) ||
+              b.cancellationReason ||
+              `Player #${b.userId}`;
             return {
               id: `#${b.id}`,
-              playerName: st === 'BLOCKED' ? 'Maintenance Block' : b.cancellationReason || `Player #${b.userId}`,
+              playerName: st === 'BLOCKED' ? 'Maintenance Block' : resolvedPlayer,
               turfName: `${b.venueName || venueMap.get(String(b.venueId)) || `Venue #${b.venueId}`} (${b.courtName || `Court #${b.courtId}`})`,
               date: b.bookingDate || '—',
               timeSlot: `${b.startTime || ''} (${b.duration || 1} hr)`,
