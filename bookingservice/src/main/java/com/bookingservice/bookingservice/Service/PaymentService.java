@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -24,15 +25,22 @@ public class PaymentService {
     private final PaymentRepositry paymentRepositry;
     private final BookingRepositry bookingRepositry;
 
-    @Value("${RAZORPAY_API_KEY}")
+    @Value("${RAZORPAY_API_KEY:}")
     private String razorpayKeyId;
 
-    @Value("${RAZORPAY_API_SECRET}")
+    @Value("${RAZORPAY_API_SECRET:}")
     private String razorpayKeySecret;
 
     public PaymentService(PaymentRepositry paymentRepositry, BookingRepositry bookingRepositry) {
         this.paymentRepositry = paymentRepositry;
         this.bookingRepositry = bookingRepositry;
+    }
+
+    private void ensureRazorpayConfigured() {
+        if (razorpayKeyId == null || razorpayKeyId.isBlank()
+                || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
+            throw new IllegalStateException("Razorpay API credentials are not configured on the server");
+        }
     }
 
     /**
@@ -41,6 +49,8 @@ public class PaymentService {
      */
     public Map<String, Object> createOrder(int bookingId, BigDecimal amount) {
         try {
+            ensureRazorpayConfigured();
+
             BookingModel booking = bookingRepositry.findById(bookingId)
                     .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
 
@@ -76,9 +86,11 @@ public class PaymentService {
             Order order = razorpayClient.orders.create(orderRequest);
             String razorpayOrderId = order.get("id");
 
-            // Reuse existing pending payment record for this booking if retrying, avoiding duplicate rows
-            PaymentModel payment = paymentRepositry.findByBookingId(bookingId)
+            // Reuse latest non-SUCCESS payment record for this booking (safe even if legacy duplicates exist)
+            List<PaymentModel> existingPayments = paymentRepositry.findAllByBookingIdOrderByPaymentIdDesc(bookingId);
+            PaymentModel payment = existingPayments.stream()
                     .filter(existing -> !"SUCCESS".equalsIgnoreCase(existing.getPaymentStatus()))
+                    .findFirst()
                     .orElseGet(PaymentModel::new);
             payment.setBookingId(bookingId);
             payment.setRazorpayOrderId(razorpayOrderId);
@@ -98,7 +110,7 @@ public class PaymentService {
             return response;
 
         } catch (Exception e) {
-            throw new RuntimeException("Error creating Razorpay order: " + e.getMessage());
+            throw new RuntimeException("Error creating Razorpay order: " + e.getMessage(), e);
         }
     }
 
@@ -115,6 +127,8 @@ public class PaymentService {
                 return false;
             }
 
+            ensureRazorpayConfigured();
+
             // Prepare verification JSON
             JSONObject options = new JSONObject();
             options.put("razorpay_order_id", razorpayOrderId);
@@ -124,34 +138,50 @@ public class PaymentService {
             // Verify Signature using Razorpay SDK
             boolean isValid = Utils.verifyPaymentSignature(options, razorpayKeySecret);
 
-            if (isValid) {
-                // Update Payment Status in Database
-                PaymentModel payment = paymentRepositry.findByRazorpayOrderId(razorpayOrderId)
-                        .orElseThrow(() -> new RuntimeException("Payment record not found for order: " + razorpayOrderId));
+            if (!isValid) {
+                return false;
+            }
 
-                BookingModel booking = bookingRepositry.findById(payment.getBookingId()).orElse(null);
-                if (booking != null && "CANCELLED".equalsIgnoreCase(booking.getBookingStatus())) {
-                    throw new RuntimeException("Cannot verify payment for an already cancelled booking");
-                }
+            // Look up latest matching payment record safely
+            List<PaymentModel> matches = paymentRepositry.findAllByRazorpayOrderIdOrderByPaymentIdDesc(razorpayOrderId);
+            PaymentModel payment = matches.stream()
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Payment record not found for order: " + razorpayOrderId));
 
-                payment.setRazorpayPaymentId(razorpayPaymentId);
-                payment.setPaymentStatus("SUCCESS");
-                payment.setPaidAt(LocalDateTime.now());
-                paymentRepositry.save(payment);
+            BookingModel booking = bookingRepositry.findById(payment.getBookingId()).orElse(null);
+            if (booking != null && "CANCELLED".equalsIgnoreCase(booking.getBookingStatus())) {
+                throw new RuntimeException("Cannot verify payment for an already cancelled booking");
+            }
 
-                if (booking != null) {
+            // Idempotent handling if callback/client retries verification for the same payment
+            if ("SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())
+                    && razorpayPaymentId.equals(payment.getRazorpayPaymentId())) {
+                if (booking != null && !"CONFIRMED".equalsIgnoreCase(booking.getBookingStatus())
+                        && !"CHECKED_IN".equalsIgnoreCase(booking.getBookingStatus())) {
                     booking.setBookingStatus("CONFIRMED");
                     booking.setPaymentStatus("SUCCESS");
                     bookingRepositry.save(booking);
                 }
-
                 return true;
-            } else {
-                return false;
             }
 
+            payment.setRazorpayPaymentId(razorpayPaymentId);
+            payment.setPaymentStatus("SUCCESS");
+            payment.setPaidAt(LocalDateTime.now());
+            paymentRepositry.save(payment);
+
+            if (booking != null) {
+                if (!"CHECKED_IN".equalsIgnoreCase(booking.getBookingStatus())) {
+                    booking.setBookingStatus("CONFIRMED");
+                }
+                booking.setPaymentStatus("SUCCESS");
+                bookingRepositry.save(booking);
+            }
+
+            return true;
+
         } catch (Exception e) {
-            throw new RuntimeException("Error verifying Razorpay payment: " + e.getMessage());
+            throw new RuntimeException("Error verifying Razorpay payment: " + e.getMessage(), e);
         }
     }
 }

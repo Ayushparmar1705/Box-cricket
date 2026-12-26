@@ -1,5 +1,6 @@
 package com.bookingservice.bookingservice;
 
+import com.bookingservice.bookingservice.Controller.PaymentController;
 import com.bookingservice.bookingservice.Model.BookingModel;
 import com.bookingservice.bookingservice.Repositry.BookingRepositry;
 import com.bookingservice.bookingservice.Repositry.PaymentRepositry;
@@ -163,5 +164,109 @@ class BookingAndPaymentServiceUnitTest {
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> paymentService.createOrder(55, new BigDecimal("800")));
         assertTrue(ex.getMessage().contains("not eligible"));
+    }
+
+    @Test
+    void handleRazorpayCallback_handlesFailedRedirectGracefullyWithoutMissingParamsError() {
+        PaymentController controller = new PaymentController(paymentService);
+        var response = controller.handleRazorpayCallback(Map.of(
+                "bookingId", "42",
+                "error[code]", "BAD_REQUEST_ERROR",
+                "error[description]", "Payment was cancelled by bank"
+        ));
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("PAYMENT_FAILED"));
+        assertTrue(response.getBody().contains("Payment was cancelled by bank"));
+    }
+
+    @Test
+    void getCheckoutPage_rendersValidHtmlWithCallbackRedirectAndEscapesInput() {
+        PaymentController controller = new PaymentController(paymentService);
+        org.springframework.mock.web.MockHttpServletRequest req =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/payments/checkout");
+        req.addHeader("X-Forwarded-Proto", "https");
+        req.addHeader("X-Forwarded-Host", "backend-booking-service-m0t4.onrender.com");
+
+        var response = controller.getCheckoutPage(
+                req,
+                42,
+                "order_test_123",
+                120000L,
+                "rzp_test_key",
+                "mobileapp://payment-success",
+                "</script><script>alert(1)</script>",
+                "Ayush",
+                "ayush@example.com",
+                "+91 98765 43210");
+
+        assertEquals(200, response.getStatusCode().value());
+        String html = response.getBody();
+        assertNotNull(html);
+        assertTrue(html.contains("</style>"));
+        assertTrue(html.contains("<body>"));
+        assertTrue(html.contains("rzp_test_key"));
+        assertTrue(html.contains("order_test_123"));
+        assertTrue(html.contains("https://backend-booking-service-m0t4.onrender.com/api/payments/callback?bookingId=42"));
+        assertTrue(html.contains("redirect: true"));
+        assertTrue(html.contains("webview_intent: true"));
+        assertTrue(html.contains("9876543210"));
+        assertFalse(html.contains("\"handler\""));
+        assertFalse(html.contains("handler:"));
+        assertFalse(html.contains("</script><script>alert(1)"));
+    }
+
+    @Test
+    void handleRazorpayCallback_returnsPaymentFailedHtmlWhenVerificationThrows() {
+        PaymentService mockPaymentService = mock(PaymentService.class);
+        when(mockPaymentService.verifyPayment("order_1", "pay_1", "sig_1"))
+                .thenThrow(new RuntimeException("Cannot verify payment for an already cancelled booking"));
+
+        PaymentController controller = new PaymentController(mockPaymentService);
+        var response = controller.handleRazorpayCallback(Map.of(
+                "bookingId", "99",
+                "razorpay_order_id", "order_1",
+                "razorpay_payment_id", "pay_1",
+                "razorpay_signature", "sig_1"
+        ));
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("PAYMENT_FAILED"));
+        assertTrue(response.getBody().contains("Cannot verify payment for an already cancelled booking"));
+    }
+
+    @Test
+    void handleRazorpayCallback_returnsPaymentSuccessWithBookingIdAndRedirect() {
+        PaymentService mockPaymentService = mock(PaymentService.class);
+        when(mockPaymentService.verifyPayment("order_ok", "pay_ok", "sig_ok")).thenReturn(true);
+
+        PaymentController controller = new PaymentController(mockPaymentService);
+        var response = controller.handleRazorpayCallback(Map.of(
+                "bookingId", "77",
+                "redirectUrl", "mobileapp://payment-success",
+                "razorpay_order_id", "order_ok",
+                "razorpay_payment_id", "pay_ok",
+                "razorpay_signature", "sig_ok"
+        ));
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("PAYMENT_SUCCESS"));
+        assertTrue(response.getBody().contains("var bookingId = 77;"));
+        assertTrue(response.getBody().contains("mobileapp://payment-success?bookingId=77"));
+    }
+
+    @Test
+    void createOrder_handlesMissingAmountFieldInController() {
+        PaymentService mockPaymentService = mock(PaymentService.class);
+        when(mockPaymentService.createOrder(12, BigDecimal.ZERO))
+                .thenReturn(Map.of("orderId", "order_12", "amount", 100000L, "keyId", "rzp_test_1"));
+
+        PaymentController controller = new PaymentController(mockPaymentService);
+        var response = controller.createOrder(Map.of("bookingId", 12));
+
+        assertEquals(200, response.getStatusCode().value());
     }
 }
