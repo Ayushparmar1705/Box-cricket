@@ -5,6 +5,8 @@ export interface BackendBookingItem {
   userId: number;
   venueId: number;
   courtId: number;
+  venueName?: string;
+  courtName?: string;
   bookingDate: string;
   startTime: string;
   duration: number;

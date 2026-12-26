@@ -186,12 +186,13 @@ export const fetchCourtsApi = async (
     }
   }
 
-  // If ownerId was not passed in params, check if logged in as an OWNER
+  // If ownerId was not passed in params, scope to owner only for non-admin OWNER accounts
   if (!qp.has('ownerId')) {
     try {
       const storedUserId = localStorage.getItem('userId') || localStorage.getItem('user_id');
-      const roles = localStorage.getItem('roles') || '';
-      if (storedUserId && roles.includes('OWNER')) {
+      const roles = (localStorage.getItem('roles') || '').toUpperCase();
+      const isAdminRole = roles.includes('SUPER_ADMIN') || roles.includes('SUPERADMIN') || roles.includes('ADMIN');
+      if (storedUserId && roles.includes('OWNER') && !isAdminRole) {
         qp.append('ownerId', String(storedUserId));
       }
     } catch {

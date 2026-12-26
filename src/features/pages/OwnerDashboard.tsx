@@ -70,6 +70,13 @@ interface StatusChartPoint {
   color: string;
 }
 
+const toLocalIsoDate = (date: Date): string => {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 // ============================================================================
 // DASHBOARD COMPONENT — Only dashboard UI, no sidebar/header/layout
 // ============================================================================
@@ -111,7 +118,7 @@ export default function OwnerDashboard() {
         const ownerId = isOwner() ? getCurrentUserId() : null;
         const [venuesRes, courtsRes, bookingsRes] = await Promise.all([
           fetchMyVenuesApi(true, ownerId).catch(() => ({ data: [] })),
-          fetchCourtsApi().catch(() => []),
+          fetchCourtsApi(ownerId ? { ownerId } : undefined).catch(() => []),
           fetchAllBookingsApi().catch(() => []),
         ]);
         const venueList = Array.isArray(venuesRes) ? venuesRes : (venuesRes?.data || []);
@@ -131,23 +138,23 @@ export default function OwnerDashboard() {
           const venueMap = new Map<string, string>();
           venueList.forEach((v: any) => venueMap.set(String(v.id), v.venue_name || v.name || `Venue #${v.id}`));
 
-          const ownerBookings = ownerId && ownerVenueIds.size > 0
+          const ownerBookings = ownerId
             ? bookingsRes.filter((b) => ownerVenueIds.has(String(b.venueId)))
             : bookingsRes;
 
           setTotalBookingsCount(ownerBookings.length);
-          const rev = ownerBookings.reduce(
-            (sum, b) => (b.bookingStatus?.toUpperCase() !== 'CANCELLED' ? sum + Number(b.total || 0) : sum),
-            0
-          );
+          const rev = ownerBookings.reduce((sum, b) => {
+            const st = (b.bookingStatus || '').toUpperCase();
+            return st === 'CONFIRMED' || st === 'CHECKED_IN' ? sum + Number(b.total || 0) : sum;
+          }, 0);
           setTotalRevenueAmount(rev);
 
-          // ── 1. Build Last 7 Days Weekly Chart Data from Live Bookings ──
+          // ── 1. Build Last 7 Days Weekly Chart Data from Live Bookings (local dates) ──
+          const now = new Date();
           const last7Days: { iso: string; label: string; revenue: number; slots: number }[] = [];
           for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            const iso = d.toISOString().split('T')[0];
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const iso = toLocalIsoDate(d);
             const label = d.toLocaleDateString('en-IN', { weekday: 'short' });
             last7Days.push({ iso, label, revenue: 0, slots: 0 });
           }
@@ -163,38 +170,42 @@ export default function OwnerDashboard() {
             });
           });
 
-          const statusCounts = { CONFIRMED: 0, PENDING: 0, BLOCKED: 0, CANCELLED: 0 };
+          const statusCounts = { CONFIRMED: 0, CHECKED_IN: 0, PENDING: 0, BLOCKED: 0, CANCELLED: 0 };
           const hourFreq = new Map<string, number>();
-          let totalHours = 0;
+          let settledHours = 0;
 
           ownerBookings.forEach((b) => {
             const st = (b.bookingStatus || 'PENDING').toUpperCase();
             const amt = Number(b.total || 0);
+            const isSettled = st === 'CONFIRMED' || st === 'CHECKED_IN';
 
             if (st === 'CONFIRMED') statusCounts.CONFIRMED += 1;
+            else if (st === 'CHECKED_IN') statusCounts.CHECKED_IN += 1;
             else if (st === 'BLOCKED') statusCounts.BLOCKED += 1;
             else if (st === 'CANCELLED') statusCounts.CANCELLED += 1;
             else statusCounts.PENDING += 1;
 
             if (st !== 'CANCELLED' && st !== 'BLOCKED') {
-              totalHours += Number(b.duration || 1);
-
               const dayBucket = last7Days.find((d) => d.iso === b.bookingDate);
               if (dayBucket) {
-                dayBucket.revenue += amt;
+                if (isSettled) dayBucket.revenue += amt;
                 dayBucket.slots += 1;
               }
 
               const vEntry = venueStats.get(String(b.venueId));
               if (vEntry) {
-                vEntry.revenue += amt;
+                if (isSettled) vEntry.revenue += amt;
                 vEntry.bookings += 1;
+              }
+
+              if (b.startTime) {
+                const hr = b.startTime.slice(0, 5);
+                hourFreq.set(hr, (hourFreq.get(hr) || 0) + 1);
               }
             }
 
-            if (b.startTime) {
-              const hr = b.startTime.slice(0, 5);
-              hourFreq.set(hr, (hourFreq.get(hr) || 0) + 1);
+            if (isSettled) {
+              settledHours += Number(b.duration || 1);
             }
           });
 
@@ -203,6 +214,7 @@ export default function OwnerDashboard() {
           setStatusChartData(
             [
               { name: 'Confirmed', value: statusCounts.CONFIRMED, color: '#10b981' },
+              { name: 'Checked In', value: statusCounts.CHECKED_IN, color: '#3b82f6' },
               { name: 'Pending', value: statusCounts.PENDING, color: '#f59e0b' },
               { name: 'Blocked', value: statusCounts.BLOCKED, color: '#64748b' },
               { name: 'Cancelled', value: statusCounts.CANCELLED, color: '#f43f5e' },
@@ -217,19 +229,27 @@ export default function OwnerDashboard() {
               topHour = hr;
             }
           });
+          const settledCount = statusCounts.CONFIRMED + statusCounts.CHECKED_IN;
           const confPct =
             ownerBookings.length > 0
-              ? `${Math.round((statusCounts.CONFIRMED / ownerBookings.length) * 100)}%`
+              ? `${Math.round((settledCount / ownerBookings.length) * 100)}%`
               : '0%';
-          const avgHr = totalHours > 0 ? Math.round(rev / totalHours) : 0;
+          const avgHr = settledHours > 0 ? Math.round(rev / settledHours) : 0;
           setLiveInsights({ peakHour: topHour, confirmedRate: confPct, avgRatePerHour: avgHr });
 
-          const mapped = ownerBookings.slice(0, 6).map((b) => {
+          const sortedBookings = [...ownerBookings].sort((a, b) => {
+            const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            if (tB !== tA) return tB - tA;
+            return Number(b.id || 0) - Number(a.id || 0);
+          });
+
+          const mapped = sortedBookings.slice(0, 6).map((b) => {
             const st = (b.bookingStatus || 'PENDING').toUpperCase();
             return {
               id: `#${b.id}`,
               playerName: st === 'BLOCKED' ? 'Maintenance Block' : b.cancellationReason || `Player #${b.userId}`,
-              turfName: `${venueMap.get(String(b.venueId)) || `Venue #${b.venueId}`} (Court #${b.courtId})`,
+              turfName: `${b.venueName || venueMap.get(String(b.venueId)) || `Venue #${b.venueId}`} (${b.courtName || `Court #${b.courtId}`})`,
               date: b.bookingDate || '—',
               timeSlot: `${b.startTime || ''} (${b.duration || 1} hr)`,
               amount: Number(b.total || 0),
@@ -708,14 +728,16 @@ export default function OwnerDashboard() {
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${b.status === 'CONFIRMED'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : b.status === 'PENDING'
-                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                            : b.status === 'BLOCKED'
-                              ? 'bg-slate-100 text-slate-700 border border-slate-300'
-                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          : b.status === 'CHECKED_IN'
+                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                            : b.status === 'PENDING'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : b.status === 'BLOCKED'
+                                ? 'bg-slate-100 text-slate-700 border border-slate-300'
+                                : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                       >
-                        {b.status}
+                        {b.status.replace('_', ' ')}
                       </span>
                     </td>
                   </tr>
