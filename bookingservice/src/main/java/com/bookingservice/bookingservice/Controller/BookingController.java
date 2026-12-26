@@ -2,6 +2,7 @@ package com.bookingservice.bookingservice.Controller;
 
 import com.bookingservice.bookingservice.Model.BookingModel;
 import com.bookingservice.bookingservice.Service.BookingService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -21,10 +22,9 @@ public class BookingController {
 
     // 1. Create a new booking
     @PostMapping
-    public ResponseEntity<?> createBooking(@RequestBody BookingModel booking) {
+    public ResponseEntity<?> createBooking(@RequestBody BookingModel booking, HttpServletRequest request) {
         try {
-            System.out.println("Booking controller = " + booking.toString());
-            BookingModel savedBooking = bookingService.createBooking(booking);
+            BookingModel savedBooking = bookingService.createBooking(booking, request.getHeader("Authorization"));
             return new ResponseEntity<>(savedBooking, HttpStatus.CREATED);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -35,9 +35,10 @@ public class BookingController {
     @PostMapping("/owner-block")
     public ResponseEntity<?> createOwnerSlotBlock(
             @RequestBody BookingModel booking,
-            @RequestParam(defaultValue = "WALK_IN") String type) {
+            @RequestParam(defaultValue = "WALK_IN") String type,
+            HttpServletRequest request) {
         try {
-            BookingModel saved = bookingService.createOwnerSlotBlock(booking, type);
+            BookingModel saved = bookingService.createOwnerSlotBlock(booking, type, request.getHeader("Authorization"));
             return new ResponseEntity<>(saved, HttpStatus.CREATED);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -46,15 +47,15 @@ public class BookingController {
 
     // 2. Get all bookings
     @GetMapping
-    public ResponseEntity<List<BookingModel>> getAllBookings() {
-        return ResponseEntity.ok(bookingService.getAllBookings());
+    public ResponseEntity<List<BookingModel>> getAllBookings(HttpServletRequest request) {
+        return ResponseEntity.ok(bookingService.getAllBookings(request.getHeader("Authorization")));
     }
 
     // 3. Get single booking by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getBookingById(@PathVariable int id) {
+    public ResponseEntity<?> getBookingById(@PathVariable int id, HttpServletRequest request) {
         try {
-            return ResponseEntity.ok(bookingService.getBookingById(id));
+            return ResponseEntity.ok(bookingService.getBookingById(id, request.getHeader("Authorization")));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         }
@@ -71,8 +72,8 @@ public class BookingController {
 
     // 5. Get bookings by user ID
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<BookingModel>> getUserBookings(@PathVariable int userId) {
-        return ResponseEntity.ok(bookingService.getBookingsByUserId(userId));
+    public ResponseEntity<List<BookingModel>> getUserBookings(@PathVariable int userId, HttpServletRequest request) {
+        return ResponseEntity.ok(bookingService.getBookingsByUserId(userId, request.getHeader("Authorization")));
     }
 
     // 6. Cancel a booking
@@ -91,8 +92,9 @@ public class BookingController {
     // 7. Owner Notifications, Upcoming Matches Today & Per-Venue Payout Summary
     @GetMapping("/owner-summary")
     public ResponseEntity<?> getOwnerSummary(
-            @RequestParam(required = false) List<Integer> venueIds) {
-        return ResponseEntity.ok(bookingService.getOwnerNotificationsAndPayouts(venueIds));
+            @RequestParam(required = false) List<Integer> venueIds,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(bookingService.getOwnerNotificationsAndPayouts(venueIds, request.getHeader("Authorization")));
     }
 
     // 8. Gate Check-In for a booking

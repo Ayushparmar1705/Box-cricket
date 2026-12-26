@@ -4,15 +4,22 @@ import com.bookingservice.bookingservice.Model.BookingModel;
 import com.bookingservice.bookingservice.Repositry.BookingRepositry;
 import com.bookingservice.bookingservice.Repositry.PaymentRepositry;
 import lombok.RequiredArgsConstructor;
+import org.json.JSONObject;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -29,11 +36,83 @@ import java.util.concurrent.locks.ReentrantLock;
 public class BookingService {
 
     private static final long PENDING_PAYMENT_HOLD_MINUTES = 15;
+    private static final HttpClient AUTH_HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(3))
+            .build();
 
     private final ObjectProvider<RedissonClient> redissonClientProvider;
     private final BookingRepositry bookingRepositry;
     private final PaymentRepositry paymentRepositry;
     private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
+    private final Map<Integer, String> userNameCache = new ConcurrentHashMap<>();
+
+    @Value("${AUTH_SERVICE_URL:https://backend-auth-service-i2yw.onrender.com}")
+    private String authServiceUrl = "https://backend-auth-service-i2yw.onrender.com";
+
+    private String fetchUserNameFromAuthService(Integer userId, String authHeader) {
+        if (userId == null || userId <= 0 || authServiceUrl == null || authServiceUrl.isBlank()) {
+            return null;
+        }
+        String cached = userNameCache.get(userId);
+        if (cached != null && !cached.isBlank()) {
+            return cached;
+        }
+        if (authHeader == null || authHeader.isBlank()) {
+            return null;
+        }
+        try {
+            String base = authServiceUrl.endsWith("/")
+                    ? authServiceUrl.substring(0, authServiceUrl.length() - 1)
+                    : authServiceUrl;
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(base + "/api/users/" + userId))
+                    .timeout(Duration.ofSeconds(3))
+                    .header("Accept", "application/json")
+                    .header("Authorization", authHeader)
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = AUTH_HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300 && resp.body() != null && !resp.body().isBlank()) {
+                JSONObject json = new JSONObject(resp.body());
+                String resolved = json.optString("name", json.optString("fullName", "")).trim();
+                if (!resolved.isEmpty()) {
+                    userNameCache.put(userId, resolved);
+                    return resolved;
+                }
+            }
+        } catch (Exception ignored) {
+            // Non-blocking fallback so booking flows never fail if auth-service is unreachable
+        }
+        return null;
+    }
+
+    private void populateMissingUserName(BookingModel booking, String authHeader) {
+        if (booking == null) {
+            return;
+        }
+        if (booking.getUserName() != null && !booking.getUserName().isBlank()) {
+            if (booking.getUserId() != null && booking.getUserId() > 0) {
+                userNameCache.putIfAbsent(booking.getUserId(), booking.getUserName().trim());
+            }
+            return;
+        }
+        if ("BLOCKED".equalsIgnoreCase(booking.getBookingStatus())) {
+            booking.setUserName("Maintenance Block");
+            return;
+        }
+        String resolved = fetchUserNameFromAuthService(booking.getUserId(), authHeader);
+        if (resolved != null && !resolved.isBlank()) {
+            booking.setUserName(resolved);
+        }
+    }
+
+    private String resolveDisplayName(BookingModel booking, String authHeader) {
+        populateMissingUserName(booking, authHeader);
+        if (booking.getUserName() != null && !booking.getUserName().isBlank()) {
+            return booking.getUserName().trim();
+        }
+        return booking.getUserId() != null ? "Player #" + booking.getUserId() : "Player";
+    }
 
     private boolean isExpiredPending(BookingModel booking) {
         if (booking == null) {
@@ -49,6 +128,11 @@ public class BookingService {
     }
 
     public BookingModel createBooking(BookingModel booking) {
+        return createBooking(booking, null);
+    }
+
+    public BookingModel createBooking(BookingModel booking, String authHeader) {
+        populateMissingUserName(booking, authHeader);
         return saveLockedBooking(booking, false);
     }
 
@@ -166,12 +250,28 @@ public class BookingService {
     }
 
     public List<BookingModel> getAllBookings() {
-        return bookingRepositry.findAll();
+        return getAllBookings(null);
+    }
+
+    public List<BookingModel> getAllBookings(String authHeader) {
+        List<BookingModel> bookings = bookingRepositry.findAll();
+        if (bookings != null) {
+            for (BookingModel b : bookings) {
+                populateMissingUserName(b, authHeader);
+            }
+        }
+        return bookings;
     }
 
     public BookingModel getBookingById(int id) {
-        return bookingRepositry.findById(id)
+        return getBookingById(id, null);
+    }
+
+    public BookingModel getBookingById(int id, String authHeader) {
+        BookingModel booking = bookingRepositry.findById(id)
                 .orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
+        populateMissingUserName(booking, authHeader);
+        return booking;
     }
 
     public List<BookingModel> getBookingsByCourtAndDate(int courtId, LocalDate bookingDate) {
@@ -196,21 +296,45 @@ public class BookingService {
      * blockType = "WALK_IN"     -> bookingStatus = "CONFIRMED", paymentStatus = "PAID"
      */
     public BookingModel createOwnerSlotBlock(BookingModel booking, String blockType) {
+        return createOwnerSlotBlock(booking, blockType, null);
+    }
+
+    public BookingModel createOwnerSlotBlock(BookingModel booking, String blockType, String authHeader) {
         if ("MAINTENANCE".equalsIgnoreCase(blockType)) {
             booking.setBookingStatus("BLOCKED");
             booking.setPaymentStatus("N/A");
+            if (booking.getUserName() == null || booking.getUserName().isBlank()) {
+                booking.setUserName("Maintenance Block");
+            }
             if (booking.getTotal() == null) {
                 booking.setTotal(java.math.BigDecimal.ZERO);
             }
         } else {
             booking.setBookingStatus("CONFIRMED");
             booking.setPaymentStatus("PAID");
+            if (booking.getUserName() == null || booking.getUserName().isBlank()) {
+                if (booking.getCancellationReason() != null && !booking.getCancellationReason().isBlank()) {
+                    booking.setUserName(booking.getCancellationReason().trim());
+                } else {
+                    populateMissingUserName(booking, authHeader);
+                }
+            }
         }
         return saveLockedBooking(booking, true);
     }
 
     public List<BookingModel> getBookingsByUserId(int userId) {
-        return bookingRepositry.findByUserId(userId);
+        return getBookingsByUserId(userId, null);
+    }
+
+    public List<BookingModel> getBookingsByUserId(int userId, String authHeader) {
+        List<BookingModel> bookings = bookingRepositry.findByUserId(userId);
+        if (bookings != null) {
+            for (BookingModel b : bookings) {
+                populateMissingUserName(b, authHeader);
+            }
+        }
+        return bookings;
     }
 
     @Transactional
@@ -280,6 +404,10 @@ public class BookingService {
      * Simple, beginner-friendly logic using plain loops.
      */
     public Map<String, Object> getOwnerNotificationsAndPayouts(List<Integer> venueIds) {
+        return getOwnerNotificationsAndPayouts(venueIds, null);
+    }
+
+    public Map<String, Object> getOwnerNotificationsAndPayouts(List<Integer> venueIds, String authHeader) {
         List<BookingModel> bookings;
         if (venueIds != null && !venueIds.isEmpty()) {
             bookings = bookingRepositry.findByVenueIdInOrderByCreatedAtDesc(venueIds);
@@ -298,6 +426,7 @@ public class BookingService {
         for (BookingModel b : bookings) {
             String status = b.getBookingStatus() != null ? b.getBookingStatus().toUpperCase() : "PENDING";
             BigDecimal amount = b.getTotal() != null ? b.getTotal() : BigDecimal.ZERO;
+            String displayPlayer = resolveDisplayName(b, authHeader);
 
             // 1. Build notification alert item (latest 15 bookings)
             if (notifications.size() < 15) {
@@ -305,6 +434,8 @@ public class BookingService {
                 alert.put("bookingId", b.getId());
                 alert.put("venueId", b.getVenueId());
                 alert.put("courtId", b.getCourtId());
+                alert.put("userId", b.getUserId());
+                alert.put("userName", displayPlayer);
                 alert.put("status", status);
                 alert.put("amount", amount);
                 alert.put("bookingDate", b.getBookingDate());
@@ -313,15 +444,15 @@ public class BookingService {
 
                 String title;
                 if ("CANCELLED".equals(status)) {
-                    title = "Booking #" + b.getId() + " was cancelled";
+                    title = "Booking #" + b.getId() + " (" + displayPlayer + ") was cancelled";
                 } else if ("BLOCKED".equals(status)) {
                     title = "Maintenance block set on Court #" + b.getCourtId();
                 } else if ("CHECKED_IN".equals(status)) {
-                    title = "Checked in booking #" + b.getId();
+                    title = displayPlayer + " checked in for booking #" + b.getId();
                 } else if ("CONFIRMED".equals(status)) {
-                    title = "Paid & confirmed booking #" + b.getId() + " (₹" + amount + ")";
+                    title = "Paid & confirmed: " + displayPlayer + " (#" + b.getId() + ", ₹" + amount + ")";
                 } else {
-                    title = "Awaiting payment for booking #" + b.getId() + " (₹" + amount + ")";
+                    title = "Awaiting payment: " + displayPlayer + " (#" + b.getId() + ", ₹" + amount + ")";
                 }
                 alert.put("message", title);
                 notifications.add(alert);

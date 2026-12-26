@@ -350,4 +350,25 @@ class BookingAndPaymentServiceUnitTest {
 
         assertThrows(RuntimeException.class, () -> bookingService.createBooking(nextDaySlot));
     }
+
+    @Test
+    void ownerSummary_usesRealUserNameInNotificationMessage() {
+        BookingModel b = new BookingModel();
+        b.setId(77);
+        b.setUserId(9);
+        b.setUserName("Rahul Sharma");
+        b.setVenueId(1);
+        b.setCourtId(2);
+        b.setBookingStatus("CONFIRMED");
+        b.setTotal(new BigDecimal("1200"));
+
+        when(bookingRepositry.findAll(any(Sort.class))).thenReturn(List.of(b));
+
+        Map<String, Object> summary = bookingService.getOwnerNotificationsAndPayouts(null);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> notifications = (List<Map<String, Object>>) summary.get("notifications");
+        assertEquals(1, notifications.size());
+        assertEquals("Rahul Sharma", notifications.get(0).get("userName"));
+        assertTrue(String.valueOf(notifications.get(0).get("message")).contains("Rahul Sharma"));
+    }
 }

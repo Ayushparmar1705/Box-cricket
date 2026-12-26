@@ -26,6 +26,9 @@ public class BookingModel {
     @Column(name = "user_id")
     private Integer userId;
 
+    @Column(name = "user_name")
+    private String userName;
+
     @Column(name = "venue_id")
     private Integer venueId;
 
