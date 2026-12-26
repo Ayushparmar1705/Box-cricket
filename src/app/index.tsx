@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Redirect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
+import { getValidToken } from '@/utils/auth';
 
 export default function Index() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -12,10 +12,7 @@ export default function Index() {
 
     const checkToken = async () => {
       try {
-        const token =
-          (await AsyncStorage.getItem('token')) ||
-          (await AsyncStorage.getItem('authToken'));
-
+        const token = await getValidToken();
         if (isMounted) {
           setIsAuthenticated(Boolean(token));
         }

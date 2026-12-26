@@ -1,8 +1,19 @@
 import LiveVenueMap from '@/components/LiveVenueMap';
+import RazorpayCheckoutModal, {
+  type CheckoutModalSession,
+} from '@/components/RazorpayCheckoutModal';
 import {
+  cancelBooking,
+  confirmPaymentStatus,
   convertDateToBackendFormat,
   convertTo24HourTime,
-  processBookingWithPayment
+  getBookingById,
+  getCourtBookings,
+  initiateBookingOrder,
+  isSlotOverlappingBookings,
+  processBookingWithPayment,
+  warmBookingService,
+  type RazorpayPrefill,
 } from '@/services/bookingService';
 import {
   venueDescription,
@@ -20,6 +31,7 @@ import {
   Dimensions,
   Image,
   Modal,
+  Platform,
   ScrollView,
   Share,
   StyleSheet,
@@ -47,7 +59,10 @@ const formatDDMMYYYY = (date: Date) => {
 export default function Venuedetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [result, setResult] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    const n = Number(id);
+    return Number.isFinite(n) && n > 0;
+  });
 
   // Selected Court index (0 for Court 1, 1 for Court 2, etc.)
   const [selectedCourtIndex, setSelectedCourtIndex] = useState(0);
@@ -70,6 +85,12 @@ export default function Venuedetails() {
 
   // Booking confirmation modal
   const [bookingSuccessData, setBookingSuccessData] = useState<any>(null);
+  const [isConfirmingBooking, setIsConfirmingBooking] = useState(false);
+  const [courtBookings, setCourtBookings] = useState<any[]>([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+  const [checkoutSession, setCheckoutSession] = useState<
+    (CheckoutModalSession & { userId: number; pendingDetails: any }) | null
+  >(null);
 
   // Ratings & Reviews state
   const [reviews, setReviews] = useState<VenueReview[]>([]);
@@ -90,8 +111,14 @@ export default function Venuedetails() {
 
   useEffect(() => {
     let isMounted = true;
+    const numericId = Number(id);
+    if (!Number.isFinite(numericId) || numericId <= 0) {
+      return;
+    }
 
-    venueDescription(Number(id))
+    warmBookingService();
+
+    venueDescription(numericId)
       .then((data) => {
         if (isMounted) {
           setResult(data);
@@ -105,7 +132,7 @@ export default function Venuedetails() {
         }
       });
 
-    fetchVenueReviews(Number(id))
+    fetchVenueReviews(numericId)
       .then((summary) => {
         if (isMounted) {
           setReviews(summary.reviews || []);
@@ -181,6 +208,44 @@ export default function Venuedetails() {
 
   // Selected court object
   const currentCourt = courts[selectedCourtIndex] || courts[0];
+
+  const loadCourtSlotAvailability = async (courtId: number, dateDDMMYYYY: string) => {
+    if (!courtId) return;
+    setIsLoadingSlots(true);
+    try {
+      const backendDate = convertDateToBackendFormat(dateDDMMYYYY);
+      const rows = await getCourtBookings(courtId, backendDate);
+      setCourtBookings(Array.isArray(rows) ? rows : []);
+    } catch {
+      setCourtBookings([]);
+    } finally {
+      setIsLoadingSlots(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isBookingModalVisible || !currentCourt?.id) return;
+    let active = true;
+    const backendDate = convertDateToBackendFormat(selectedDateStr);
+    getCourtBookings(Number(currentCourt.id), backendDate)
+      .then((rows) => {
+        if (!active) return;
+        const safeRows = Array.isArray(rows) ? rows : [];
+        setCourtBookings(safeRows);
+        setSelectedStartTime((prev) =>
+          prev && isSlotOverlappingBookings(selectedDateStr, prev, 1, safeRows) ? '' : prev
+        );
+      })
+      .catch(() => {
+        if (active) setCourtBookings([]);
+      })
+      .finally(() => {
+        if (active) setIsLoadingSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isBookingModalVisible, currentCourt?.id, selectedDateStr]);
 
   // Images for the image slider (from court images or venue image)
   const displayImages = useMemo(() => {
@@ -294,8 +359,24 @@ export default function Venuedetails() {
     }
   };
 
+  // Check whether a start time has already passed on today's date
+  const isStartTimeInPast = (time12h: string) => {
+    const todayStr = formatDDMMYYYY(new Date());
+    if (selectedDateStr !== todayStr) return false;
+    const [hh, mm] = convertTo24HourTime(time12h).split(':').map(Number);
+    const slotDt = new Date();
+    slotDt.setHours(hh || 0, mm || 0, 0, 0);
+    return slotDt.getTime() <= Date.now();
+  };
+
+  const hasSelectedSlotConflict = useMemo(() => {
+    if (!selectedStartTime) return false;
+    return isSlotOverlappingBookings(selectedDateStr, selectedStartTime, durationHours, courtBookings);
+  }, [selectedDateStr, selectedStartTime, durationHours, courtBookings]);
+
   // Open booking modal
   const handleOpenBookingModal = () => {
+    setIsLoadingSlots(true);
     setIsBookingModalVisible(true);
   };
 
@@ -306,25 +387,77 @@ export default function Venuedetails() {
 
   // Confirm booking action - calls Spring Boot Backend API
   const handleConfirmBooking = async () => {
-    const timeToUse = selectedStartTime || availableStartTimes[0] || '06:00 PM';
+    if (isConfirmingBooking) return;
+    if (!selectedStartTime) {
+      Alert.alert(
+        'Select Time Slot',
+        'Please select a start time before confirming your booking.'
+      );
+      setIsTimePickerVisible(true);
+      return;
+    }
+
+    if (isStartTimeInPast(selectedStartTime)) {
+      Alert.alert(
+        'Slot Passed',
+        'That start time has already passed for today. Please choose an upcoming slot.'
+      );
+      setSelectedStartTime('');
+      setIsTimePickerVisible(true);
+      return;
+    }
+
+    if (hasSelectedSlotConflict) {
+      Alert.alert(
+        'Slot Unavailable',
+        'Your selected time range overlaps an already booked slot. Please choose another time or reduce duration.'
+      );
+      setIsTimePickerVisible(true);
+      return;
+    }
+
+    const timeToUse = selectedStartTime;
     const endTime = calculateEndTime(timeToUse, durationHours);
     const displayTimeSlot = `${timeToUse} - ${endTime} (${durationHours} ${durationHours === 1 ? 'hour' : 'hours'})`;
 
-    // 1. Get logged-in user ID (or default to 1 for guest)
-    let currentUserId = 1;
+    // 1. Get logged-in user ID & prefill details (require login before booking)
+    let currentUserId: number | null = null;
+    let prefill: RazorpayPrefill | undefined;
     try {
       const storedUser = await AsyncStorage.getItem('userData');
       if (storedUser) {
         const parsed = JSON.parse(storedUser);
-        currentUserId = parsed?.user?.id || parsed?.id || 1;
+        const profile = parsed?.user || parsed;
+        const parsedId = Number(profile?.id || parsed?.id);
+        if (Number.isFinite(parsedId) && parsedId > 0) {
+          currentUserId = parsedId;
+        }
+        prefill = {
+          name: profile?.name || profile?.fullName || undefined,
+          email: profile?.email || parsed?.email || undefined,
+          contact: profile?.phone || profile?.mobile || profile?.phoneNumber || undefined,
+        };
       }
     } catch (e) {
-      console.warn('Could not read user data, using guest id 1', e);
+      console.warn('Could not read user data', e);
+    }
+
+    if (!currentUserId) {
+      Alert.alert(
+        'Login Required',
+        'Please sign in to book a court slot.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In', onPress: () => router.push('/login') },
+        ]
+      );
+      return;
     }
 
     // 2. Prepare simple data for backend
     const bookingPayload = {
       userId: currentUserId,
+      userName: prefill?.name || undefined,
       venueId: Number(result?.id) || 1,
       ownerId: Number(result?.owner_id || result?.ownerId) || 1,
       courtId: Number(currentCourt?.id) || 1,
@@ -334,14 +467,13 @@ export default function Venuedetails() {
       startTime: convertTo24HourTime(timeToUse),
       duration: durationHours,
       total: totalPrice,
+      prefill,
     };
 
     try {
-      // 3. Process Booking + Payment in Backend (Saves into BOTH 'bookings' and 'payments' tables)
-      const confirmedData = await processBookingWithPayment(bookingPayload);
-
-      const bookingDetails = {
-        bookingId: `BC-${confirmedData.id || Math.floor(100000 + Math.random() * 900000)}`,
+      setIsConfirmingBooking(true);
+      const pendingDetails = {
+        bookingId: '',
         venueId: Number(result?.id) || 1,
         courtId: Number(currentCourt?.id) || 1,
         venueName: result?.venue_name || result?.name || 'Box Cricket Venue',
@@ -350,19 +482,104 @@ export default function Venuedetails() {
         timeSlot: displayTimeSlot,
         duration: `${durationHours} ${durationHours === 1 ? 'hour' : 'hours'}`,
         price: totalPrice,
-        bookingStatus: confirmedData.bookingStatus || 'CONFIRMED',
+        bookingStatus: 'CONFIRMED',
         createdAt: new Date().toISOString(),
       };
 
-      setIsBookingModalVisible(false);
-      setBookingSuccessData(bookingDetails);
+      if (Platform.OS === 'web') {
+        const confirmedData = await processBookingWithPayment(bookingPayload);
+        setIsBookingModalVisible(false);
+        setBookingSuccessData({
+          ...pendingDetails,
+          bookingId: `BC-${confirmedData.id || Math.floor(100000 + Math.random() * 900000)}`,
+          bookingStatus: confirmedData.bookingStatus || 'CONFIRMED',
+        });
+      } else {
+        // Native Android/iOS APK: open Razorpay inside in-app WebView modal
+        const orderSession = await initiateBookingOrder(bookingPayload);
+        setIsBookingModalVisible(false);
+        setCheckoutSession({
+          bookingId: orderSession.bookingId,
+          checkoutUrl: orderSession.checkoutUrl,
+          checkoutHtml: orderSession.checkoutHtml,
+          baseUrl: orderSession.baseUrl,
+          redirectUrl: orderSession.redirectUrl,
+          userId: currentUserId,
+          pendingDetails: {
+            ...pendingDetails,
+            bookingId: `BC-${orderSession.bookingId}`,
+          },
+        });
+      }
     } catch (error: any) {
       // If backend fails (e.g. duplicate slot or network issue), notify the user
       Alert.alert(
         'Booking Status',
         error?.message || 'Could not complete booking. Please try another time slot.'
       );
+    } finally {
+      setIsConfirmingBooking(false);
     }
+  };
+
+  const handleCloseCheckout = async () => {
+    if (!checkoutSession) return;
+    const session = checkoutSession;
+    setCheckoutSession(null);
+
+    try {
+      const latest = await getBookingById(session.bookingId);
+      const st = String(latest?.bookingStatus || '').toUpperCase();
+      const pay = String(latest?.paymentStatus || '').toUpperCase();
+      if (st === 'CONFIRMED' || pay === 'SUCCESS') {
+        setBookingSuccessData(session.pendingDetails);
+        return;
+      }
+    } catch {
+      // ignore check error
+    }
+
+    await cancelBooking(
+      session.bookingId,
+      session.userId,
+      'Payment cancelled by user'
+    ).catch(() => {});
+
+    if (currentCourt?.id) {
+      void loadCourtSlotAvailability(Number(currentCourt.id), selectedDateStr);
+    }
+
+    Alert.alert(
+      'Payment Cancelled',
+      'Payment was not completed and the slot has been released. You can retry booking anytime.'
+    );
+  };
+
+  const handleCheckoutFailed = async (session: CheckoutModalSession, message: string) => {
+    const active = checkoutSession;
+    setCheckoutSession(null);
+
+    try {
+      const latest = await getBookingById(session.bookingId);
+      const st = String(latest?.bookingStatus || '').toUpperCase();
+      const pay = String(latest?.paymentStatus || '').toUpperCase();
+      if (st === 'CONFIRMED' || pay === 'SUCCESS') {
+        if (active?.pendingDetails) {
+          setBookingSuccessData(active.pendingDetails);
+        }
+        return;
+      }
+    } catch {
+      // ignore check error
+    }
+
+    if (active) {
+      await cancelBooking(session.bookingId, active.userId, 'Payment failed').catch(() => {});
+    }
+    if (currentCourt?.id) {
+      void loadCourtSlotAvailability(Number(currentCourt.id), selectedDateStr);
+    }
+    Alert.alert('Payment Failed', message || 'Payment verification failed. Please try again.');
   };
 
   if (loading) {
@@ -803,8 +1020,14 @@ export default function Venuedetails() {
 
               {/* Exact format: Minimum booking subtext */}
               <Text style={styles.minimumBookingText}>
-                Minimum Booking of 1 hour is required
+                Minimum Booking of 1 hour is required · Instant confirmation after payment
               </Text>
+
+              {hasSelectedSlotConflict && (
+                <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600', marginTop: 6 }}>
+                  This time range overlaps a booked slot. Pick another start time or shorter duration.
+                </Text>
+              )}
 
               {/* Divider */}
               <View style={styles.formDivider} />
@@ -846,11 +1069,19 @@ export default function Venuedetails() {
             {/* Modal Bottom CTA */}
             <View style={styles.modalFooter}>
               <TouchableOpacity
-                style={styles.confirmBtn}
+                style={[styles.confirmBtn, isConfirmingBooking && { opacity: 0.7 }]}
                 activeOpacity={0.85}
+                disabled={isConfirmingBooking}
                 onPress={handleConfirmBooking}
               >
-                <Text style={styles.confirmBtnText}>Confirm Booking · ₹{totalPrice}</Text>
+                {isConfirmingBooking ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text style={styles.confirmBtnText}>Starting Checkout...</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.confirmBtnText}>Confirm Booking · ₹{totalPrice}</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -921,30 +1152,69 @@ export default function Venuedetails() {
               </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
-              <View style={styles.timeGrid}>
-                {availableStartTimes.map((time, idx) => {
-                  const isSelected = selectedStartTime === time;
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      style={[styles.timeChip, isSelected && styles.timeChipSelected]}
-                      onPress={() => {
-                        setSelectedStartTime(time);
-                        setIsTimePickerVisible(false);
-                      }}
-                    >
-                      <Text
+              {isLoadingSlots ? (
+                <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+                  <ActivityIndicator size="small" color="#183D30" />
+                  <Text style={{ marginTop: 8, fontSize: 12, color: '#6B7280' }}>
+                    Checking available slots...
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.timeGrid}>
+                  {availableStartTimes.map((time, idx) => {
+                    const isBooked = isSlotOverlappingBookings(
+                      selectedDateStr,
+                      time,
+                      1,
+                      courtBookings
+                    );
+                    const isPast = isStartTimeInPast(time);
+                    const isDisabled = isBooked || isPast;
+                    const isSelected = selectedStartTime === time && !isDisabled;
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        disabled={isDisabled}
                         style={[
-                          styles.timeChipText,
-                          isSelected && styles.timeChipTextSelected,
+                          styles.timeChip,
+                          isSelected && styles.timeChipSelected,
+                          isDisabled && {
+                            backgroundColor: '#F3F4F6',
+                            borderColor: '#E5E7EB',
+                            opacity: 0.65,
+                          },
                         ]}
+                        onPress={() => {
+                          setSelectedStartTime(time);
+                          setIsTimePickerVisible(false);
+                        }}
                       >
-                        {time}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                        <Text
+                          style={[
+                            styles.timeChipText,
+                            isSelected && styles.timeChipTextSelected,
+                            isDisabled && { color: '#9CA3AF' },
+                          ]}
+                        >
+                          {time}
+                        </Text>
+                        {(isBooked || isPast) && (
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '700',
+                              color: isBooked ? '#DC2626' : '#9CA3AF',
+                              marginTop: 2,
+                            }}
+                          >
+                            {isBooked ? 'Booked' : 'Past'}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
             </ScrollView>
           </View>
         </View>
@@ -968,7 +1238,7 @@ export default function Venuedetails() {
 
             <Text style={styles.successTitle}>Booking Confirmed!</Text>
             <Text style={styles.successSubtitle}>
-              Your slot has been reserved successfully.
+              Payment verified — your slot is confirmed automatically. No owner confirmation needed.
             </Text>
 
             {/* Ticket Details */}
@@ -1025,7 +1295,33 @@ export default function Venuedetails() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      {/* In-App Razorpay WebView Checkout Modal (Native APK) */}
+      <RazorpayCheckoutModal
+        session={checkoutSession}
+        onSuccess={async (session) => {
+          const doneDetails = checkoutSession?.pendingDetails;
+          setCheckoutSession(null);
+          const verification = await confirmPaymentStatus(session.bookingId, 4, 800);
+          if (verification.confirmed) {
+            if (doneDetails) {
+              setBookingSuccessData({
+                ...doneDetails,
+                bookingStatus: verification.booking?.bookingStatus || 'CONFIRMED',
+              });
+            }
+          } else {
+            Alert.alert(
+              'Verification Pending',
+              'We could not confirm your payment status yet. Please check My Bookings before retrying.'
+            );
+          }
+        }}
+        onDismiss={handleCloseCheckout}
+        onFailed={handleCheckoutFailed}
+      />
+
+      {/* Bottom Navbar / Success Modal */}
+      </SafeAreaView>
   );
 }
 

@@ -7,8 +7,6 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
-  Dimensions,
   Image,
   RefreshControl,
   ScrollView,
@@ -19,22 +17,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 const DEFAULT_IMAGE =
   'https://res.cloudinary.com/dblawr8bm/image/upload/v1792169801/box-cricket/venues/memugxm4lgwr5j7bm8ax.png';
 
 export default function Home() {
   const [location, setLocation] = useState('Detecting location...');
   const [category, setCategory] = useState<any[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [venue, setVenue] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [ratingMap, setRatingMap] = useState<Record<string, { averageRating: number; totalReviews: number }>>({});
   const [savedVenueIds, setSavedVenueIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-
-  // Animated loading progress bar
-  const [progressAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     AsyncStorage.getItem('saved_turfs')
@@ -71,35 +66,6 @@ export default function Home() {
       // ignore storage errors
     }
   };
-
-  useEffect(() => {
-    let animation: Animated.CompositeAnimation | null = null;
-    if (loading) {
-      animation = Animated.loop(
-        Animated.timing(progressAnim, {
-          toValue: 1,
-          duration: 1200,
-          useNativeDriver: true,
-        })
-      );
-      animation.start();
-    } else {
-      progressAnim.setValue(0);
-    }
-
-    return () => {
-      animation?.stop();
-    };
-  }, [loading, progressAnim]);
-
-  const progressTranslate = useMemo(
-    () =>
-      progressAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [-SCREEN_WIDTH * 0.5, SCREEN_WIDTH],
-      }),
-    [progressAnim]
-  );
 
   // 1. Fetch Location
   useEffect(() => {
@@ -152,16 +118,45 @@ export default function Home() {
 
   // 2. Fetch categories, venues, and rating summaries
   const loadData = () => {
-    return Promise.all([fetchCategory(), fetchVenue(), fetchVenueRatingsSummary()])
+    return Promise.all([
+      fetchCategory().catch(() => []),
+      fetchVenue(),
+      fetchVenueRatingsSummary().catch(() => ({})),
+    ])
       .then(([categoryData, venueData, ratingsData]) => {
+        setLoadError(null);
         setCategory(categoryData || []);
         setVenue(venueData || []);
         setRatingMap(ratingsData || {});
       })
-      .catch((err) => {
+      .catch((err: any) => {
         console.log('Error fetching data:', err);
+        setLoadError(err?.message || 'Unable to reach venue server. Pull down to retry.');
       });
   };
+
+  const filteredVenues = useMemo(() => {
+    if (selectedCategory === 'ALL') return venue;
+    const target = selectedCategory.toLowerCase();
+    return venue.filter((item: any) => {
+      const catMatches = Array.isArray(item.categories)
+        ? item.categories.some((c: any) =>
+            String(c?.category_name || c?.name || c).toLowerCase().includes(target)
+          )
+        : false;
+      const courtMatches = Array.isArray(item.courts)
+        ? item.courts.some((c: any) =>
+            String(c?.sport_type || c?.category_name || c?.court_name || '')
+              .toLowerCase()
+              .includes(target)
+          )
+        : false;
+      const textMatches = String(item.venue_name || item.name || item.description || '')
+        .toLowerCase()
+        .includes(target);
+      return catMatches || courtMatches || textMatches;
+    });
+  }, [venue, selectedCategory]);
 
   useEffect(() => {
     let isMounted = true;
@@ -210,17 +205,10 @@ export default function Home() {
         </View>
       </View>
 
-      {/* Animated Linear Loading Bar */}
-      {loading && (
-        <View style={styles.loadingBarTrack}>
-          <Animated.View
-            style={[
-              styles.loadingBarIndicator,
-              {
-                transform: [{ translateX: progressTranslate }],
-              },
-            ]}
-          />
+      {/* Rounded Common Loading Indicator when updating existing data */}
+      {loading && venue.length > 0 && (
+        <View style={styles.roundedLoaderWrap}>
+          <ActivityIndicator size="small" color="#10B981" />
         </View>
       )}
 
@@ -241,20 +229,42 @@ export default function Home() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoryScroll}
         >
-          {category.map((cat: any, index: number) => (
-            <View key={cat.id || index} style={styles.categoryContent}>
-              <TouchableOpacity>
-                <Text style={styles.categoryText}>{cat.category_name}</Text>
+          <TouchableOpacity
+            onPress={() => setSelectedCategory('ALL')}
+            style={[
+              styles.categoryContent,
+              selectedCategory === 'ALL' && { backgroundColor: '#183D30', borderColor: '#183D30' },
+            ]}
+          >
+            <Text style={[styles.categoryText, selectedCategory === 'ALL' && { color: '#FFFFFF' }]}>
+              All
+            </Text>
+          </TouchableOpacity>
+          {category.map((cat: any, index: number) => {
+            const catName = cat.category_name || cat.name || 'Sport';
+            const isSelected = selectedCategory === catName;
+            return (
+              <TouchableOpacity
+                key={cat.id || index}
+                onPress={() => setSelectedCategory(isSelected ? 'ALL' : catName)}
+                style={[
+                  styles.categoryContent,
+                  isSelected && { backgroundColor: '#183D30', borderColor: '#183D30' },
+                ]}
+              >
+                <Text style={[styles.categoryText, isSelected && { color: '#FFFFFF' }]}>
+                  {catName}
+                </Text>
               </TouchableOpacity>
-            </View>
-          ))}
+            );
+          })}
         </ScrollView>
 
         {/* Venues List Container */}
         <View style={styles.venueSection}>
           <Text style={styles.sectionTitle}>Box Cricket & Sports Venues</Text>
 
-          {/* Loading State or Empty State or List */}
+          {/* Loading State or Error State or Empty State or List */}
           {loading && venue.length === 0 ? (
             <View style={styles.loadingStateContainer}>
               <ActivityIndicator size="large" color="#183D30" />
@@ -262,16 +272,22 @@ export default function Home() {
                 Fetching turfs & venues near you...
               </Text>
             </View>
-          ) : venue.length === 0 ? (
+          ) : loadError && venue.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Ionicons name="cloud-offline-outline" size={48} color="#DC2626" />
+              <Text style={styles.emptyTitle}>Connection Issue</Text>
+              <Text style={styles.emptySub}>{loadError}</Text>
+            </View>
+          ) : filteredVenues.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Ionicons name="football-outline" size={48} color="#9CA3AF" />
               <Text style={styles.emptyTitle}>No Venues Found</Text>
               <Text style={styles.emptySub}>
-                Please pull down to refresh or check back later.
+                Please pull down to refresh or try another category.
               </Text>
             </View>
           ) : (
-            venue.map((item: any, index: number) => {
+            filteredVenues.map((item: any, index: number) => {
               const venueName =
                 item.name || item.venue_name || 'Box Cricket Turf';
               const imageUri = item.imageUrl || DEFAULT_IMAGE;
@@ -474,18 +490,11 @@ const styles = StyleSheet.create({
     height: 24,
   },
 
-  /* Animated Linear Loading Bar */
-  loadingBarTrack: {
-    height: 3,
-    width: '100%',
-    backgroundColor: '#E5E7EB',
-    overflow: 'hidden',
-  },
-  loadingBarIndicator: {
-    height: '100%',
-    width: '45%',
-    backgroundColor: '#10B981',
-    borderRadius: 2,
+  /* Rounded Loading Indicator */
+  roundedLoaderWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
   },
 
   /* Categories */

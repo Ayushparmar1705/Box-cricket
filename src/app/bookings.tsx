@@ -1,5 +1,16 @@
 import BottomNavbar from '@/components/BottomNavbar';
-import { cancelBooking, getUserBookings } from '@/services/bookingService';
+import RazorpayCheckoutModal, {
+  type CheckoutModalSession,
+} from '@/components/RazorpayCheckoutModal';
+import {
+  cancelBooking,
+  confirmPaymentStatus,
+  getBookingById,
+  getUserBookings,
+  launchWebPaymentSession,
+  retryBookingPayment,
+  type RazorpayPrefill,
+} from '@/services/bookingService';
 import { fetchVenue } from '@/services/venueService';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,6 +20,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -27,7 +39,7 @@ const STATUS_STYLE_MAP: Record<
   CONFIRMED: { bg: '#ECFDF5', dot: '#10B981', text: '#065F46', label: 'CONFIRMED' },
   CHECKED_IN: { bg: '#EFF6FF', dot: '#3B82F6', text: '#1D4ED8', label: 'CHECKED IN' },
   CANCELLED: { bg: '#FEE2E2', dot: '#EF4444', text: '#991B1B', label: 'CANCELLED' },
-  PENDING: { bg: '#FFFBEB', dot: '#F59E0B', text: '#B45309', label: 'PENDING' },
+  PENDING: { bg: '#FFFBEB', dot: '#F59E0B', text: '#B45309', label: 'AWAITING PAYMENT' },
 };
 
 export default function BookingsScreen() {
@@ -35,20 +47,37 @@ export default function BookingsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState<BookingFilter>('ALL');
-  const [currentUserId, setCurrentUserId] = useState<number>(1);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [userPrefill, setUserPrefill] = useState<RazorpayPrefill | undefined>(undefined);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const [checkoutSession, setCheckoutSession] = useState<CheckoutModalSession | null>(null);
 
-  // Load bookings from Backend API (with local fallback)
+  // Load bookings from Backend API
   const fetchMyBookings = async () => {
     try {
-      // 1. Get logged-in user id
-      let uid = 1;
+      // 1. Get logged-in user id & profile (do not fallback to another user's ID)
+      let uid: number | null = null;
       const storedUser = await AsyncStorage.getItem('userData');
       if (storedUser) {
         const parsed = JSON.parse(storedUser);
-        uid = parsed?.user?.id || parsed?.id || 1;
+        const profile = parsed?.user || parsed;
+        const parsedId = Number(profile?.id || parsed?.id);
+        if (Number.isFinite(parsedId) && parsedId > 0) {
+          uid = parsedId;
+        }
+        setUserPrefill({
+          name: profile?.name || profile?.fullName || undefined,
+          email: profile?.email || parsed?.email || undefined,
+          contact: profile?.phone || profile?.mobile || profile?.phoneNumber || undefined,
+        });
       }
       setCurrentUserId(uid);
+
+      if (!uid) {
+        setBookings([]);
+        return;
+      }
 
       // 2. Fetch bookings + venues in parallel so even older bookings resolve real venue & court names
       const [remoteBookings, venuesList] = await Promise.all([
@@ -131,7 +160,7 @@ export default function BookingsScreen() {
               setCancellingId(numericId);
               const res = await cancelBooking(
                 numericId,
-                currentUserId,
+                currentUserId || 0,
                 'Cancelled by player from mobile app'
               );
               const refundMsg =
@@ -152,6 +181,58 @@ export default function BookingsScreen() {
         },
       ]
     );
+  };
+
+  const handlePayNow = async (booking: any, numericId: number, amount: number, venueName: string) => {
+    if (!numericId || amount <= 0 || payingId === numericId) return;
+    try {
+      setPayingId(numericId);
+      const session = await retryBookingPayment({
+        bookingId: numericId,
+        amount,
+        venueName,
+        prefill: userPrefill,
+      });
+
+      if (Platform.OS === 'web') {
+        await launchWebPaymentSession(session, currentUserId || 0, false);
+        Alert.alert('Booking Confirmed', `Payment completed for booking #BC-${numericId}.`);
+        await fetchMyBookings();
+      } else {
+        setCheckoutSession({
+          bookingId: session.bookingId,
+          checkoutUrl: session.checkoutUrl,
+          checkoutHtml: session.checkoutHtml,
+          baseUrl: session.baseUrl,
+          redirectUrl: session.redirectUrl,
+          title: `Pay for #BC-${numericId}`,
+        });
+      }
+    } catch (err: any) {
+      Alert.alert(
+        'Payment Error',
+        err?.message || 'Could not start Razorpay checkout. Please try again.'
+      );
+    } finally {
+      setPayingId(null);
+    }
+  };
+
+  const handleCheckoutDismiss = async (session: CheckoutModalSession) => {
+    setCheckoutSession(null);
+    try {
+      const latest = await getBookingById(session.bookingId);
+      const st = String(latest?.bookingStatus || '').toUpperCase();
+      const pay = String(latest?.paymentStatus || '').toUpperCase();
+      if (st === 'CONFIRMED' || pay === 'SUCCESS') {
+        Alert.alert('Booking Confirmed', `Payment completed for booking #BC-${session.bookingId}.`);
+        await fetchMyBookings();
+        return;
+      }
+    } catch {
+      // ignore status check errors
+    }
+    Alert.alert('Payment Incomplete', 'Your booking is still pending payment.');
   };
 
   const filteredBookings = bookings.filter((b) => {
@@ -176,9 +257,11 @@ export default function BookingsScreen() {
         ? `${item.startTime} (${item.duration || 1} hr)`
         : 'Time N/A');
     const price = item.total || item.totalPrice || item.total_price || item.totalAmount || item.price || 0;
+    const canPay = status === 'PENDING' && Number(price) > 0;
     const canCancel = status === 'CONFIRMED' || status === 'PENDING';
     const canRate = (status === 'CONFIRMED' || status === 'CHECKED_IN') && !!venueId;
     const isCancelling = cancellingId === numericBookingId;
+    const isPaying = payingId === numericBookingId;
 
     return (
       <View style={styles.card}>
@@ -241,8 +324,26 @@ export default function BookingsScreen() {
             </View>
           )}
 
-        {(canRate || canCancel) && (
+        {(canPay || canRate || canCancel) && (
           <View style={styles.actionsRow}>
+            {canPay && (
+              <TouchableOpacity
+                style={[styles.payBtn, isPaying && { opacity: 0.65 }]}
+                activeOpacity={0.8}
+                disabled={isPaying}
+                onPress={() => handlePayNow(item, numericBookingId, Number(price), venueName)}
+              >
+                {isPaying ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="card-outline" size={14} color="#FFFFFF" />
+                    <Text style={styles.payBtnText}>Pay Now</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
             {canRate && (
               <TouchableOpacity
                 style={styles.rateBtn}
@@ -303,7 +404,7 @@ export default function BookingsScreen() {
             [
               { key: 'ALL', label: 'All' },
               { key: 'CONFIRMED', label: 'Confirmed' },
-              { key: 'PENDING', label: 'Pending' },
+              { key: 'PENDING', label: 'Unpaid' },
               { key: 'CHECKED_IN', label: 'Checked In' },
               { key: 'CANCELLED', label: 'Cancelled' },
             ] as const
@@ -368,6 +469,29 @@ export default function BookingsScreen() {
 
       {/* Bottom Navbar */}
       <BottomNavbar activeTab="bookings" />
+
+      {/* Retry Payment Checkout Modal (Native APK) */}
+      <RazorpayCheckoutModal
+        session={checkoutSession}
+        onSuccess={async (session) => {
+          setCheckoutSession(null);
+          const verification = await confirmPaymentStatus(session.bookingId, 4, 800);
+          if (verification.confirmed) {
+            Alert.alert('Booking Confirmed', `Payment completed for booking #BC-${session.bookingId}.`);
+          } else {
+            Alert.alert(
+              'Verification Pending',
+              `Payment status for booking #BC-${session.bookingId} is still syncing. Refreshing your bookings now.`
+            );
+          }
+          await fetchMyBookings();
+        }}
+        onDismiss={handleCheckoutDismiss}
+        onFailed={(_session, message) => {
+          setCheckoutSession(null);
+          Alert.alert('Payment Failed', message || 'Payment could not be completed.');
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -548,6 +672,21 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: '#F3F4F6',
+  },
+  payBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#183D30',
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  payBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   rateBtn: {
     flex: 1,

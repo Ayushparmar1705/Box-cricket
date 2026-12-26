@@ -2,6 +2,7 @@
   "expo": {
     "name": "mobileapp",
     "slug": "mobileapp",
+    "owner": "ayushparmarexpo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -55,7 +56,7 @@
         }
       },
       "eas": {
-        "projectId": "6b5e78ac-2cc9-4683-a865-c8e1d3d53dea"
+        "projectId": "0216e5a2-2847-4b98-b623-45ddc37a9f66"
       }
     }
   }

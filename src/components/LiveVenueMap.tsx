@@ -463,10 +463,13 @@ export default function LiveVenueMap({
           });
 
           // Add Venue Marker & Detailed Popup
+          const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, function(ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+          });
           const venueMarker = L.marker([vLat, vLng], { icon: turfIcon }).addTo(map);
-          const popupHtml = '<div class="popup-header"><span class="popup-title">' + venueName + '</span></div>' +
-                            (courtName ? '<div class="popup-court">🏏 ' + courtName + '</div>' : '') +
-                            '<div class="popup-address">📍 ' + address + '</div>';
+          const popupHtml = '<div class="popup-header"><span class="popup-title">' + escapeHtml(venueName) + '</span></div>' +
+                            (courtName ? '<div class="popup-court">🏏 ' + escapeHtml(courtName) + '</div>' : '') +
+                            '<div class="popup-address">📍 ' + escapeHtml(address) + '</div>';
           venueMarker.bindPopup(popupHtml).openPopup();
 
           // If User location exists, add user dot & dashed route line

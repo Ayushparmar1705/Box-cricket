@@ -1,4 +1,5 @@
 import BottomNavbar from '@/components/BottomNavbar';
+import { updateProfile } from '@/services/authService';
 import { clearAuthData } from '@/utils/auth';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -105,13 +106,23 @@ export default function ProfileScreen() {
       Alert.alert('Invalid Name', 'Name cannot be empty.');
       return;
     }
-    const updated = userData?.user
-      ? { ...userData, user: { ...userData.user, name: trimmedName, phone: trimmedPhone } }
-      : { ...(userData || {}), name: trimmedName, phone: trimmedPhone };
-    setUserData(updated);
-    await AsyncStorage.setItem('userData', JSON.stringify(updated)).catch(() => {});
-    setShowEditModal(false);
-    Alert.alert('Profile Updated', 'Your profile details have been saved.');
+
+    try {
+      await updateProfile({
+        name: trimmedName,
+        phone: trimmedPhone || undefined,
+      });
+
+      const updated = userData?.user
+        ? { ...userData, user: { ...userData.user, name: trimmedName, phone: trimmedPhone } }
+        : { ...(userData || {}), name: trimmedName, phone: trimmedPhone };
+      setUserData(updated);
+      await AsyncStorage.setItem('userData', JSON.stringify(updated)).catch(() => {});
+      setShowEditModal(false);
+      Alert.alert('Profile Updated', 'Your profile details have been saved.');
+    } catch (err: any) {
+      Alert.alert('Update Failed', err?.message || 'Could not update profile.');
+    }
   };
 
   const handleLogout = () => {

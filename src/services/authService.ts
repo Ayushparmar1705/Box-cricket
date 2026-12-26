@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LIVE_URL from '../../Api';
-import { decodeJwtPayload, DecodedToken } from '../utils/auth';
+import { decodeJwtPayload, DecodedToken, getValidToken } from '../utils/auth';
 
 export interface LoginFormData {
   email: string;
@@ -24,9 +24,29 @@ export interface LoginResponse {
   [key: string]: any;
 }
 
+const fetchWithRetry = async (url: string, options: RequestInit, retries = 1): Promise<Response> => {
+  try {
+    return await fetch(url, options);
+  } catch (err: any) {
+    const msg = String(err?.message || '');
+    const isNetworkErr =
+      msg.includes('Network request failed') ||
+      msg.includes('UnknownHostException') ||
+      msg.includes('Unable to resolve host');
+    if (retries > 0 && isNetworkErr) {
+      await new Promise((r) => setTimeout(r, 1200));
+      return fetchWithRetry(url, options, retries - 1);
+    }
+    if (isNetworkErr) {
+      throw new Error('Cannot reach server. Please check your internet connection and try again.');
+    }
+    throw err;
+  }
+};
+
 export const login = async (formData: LoginFormData): Promise<LoginResponse> => {
   try {
-    const response = await fetch(`${LIVE_URL.auth_service}/api/users/login`, {
+    const response = await fetchWithRetry(`${LIVE_URL.auth_service}/api/users/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -147,6 +167,29 @@ export const signup = async (formData: SignupFormData) => {
     console.error('Signup API Error:', error);
     throw error;
   }
+};
+
+export const updateProfile = async (payload: { name: string; phone?: string }) => {
+  const token = await getValidToken();
+  if (!token) {
+    throw new Error('Session expired. Please login again.');
+  }
+
+  const response = await fetch(`${LIVE_URL.auth_service}/api/users/profile`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result?.message || result?.error || 'Could not update profile');
+  }
+  return result;
 };
 
 export default login;

@@ -1,56 +1,85 @@
-# Welcome to your Expo app 👋
+# Box Cricket — Mobile App (`mobileapp/`)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Player mobile app built with **Expo SDK 58** (`~58.0.25`), **React Native 0.88.1**, **React 19.3.0**, **Expo Router** (`~58.0.31`), and **TypeScript**.
 
-## Get started
+> **Expo SDK 58 Rules:** Read [AGENTS.md](AGENTS.md) before modifying Expo/RN APIs or adding packages (`npx expo install <pkg>`). Always verify with `npx expo lint` and `npx tsc --noEmit`.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## 1. Configuration & Entry Points
 
-2. Start the app
+| Item | Location | Notes |
+| :--- | :--- | :--- |
+| **Root Navigator** | [src/app/_layout.tsx](src/app/_layout.tsx) | Expo Router Stack (`headerShown: false`, dark theme `#070E08`) |
+| **API Base URLs** | [Api.tsx](Api.tsx) | `LIVE_URL`: `auth_service`, `category_service`, `venue_service`, `booking_service` (Render) |
+| **App Manifest** | [app.json](app.json) | Package `com.ayushparmarexpo.mobileapp`, schemes `mobileapp` / `boxcricket`, location permissions |
+| **EAS Build Config** | [eas.json](eas.json), [build-apk.ps1](build-apk.ps1) | Android APK build via `npm run build:apk` |
+| **Environment (`.env`)** | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Note: `bookingService.ts` currently integrates with Razorpay endpoints |
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## 2. Functionality Breakdown
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### A. Auth & Session Bootstrap
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Screen / Module | Path | Responsibility |
+| :--- | :--- | :--- |
+| Bootstrap Redirect | `src/app/index.tsx` | Checks `AsyncStorage` (`token` / `authToken`) on launch and redirects |
+| Login / Signup | `src/app/login.tsx`, `src/app/signup.tsx` | User authentication & player registration |
+| Auth Service & JWT Utils | `src/services/authService.ts`, `src/utils/auth.ts` | `login`, `signup`, `decodeJwtPayload`, `isTokenExpired`, `validateStoredToken`, `clearAuthData` |
 
-## Get a fresh project
+---
 
-When you're ready, run:
+### B. Venue Discovery, Categories & Live Maps
 
-```bash
-npm run reset-project
+| Screen / Component / Service | Path | Responsibility |
+| :--- | :--- | :--- |
+| Home Discovery | `src/app/home.tsx` | Search venues, filter by sports category, view rating summaries |
+| Bottom Navigation | `src/components/BottomNavbar.tsx` | Shared bottom tab navigation |
+| Live Venue Map | `src/components/LiveVenueMap.tsx` | `dark` / `satellite` / `streets` map modes, `expo-location` + Haversine distance |
+| Cross-Platform Map WebView | `src/components/MapWebView.{tsx,native.tsx,web.tsx}` | Platform-specific WebView map wrapper |
+| Venue Service | `src/services/venueService.ts` | `fetchVenues`, `fetchCategory`, `fetchVenue`, `fetchVenueRatingsSummary` |
+
+---
+
+### C. Venue Details, Reviews, Slot Booking & Payments
+
+| Screen / Service | Path | Responsibility |
+| :--- | :--- | :--- |
+| Venue Details & Checkout | `src/app/Venuedetails.tsx` | Courts, pricing rules, reviews, slot selection, booking & Razorpay payment trigger |
+| Payment Success | `src/app/payment-success.tsx` | Booking confirmation & receipt screen |
+| Venue & Review APIs | `src/services/venueService.ts` | `fetchDescription`, `venueDescription`, `fetchVenueReviews`, `submitVenueReview` |
+| Booking & Payment APIs | `src/services/bookingService.ts` | `getCourtBookings`, `createBooking`, `createPaymentOrder`, `initiateBookingOrder`, `verifyPayment`, `processBookingWithPayment`, `convertTo24HourTime`, `convertDateToBackendFormat` |
+
+---
+
+### D. Bookings History, Profile, Legal & Support
+
+| Screen | Path | Responsibility |
+| :--- | :--- | :--- |
+| My Bookings | `src/app/bookings.tsx` | View user bookings (`getUserBookings`, `getBookingById`) & cancel (`cancelBooking`) |
+| Player Profile | `src/app/profile.tsx` | Player profile info & logout |
+| Legal & Support | `src/app/terms-service.tsx`, `src/app/support.tsx` | Terms of service & support screens |
+
+---
+
+## 3. Commands & Builds
+
+```powershell
+cd mobileapp
+npm install
+
+# Development
+npx expo start          # Start Expo dev server
+npx expo start --web    # Web target
+npx expo run:android    # Local Android build
+npx expo run:ios        # Local iOS build
+
+# Verification (Required before finishing tasks)
+npx expo lint           # ESLint
+npx tsc --noEmit        # TypeScript check
+npx expo-doctor         # Diagnose SDK 58 dependency issues
+
+# Android APK via EAS
+npm run build:apk       # Executes build-apk.ps1 (typecheck + eas build --profile preview)
 ```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.

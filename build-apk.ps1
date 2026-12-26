@@ -33,14 +33,23 @@ if (-not $SkipTypeCheck) {
 # 3. Ensure EAS CLI & login
 Write-Host "`n[3/4] Checking Expo EAS authentication..." -ForegroundColor Yellow
 $easCmd = Get-Command eas -ErrorAction SilentlyContinue
+$prevErrorPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 if ($null -eq $easCmd) {
     Write-Host "Using npx eas-cli (global eas not found)..." -ForegroundColor DarkGray
-    $who = npx --yes eas-cli whoami 2>&1
+    $whoOutput = npx --yes eas-cli whoami 2>&1
 } else {
-    $who = eas whoami 2>&1
+    $whoOutput = eas whoami 2>&1
+}
+$whoExitCode = $LASTEXITCODE
+$ErrorActionPreference = $prevErrorPref
+
+$who = ($whoOutput | Where-Object { $_ -is [string] -and $_ -notmatch "eas-cli@.*is now available|To upgrade, run:|npm install -g eas-cli|Proceeding with outdated" } | Select-Object -Last 1)
+if (-not $who) {
+    $who = ($whoOutput | Select-Object -Last 1)
 }
 
-if ($LASTEXITCODE -ne 0) {
+if ($whoExitCode -ne 0) {
     Write-Host "Not logged in to Expo EAS. Launching 'eas login'..." -ForegroundColor Yellow
     if ($null -eq $easCmd) { npx --yes eas-cli login } else { eas login }
     if ($LASTEXITCODE -ne 0) { throw "EAS login failed." }
@@ -55,12 +64,15 @@ if ($Local) {
     $buildArgs += "--local"
 }
 
+$ErrorActionPreference = "Continue"
 if ($null -eq $easCmd) {
     npx --yes eas-cli @buildArgs
 } else {
     eas @buildArgs
 }
+$buildExitCode = $LASTEXITCODE
+$ErrorActionPreference = $prevErrorPref
 
-if ($LASTEXITCODE -ne 0) { throw "EAS APK build failed." }
+if ($buildExitCode -ne 0) { throw "EAS APK build failed." }
 
 Write-Host "`nAPK build completed successfully!" -ForegroundColor Green

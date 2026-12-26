@@ -136,24 +136,21 @@ export const fetchDescription = async (
 
 
 export const fetchCategory = async () => {
-  try {
-    const data = await fetch(LIVE_URL.category_service + "/api/category");
-    const response = await data.json();
-    return response;
-
-  } catch (err) {
-    console.log(err);
+  const data = await fetch(LIVE_URL.category_service + "/api/category");
+  if (!data.ok) {
+    throw new Error(`Failed to fetch categories (${data.status})`);
   }
+  const response = await data.json();
+  return Array.isArray(response) ? response : response?.data || [];
 }
 
 export const fetchVenue = async () => {
-  try {
-    const data = await fetch(LIVE_URL.venue_service + "/api/venues");
-    const response = await data.json();
-    return response.data;
-  } catch (err) {
-    console.log(err)
+  const data = await fetch(LIVE_URL.venue_service + "/api/venues?status=true");
+  if (!data.ok) {
+    throw new Error(`Failed to fetch venues (${data.status})`);
   }
+  const response = await data.json();
+  return response?.data || [];
 }
 
 export const venueDescription = async (id: number | string) => {

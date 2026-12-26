@@ -1,0 +1,15 @@
+/node_modules
+.env
+*.apk
+.expo/
+.git/
+.idea/
+.vscode/
+.claude/
+dist/
+android/build/
+android/app/build/
+android/.gradle/
+android/.cxx/
+android/.idea/
+android/local.properties
