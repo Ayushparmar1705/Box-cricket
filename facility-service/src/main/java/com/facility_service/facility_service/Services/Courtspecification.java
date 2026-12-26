@@ -1,6 +1,7 @@
 package com.facility_service.facility_service.Services;
 
 import com.facility_service.facility_service.Model.CourtEntity;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -9,7 +10,7 @@ import java.util.List;
 
 public class Courtspecification {
 
-    // Overload with ownerId and categoryId included
+    // Filter courts by venueId, ownerId, categoryId, isActive, search, and court name
     public static Specification<CourtEntity> filter(
             Integer venueId,
             Integer ownerId,
@@ -20,22 +21,22 @@ public class Courtspecification {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // 1. Filter by venue ID
+            // 1. Filter by venue ID (courts.venue_id)
             if (venueId != null) {
                 predicates.add(cb.equal(root.get("venueId"), venueId));
             }
 
-            // 2. Filter by venue owner ID (join with Venue to check owner_id)
+            // 2. Filter by venue owner ID (INNER JOIN Venues.owner_id; ManyToOne so no row duplication)
             if (ownerId != null) {
-                predicates.add(cb.equal(root.join("venue").get("owner_id"), ownerId));
+                predicates.add(cb.equal(root.join("venue", JoinType.INNER).get("owner_id"), ownerId));
             }
 
-            // 3. Filter by sports category ID
+            // 3. Filter by sports category ID (courts.category_id -> categories.id)
             if (categoryId != null) {
                 predicates.add(cb.equal(root.get("categoryId"), categoryId));
             }
 
-            // 4. Filter by active / inactive status
+            // 4. Filter by active / inactive status (courts.is_active)
             if (isActive != null) {
                 predicates.add(cb.equal(root.get("isActive"), isActive));
             }
@@ -60,7 +61,7 @@ public class Courtspecification {
         };
     }
 
-    // Overload with ownerId included
+    // Overload without categoryId for callers not filtering by sport
     public static Specification<CourtEntity> filter(
             Integer venueId,
             Integer ownerId,

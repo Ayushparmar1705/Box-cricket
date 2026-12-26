@@ -133,4 +133,35 @@ class FacilityServiceUnitTest {
         assertEquals(5, result.get(0).getCategoryId());
         verify(courtRepository).findAll(any(Specification.class));
     }
+
+    @Test
+    void getAllCourts_rejectsNonPositiveCategoryId() {
+        assertThrows(IllegalArgumentException.class,
+                () -> courtService.getAllCourts(null, null, 0, true, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> courtService.getAllCourts(null, null, -3, true, null, null));
+        verify(courtRepository, never()).findAll(any(Specification.class));
+    }
+
+    @Test
+    void courtController_getCourtsByCategory_rejectsInvalidCategoryIdAndScopesOwner() {
+        com.facility_service.facility_service.Controller.CourtController controller =
+                new com.facility_service.facility_service.Controller.CourtController(courtService);
+
+        var badResp = controller.getCourtsByCategory(0, null, null, null, null, true, null, null, null);
+        assertEquals(400, badResp.getStatusCode().value());
+
+        org.springframework.security.core.Authentication ownerAuth =
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "17",
+                        null,
+                        List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_OWNER")));
+
+        CourtEntity owned = CourtEntity.builder().id(9).venueId(2).categoryId(4).courtName("Net 1").build();
+        when(courtRepository.findAll(any(Specification.class))).thenReturn(List.of(owned));
+
+        var okResp = controller.getCourtsByCategory(4, null, null, 999, null, true, null, null, ownerAuth);
+        assertEquals(200, okResp.getStatusCode().value());
+        assertEquals(1, okResp.getBody().get("totalItems"));
+    }
 }

@@ -119,6 +119,9 @@ public class CourtService {
     // Get courts with all filters: venueId, ownerId, categoryId, isActive, search, court_name
     public List<CourtEntity> getAllCourts(Integer venueId, Integer ownerId, Integer categoryId, Boolean isActive,
             String search, String court_name) {
+        if (categoryId != null && categoryId <= 0) {
+            throw new IllegalArgumentException("categoryId must be a positive integer");
+        }
         Specification<CourtEntity> specification = Courtspecification.filter(venueId, ownerId, categoryId, isActive,
                 search, court_name);
         return courtRepository.findAll(specification);

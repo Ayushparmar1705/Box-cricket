@@ -28,10 +28,25 @@ import java.util.concurrent.locks.ReentrantLock;
 @RequiredArgsConstructor
 public class BookingService {
 
+    private static final long PENDING_PAYMENT_HOLD_MINUTES = 15;
+
     private final ObjectProvider<RedissonClient> redissonClientProvider;
     private final BookingRepositry bookingRepositry;
     private final PaymentRepositry paymentRepositry;
     private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
+
+    private boolean isExpiredPending(BookingModel booking) {
+        if (booking == null) {
+            return false;
+        }
+        String bStatus = booking.getBookingStatus() != null ? booking.getBookingStatus().toUpperCase() : "";
+        String pStatus = booking.getPaymentStatus() != null ? booking.getPaymentStatus().toUpperCase() : "PENDING";
+        if (!"PENDING".equals(bStatus) || !"PENDING".equals(pStatus)) {
+            return false;
+        }
+        return booking.getCreatedAt() != null
+                && booking.getCreatedAt().isBefore(LocalDateTime.now().minusMinutes(PENDING_PAYMENT_HOLD_MINUTES));
+    }
 
     public BookingModel createBooking(BookingModel booking) {
         return saveLockedBooking(booking, false);
@@ -82,8 +97,16 @@ public class BookingService {
                 throw new RuntimeException("Another booking is in progress for this court. Please try again.");
             }
 
-            // Check existing bookings for overlap using LocalDateTime to avoid midnight wrap-around bugs
-            List<BookingModel> existingBookings = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
+            // Check existing bookings across adjacent dates to catch overnight (midnight-crossing) overlaps
+            List<BookingModel> existingBookings = new ArrayList<>();
+            List<BookingModel> sameDayBookings = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
+            if (sameDayBookings != null) existingBookings.addAll(sameDayBookings);
+            List<BookingModel> prevDayBookings = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate.minusDays(1));
+            if (prevDayBookings != null) existingBookings.addAll(prevDayBookings);
+            if (newEndDt.toLocalDate().isAfter(bookingDate)) {
+                List<BookingModel> nextDayBookings = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate.plusDays(1));
+                if (nextDayBookings != null) existingBookings.addAll(nextDayBookings);
+            }
 
             for (BookingModel existing : existingBookings) {
                 if ("CANCELLED".equalsIgnoreCase(existing.getBookingStatus()) ||
@@ -95,13 +118,23 @@ public class BookingService {
                 if (existingStart == null) {
                     continue;
                 }
+                LocalDate existingDate = existing.getBookingDate() != null ? existing.getBookingDate() : bookingDate;
                 int existingDuration = existing.getDuration() > 0 ? existing.getDuration() : 1;
-                LocalDateTime existingStartDt = LocalDateTime.of(bookingDate, existingStart);
+                LocalDateTime existingStartDt = LocalDateTime.of(existingDate, existingStart);
                 LocalDateTime existingEndDt = existingStartDt.plusHours(existingDuration);
 
                 boolean isOverlapping = newStartDt.isBefore(existingEndDt) && newEndDt.isAfter(existingStartDt);
 
                 if (isOverlapping) {
+                    // Auto-release abandoned PENDING payment holds older than 15 minutes
+                    if (isExpiredPending(existing)) {
+                        existing.setBookingStatus("CANCELLED");
+                        existing.setPaymentStatus("EXPIRED");
+                        existing.setCancellationReason("Payment window expired");
+                        existing.setCancelledAt(LocalDateTime.now());
+                        bookingRepositry.save(existing);
+                        continue;
+                    }
                     throw new RuntimeException(
                             "This slot is already booked from " + existingStart + " to " + existingEndDt.toLocalTime());
                 }
@@ -142,7 +175,17 @@ public class BookingService {
     }
 
     public List<BookingModel> getBookingsByCourtAndDate(int courtId, LocalDate bookingDate) {
-        return bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
+        List<BookingModel> raw = bookingRepositry.findByCourtIdAndBookingDate(courtId, bookingDate);
+        if (raw == null) {
+            return List.of();
+        }
+        List<BookingModel> active = new ArrayList<>();
+        for (BookingModel b : raw) {
+            if (!isExpiredPending(b)) {
+                active.add(b);
+            }
+        }
+        return active;
     }
 
     /**
@@ -200,12 +243,14 @@ public class BookingService {
 
         if ("SUCCESS".equals(payStatus) || "PAID".equals(payStatus)) {
             booking.setPaymentStatus("REFUND_INITIATED");
-            paymentRepositry.findByBookingId(id).ifPresent(payment -> {
-                if ("SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())) {
-                    payment.setPaymentStatus("REFUND_INITIATED");
-                    paymentRepositry.save(payment);
-                }
-            });
+            paymentRepositry.findAllByBookingIdOrderByPaymentIdDesc(id).stream()
+                    .findFirst()
+                    .ifPresent(payment -> {
+                        if ("SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())) {
+                            payment.setPaymentStatus("REFUND_INITIATED");
+                            paymentRepositry.save(payment);
+                        }
+                    });
         } else if (!"N/A".equals(payStatus)) {
             booking.setPaymentStatus("CANCELLED");
         }
@@ -271,10 +316,12 @@ public class BookingService {
                     title = "Booking #" + b.getId() + " was cancelled";
                 } else if ("BLOCKED".equals(status)) {
                     title = "Maintenance block set on Court #" + b.getCourtId();
+                } else if ("CHECKED_IN".equals(status)) {
+                    title = "Checked in booking #" + b.getId();
                 } else if ("CONFIRMED".equals(status)) {
-                    title = "Confirmed booking #" + b.getId() + " (₹" + amount + ")";
+                    title = "Paid & confirmed booking #" + b.getId() + " (₹" + amount + ")";
                 } else {
-                    title = "New booking request #" + b.getId() + " (₹" + amount + ")";
+                    title = "Awaiting payment for booking #" + b.getId() + " (₹" + amount + ")";
                 }
                 alert.put("message", title);
                 notifications.add(alert);

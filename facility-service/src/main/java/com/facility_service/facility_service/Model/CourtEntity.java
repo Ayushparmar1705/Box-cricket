@@ -15,7 +15,14 @@ import java.util.Date;
 import java.util.List;
 
 @Entity
-@Table(name = "courts")
+@Table(
+    name = "courts",
+    indexes = {
+        @Index(name = "idx_courts_venue_id", columnList = "venue_id"),
+        @Index(name = "idx_courts_category_id", columnList = "category_id"),
+        @Index(name = "idx_courts_is_active", columnList = "is_active")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

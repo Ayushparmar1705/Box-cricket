@@ -269,4 +269,85 @@ class BookingAndPaymentServiceUnitTest {
 
         assertEquals(200, response.getStatusCode().value());
     }
+
+    @Test
+    void createBooking_releasesExpiredPendingHoldAndBlocksFreshPendingHold() {
+        LocalDate date = LocalDate.of(2026, 12, 26);
+
+        BookingModel expiredPending = new BookingModel();
+        expiredPending.setId(10);
+        expiredPending.setCourtId(1);
+        expiredPending.setBookingDate(date);
+        expiredPending.setStartTime(LocalTime.of(18, 0));
+        expiredPending.setDuration(1);
+        expiredPending.setBookingStatus("PENDING");
+        expiredPending.setPaymentStatus("PENDING");
+        expiredPending.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(20));
+
+        BookingModel newBooking = new BookingModel();
+        newBooking.setUserId(5);
+        newBooking.setVenueId(1);
+        newBooking.setCourtId(1);
+        newBooking.setBookingDate(date);
+        newBooking.setStartTime(LocalTime.of(18, 0));
+        newBooking.setDuration(1);
+        newBooking.setTotal(new BigDecimal("1000"));
+
+        when(redissonClientProvider.getIfAvailable()).thenReturn(null);
+        when(bookingRepositry.findByCourtIdAndBookingDate(1, date)).thenReturn(List.of(expiredPending));
+        when(bookingRepositry.save(any(BookingModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BookingModel saved = bookingService.createBooking(newBooking);
+        assertEquals("PENDING", saved.getBookingStatus());
+        assertEquals("CANCELLED", expiredPending.getBookingStatus());
+        assertEquals("EXPIRED", expiredPending.getPaymentStatus());
+
+        BookingModel freshPending = new BookingModel();
+        freshPending.setId(11);
+        freshPending.setCourtId(1);
+        freshPending.setBookingDate(date);
+        freshPending.setStartTime(LocalTime.of(19, 0));
+        freshPending.setDuration(1);
+        freshPending.setBookingStatus("PENDING");
+        freshPending.setPaymentStatus("PENDING");
+        freshPending.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(2));
+
+        BookingModel conflicting = new BookingModel();
+        conflicting.setUserId(6);
+        conflicting.setVenueId(1);
+        conflicting.setCourtId(1);
+        conflicting.setBookingDate(date);
+        conflicting.setStartTime(LocalTime.of(19, 0));
+        conflicting.setDuration(1);
+
+        when(bookingRepositry.findByCourtIdAndBookingDate(1, date)).thenReturn(List.of(freshPending));
+        assertThrows(RuntimeException.class, () -> bookingService.createBooking(conflicting));
+    }
+
+    @Test
+    void createBooking_blocksNextDaySlotOverlappingOvernightBooking() {
+        LocalDate day1 = LocalDate.of(2026, 12, 26);
+        LocalDate day2 = day1.plusDays(1);
+
+        BookingModel overnight = new BookingModel();
+        overnight.setCourtId(1);
+        overnight.setBookingDate(day1);
+        overnight.setStartTime(LocalTime.of(23, 0));
+        overnight.setDuration(2); // 23:00 Day 1 -> 01:00 Day 2
+        overnight.setBookingStatus("CONFIRMED");
+
+        BookingModel nextDaySlot = new BookingModel();
+        nextDaySlot.setUserId(3);
+        nextDaySlot.setVenueId(1);
+        nextDaySlot.setCourtId(1);
+        nextDaySlot.setBookingDate(day2);
+        nextDaySlot.setStartTime(LocalTime.of(0, 0));
+        nextDaySlot.setDuration(1);
+
+        when(redissonClientProvider.getIfAvailable()).thenReturn(null);
+        when(bookingRepositry.findByCourtIdAndBookingDate(1, day2)).thenReturn(List.of());
+        when(bookingRepositry.findByCourtIdAndBookingDate(1, day1)).thenReturn(List.of(overnight));
+
+        assertThrows(RuntimeException.class, () -> bookingService.createBooking(nextDaySlot));
+    }
 }

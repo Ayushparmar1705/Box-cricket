@@ -171,7 +171,13 @@ public class CourtController {
             Boolean targetIsActive = isActive != null ? isActive : is_active;
             String targetCourtName = court_name != null ? court_name : courtName;
 
-            // Security Rule: If an OWNER is logged in, lock to their own ID
+            if (targetCategoryId != null && targetCategoryId <= 0) {
+                response.put("status", HttpStatus.BAD_REQUEST.value());
+                response.put("message", "categoryId must be a positive integer");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+            }
+
+            // Security Rule: If a non-admin OWNER is logged in, lock to their own ID
             Integer loggedInOwnerId = getAuthenticatedOwnerId(authentication);
             if (loggedInOwnerId != null) {
                 targetOwnerId = loggedInOwnerId;
@@ -195,6 +201,27 @@ public class CourtController {
             response.put("message", err.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
+    }
+
+    // 5a. Get courts by sports category ID (scoped to owner automatically for non-admin OWNER tokens)
+    @GetMapping({ "/category/{categoryId}", "/category_id/{categoryId}" })
+    public ResponseEntity<Map<String, Object>> getCourtsByCategory(
+            @PathVariable Integer categoryId,
+            @RequestParam(name = "venueId", required = false) Integer venueId,
+            @RequestParam(name = "venue_id", required = false) Integer venue_id,
+            @RequestParam(name = "ownerId", required = false) Integer ownerId,
+            @RequestParam(name = "owner_id", required = false) Integer owner_id,
+            @RequestParam(name = "isActive", required = false) Boolean isActive,
+            @RequestParam(name = "is_active", required = false) Boolean is_active,
+            @RequestParam(name = "search", required = false) String search,
+            Authentication authentication) {
+        return getAllCourts(
+                venueId, venue_id,
+                ownerId, owner_id,
+                categoryId, null,
+                isActive, is_active,
+                search, null, null,
+                authentication);
     }
 
     // 5b. Find courts by Venue Owner ID
