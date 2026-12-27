@@ -16,7 +16,7 @@ export interface StateItem {
 }
 
 export interface StatePayload {
-  country: number | string;
+  country?: number | string;
   state_name: string;
   state_code: string;
   is_active?: boolean;
@@ -85,11 +85,12 @@ export const filterState = async (
  * Endpoint: POST http://localhost:3035/api/state
  */
 export const createStateApi = async (stateData: StatePayload) => {
+  const countryId = Number(stateData.country) || 0;
   const response = await fetch(`${baseUrl.location}/api/state`, {
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({
-      country: Number(stateData.country),
+      ...(countryId > 0 ? { country: countryId } : {}),
       state_name: stateData.state_name,
       state_code: stateData.state_code,
     }),
@@ -108,11 +109,12 @@ export const createStateApi = async (stateData: StatePayload) => {
  * Endpoint: PUT http://localhost:3035/api/state/update?id={id}
  */
 export const updateStateApi = async (id: number | string, stateData: StatePayload) => {
+  const countryId = Number(stateData.country) || 0;
   const response = await fetch(`${baseUrl.location}/api/state/update?id=${id}`, {
     method: 'PUT',
     headers: getHeaders(),
     body: JSON.stringify({
-      country: Number(stateData.country),
+      ...(countryId > 0 ? { country: countryId } : {}),
       state_name: stateData.state_name,
       state_code: stateData.state_code,
     }),

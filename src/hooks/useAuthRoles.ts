@@ -12,7 +12,7 @@ const readStoredAuth = (): { roles: string[]; user: UserProfile | null } => {
       if (Array.isArray(currentUser?.roles)) {
         currentRoles = currentUser.roles.map((r: unknown) =>
           typeof r === 'string' ? r : (r as { name?: string })?.name || ''
-        );
+        ).filter(Boolean);
       }
     }
 
@@ -20,8 +20,15 @@ const readStoredAuth = (): { roles: string[]; user: UserProfile | null } => {
       const rolesStr = localStorage.getItem('roles');
       if (rolesStr) {
         const parsed = JSON.parse(rolesStr);
-        if (Array.isArray(parsed)) currentRoles = parsed;
+        if (Array.isArray(parsed)) currentRoles = parsed.filter(Boolean);
       }
+    }
+
+    if (currentRoles.length > 1) {
+      const priority = ['SUPER_ADMIN', 'SUPERADMIN', 'ADMIN', 'OWNER', 'TURF_OWNER', 'STAFF', 'PLAYER'];
+      const upper = currentRoles.map((r) => String(r).toUpperCase().replace(/^ROLE_/, ''));
+      const chosen = priority.find((p) => upper.includes(p)) || upper[0];
+      currentRoles = [chosen];
     }
   } catch {
     // ignore JSON errors

@@ -10,7 +10,6 @@ import {
   Users,
   TrendingUp,
   Flame,
-  Globe2,
   Building2,
   Sparkles,
   ChevronRight,
@@ -35,7 +34,6 @@ import { Link } from 'react-router-dom';
 import { fetchAllVenuesApi, type VenueItem } from '../services/venueService';
 import { fetchCourtsApi, type CourtItem } from '../services/courtService';
 import { getOwnerRequestsApi } from '../services/ProfileService';
-import { fetchCountriesApi } from '../services/countryService';
 import { fetchStatesApi } from '../services/stateService';
 import { fetchCitiesApi } from '../services/cityService';
 import { fetchAllBookingsApi, type BackendBookingItem } from '../services/bookingService';
@@ -90,7 +88,6 @@ const SuperAdminDashboard: React.FC = () => {
     activeVenues: 0,
     totalCourts: 0,
     activeCourts: 0,
-    countries: 0,
     states: 0,
     cities: 0,
     pendingRequests: 0,
@@ -116,7 +113,6 @@ const SuperAdminDashboard: React.FC = () => {
         inactiveVenuesRes,
         courtsRes,
         reqRes,
-        countriesRes,
         statesRes,
         citiesRes,
         bookingsRes,
@@ -125,7 +121,6 @@ const SuperAdminDashboard: React.FC = () => {
         fetchAllVenuesApi(false).catch(() => []),
         fetchCourtsApi().catch(() => []),
         getOwnerRequestsApi().catch(() => []),
-        fetchCountriesApi(true).catch(() => ({ data: [] })),
         fetchStatesApi(true).catch(() => ({ data: [] })),
         fetchCitiesApi(true).catch(() => ({ data: [] })),
         fetchAllBookingsApi().catch(() => []),
@@ -153,7 +148,6 @@ const SuperAdminDashboard: React.FC = () => {
         (r: { status?: string }) => (r?.status || '').toUpperCase() === 'PENDING'
       ).length;
 
-      const countriesList = Array.isArray(countriesRes) ? countriesRes : countriesRes?.data || [];
       const statesList = Array.isArray(statesRes) ? statesRes : statesRes?.data || [];
       const citiesList = Array.isArray(citiesRes) ? citiesRes : citiesRes?.data || [];
       const bookingsList: BackendBookingItem[] = Array.isArray(bookingsRes) ? bookingsRes : [];
@@ -329,7 +323,6 @@ const SuperAdminDashboard: React.FC = () => {
         activeVenues: activeVenuesList.length,
         totalCourts: courtsList.length,
         activeCourts: activeCourtsCount,
-        countries: countriesList.length,
         states: statesList.length,
         cities: citiesList.length,
         pendingRequests,
@@ -419,15 +412,15 @@ const SuperAdminDashboard: React.FC = () => {
       count: `${liveCounts.pendingRequests} Pending`,
     },
     {
-      name: 'Countries',
-      path: '/countries',
-      icon: Globe2,
-      count: `${liveCounts.countries} Active`,
+      name: 'Venues',
+      path: '/venues',
+      icon: Building2,
+      count: `${liveCounts.totalVenues} Total`,
     },
     {
       name: 'States',
       path: '/states',
-      icon: Building2,
+      icon: MapPin,
       count: `${liveCounts.states} Active`,
     },
     {

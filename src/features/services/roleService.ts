@@ -83,16 +83,14 @@ export const assignRoleToUserApi = async (
   userId: number | string,
   roleName: string
 ): Promise<Record<string, unknown>> => {
-  const res = await fetch(
-    `${baseUrl.auth}/api/users/${userId}/roles/add?role=${encodeURIComponent(roleName.toUpperCase())}`,
-    {
-      method: 'POST',
-      headers: getAuthHeaders(true),
-    }
-  );
+  const res = await fetch(`${baseUrl.auth}/api/users/${userId}/role`, {
+    method: 'PUT',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify({ role: roleName.toUpperCase() }),
+  });
   const data = await parseJsonSafe(res);
   if (!res.ok) {
-    throw new Error((data.message as string) || 'Failed to assign role to user');
+    throw new Error((data.message as string) || 'Failed to update user role');
   }
   return data;
 };

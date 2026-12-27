@@ -30,6 +30,8 @@ import baseUrl from '../../api/Api';
 export interface VenuePayload {
   venue_name?: string;           // Exact field: venue_name
   name?: string;                 // Alternate / fallback: name
+  country_id?: string | number;  // India country ID (stored in DB)
+  country?: string | number;     // Alias: country
   city_id?: string | number;     // Exact field: city_id (FK to cities)
   city?: string | number;        // Alternate / fallback: city
   description: string;           // Description
@@ -56,6 +58,8 @@ export interface VenueItem {
   owner_id: number;              // ID of venue owner
   name: string;                  // Venue name
   venue_name?: string;           // Venue name alias
+  country?: number | string;     // Country ID (India)
+  country_id?: number | string;  // Country ID alias
   city: string | number;         // City ID
   city_id?: string | number;     // City ID alias
   description: string;           // Description
@@ -108,6 +112,7 @@ export const createVenueApi = async (venueData: VenuePayload): Promise<VenueApiR
 
   // Extract field values
   const venueName = venueData.venue_name || venueData.name || '';
+  const countryVal = venueData.country_id !== undefined ? venueData.country_id : venueData.country;
   const cityVal = String(venueData.city_id !== undefined ? venueData.city_id : venueData.city || 1);
   const phoneVal = venueData.contact_number || venueData.phone_number || '';
   const addressVal = venueData.address || '';
@@ -119,6 +124,10 @@ export const createVenueApi = async (venueData: VenuePayload): Promise<VenueApiR
   const formData = new FormData();
   formData.append('name', venueName);
   formData.append('venue_name', venueName);
+  if (countryVal !== undefined && countryVal !== '' && Number(countryVal) > 0) {
+    formData.append('country', String(countryVal));
+    formData.append('country_id', String(countryVal));
+  }
   formData.append('city', cityVal);
   formData.append('city_id', cityVal);
   formData.append('description', venueData.description || '');
@@ -169,6 +178,7 @@ export const updateVenueApi = async (
   const url = `${baseUrl.venue}/api/venues/update`;
 
   const venueName = venueData.venue_name || venueData.name || '';
+  const countryVal = venueData.country_id !== undefined ? venueData.country_id : venueData.country;
   const cityVal = String(venueData.city_id !== undefined ? venueData.city_id : venueData.city || 1);
   const phoneVal = venueData.contact_number || venueData.phone_number || '';
   const addressVal = venueData.address || '';
@@ -181,6 +191,10 @@ export const updateVenueApi = async (
   formData.append('id', String(venueId));
   formData.append('name', venueName);
   formData.append('venue_name', venueName);
+  if (countryVal !== undefined && countryVal !== '' && Number(countryVal) > 0) {
+    formData.append('country', String(countryVal));
+    formData.append('country_id', String(countryVal));
+  }
   formData.append('city', cityVal);
   formData.append('city_id', cityVal);
   formData.append('description', venueData.description || '');

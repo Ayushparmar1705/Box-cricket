@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Building2,
@@ -10,7 +10,8 @@ import {
   MapPin,
   Clock,
   ExternalLink,
-  Filter
+  Filter,
+  Globe2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -26,6 +27,7 @@ import {
   type VenueItem
 } from '../services/venueService';
 import { fetchCitiesApi, type CityItem } from '../services/cityService';
+import { fetchCountriesApi, type CountryItem } from '../services/countryService';
 import { getCurrentUserId } from '../services/authService';
 
 // ── Reusable Common Components ──────────────────────────────────────────────
@@ -38,7 +40,8 @@ import VenueLocationPicker from '../../Components/Common/VenueLocationPicker';
 
 // ── Default Initial Form State (12 Venue Fields) ───────────────────────────
 const initialVenueForm = {
-  city_id: 1,                                                          // FK → cities table
+  country_id: '' as number | string,                                    // FK → country table (India only, locked)
+  city_id: '' as number | string,                                       // FK → cities table (loaded from API)
   venue_name: '',                                                      // VARCHAR(150)
   description: '',                                                     // TEXT
   address: '',                                                         // TEXT (Street address)
@@ -74,8 +77,13 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   const [venues, setVenues] = useState<VenueItem[]>([]);
   const [isLoadingVenues, setIsLoadingVenues] = useState<boolean>(true);
 
-  // 2. Dropdown list of cities fetched from location-service
+  // 2. Dropdown list of cities & locked India country fetched from location-service
+  const [indiaCountry, setIndiaCountry] = useState<CountryItem | null>(null);
+  const [isLoadingCountry, setIsLoadingCountry] = useState<boolean>(false);
+  const [countryError, setCountryError] = useState<string | null>(null);
   const [availableCities, setAvailableCities] = useState<CityItem[]>([]);
+  const [isLoadingCities, setIsLoadingCities] = useState<boolean>(false);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
 
   // 3. Search, filter, and admin pagination state
   const [searchQuery, setSearchQuery] = useState('');
@@ -131,23 +139,77 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
   };
 
   /**
+   * API CALL #1A: Fetch India country record for the disabled Country dropdown
+   * Stored in database (venues.country_id) on venue create/update.
+   */
+  const loadCountry = useCallback(async (showErrorToast: boolean = false) => {
+    setIsLoadingCountry(true);
+    setCountryError(null);
+    try {
+      const res = await fetchCountriesApi(true);
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      const india = list.find(
+        (c) =>
+          (c.country_code || '').trim().toUpperCase() === 'IN' ||
+          (c.country_name || c.name || '').trim().toLowerCase() === 'india'
+      ) || null;
+      setIndiaCountry(india);
+      if (india?.id) {
+        setVenueForm((prev) => ({ ...prev, country_id: Number(india.id) }));
+      } else {
+        setCountryError('India country record not found');
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load country';
+      setCountryError(message);
+      if (showErrorToast) {
+        toast.error(message);
+      }
+    } finally {
+      setIsLoadingCountry(false);
+    }
+  }, []);
+
+  /**
+   * API CALL #1B: Fetch active cities for the Select City dropdown
+   * Called on mount and whenever the Add/Edit Venue modal opens.
+   */
+  const loadCities = useCallback(async (selectFirstIfEmpty: boolean = false, showErrorToast: boolean = false) => {
+    setIsLoadingCities(true);
+    setCitiesError(null);
+    try {
+      const res = await fetchCitiesApi(true);
+      const cityList = Array.isArray(res) ? res : (res?.data || []);
+      setAvailableCities(cityList);
+      if (selectFirstIfEmpty && cityList.length > 0) {
+        setVenueForm((prev) => {
+          const currentValid = cityList.some((c) => String(c.id) === String(prev.city_id));
+          return currentValid ? prev : { ...prev, city_id: Number(cityList[0].id) };
+        });
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load cities';
+      setCitiesError(message);
+      if (showErrorToast) {
+        toast.error(message);
+      }
+    } finally {
+      setIsLoadingCities(false);
+    }
+  }, []);
+
+  /**
    * Run once on page load:
-   * 1. Fetch cities for the City Dropdown
+   * 1. Fetch India country and cities for dropdowns
    * 2. Load the active venues table
    */
   useEffect(() => {
-    // Fetch cities for city_id dropdown
-    fetchCitiesApi(true)
-      .then((res) => {
-        const cityList = Array.isArray(res) ? res : (res?.data || []);
-        setAvailableCities(cityList);
-        if (cityList.length > 0) {
-          setVenueForm((prev) => ({ ...prev, city_id: Number(cityList[0].id) }));
-        }
-      })
-      .catch(() => { });
-
-    loadVenues(filterActive);
+    const id = window.setTimeout(() => {
+      void loadCountry(false);
+      void loadCities(true, false);
+      void loadVenues(filterActive);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   /**
@@ -173,7 +235,14 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       return;
     }
 
-    // 2. City
+    // 2. Country (India only, locked from API)
+    const resolvedCountryId = Number(venueForm.country_id || indiaCountry?.id || 0);
+    if (!resolvedCountryId) {
+      toast.error('Country (India) could not be loaded. Please click Retry and try again.');
+      return;
+    }
+
+    // 3. City
     if (!venueForm.city_id || Number(venueForm.city_id) <= 0) {
       toast.error('Please select a City from the dropdown');
       return;
@@ -249,6 +318,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       const payload = {
         venue_name: venueForm.venue_name.trim().slice(0, 150),
         name: venueForm.venue_name.trim().slice(0, 150),
+        country_id: resolvedCountryId,
+        country: resolvedCountryId,
         city_id: Number(venueForm.city_id),
         city: Number(venueForm.city_id),
         description: venueForm.description || `${venueForm.venue_name} - Box cricket arena`,
@@ -279,7 +350,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       setEditingVenue(null);
       setVenueForm({
         ...initialVenueForm,
-        city_id: availableCities.length > 0 ? Number(availableCities[0].id) : 1,
+        country_id: indiaCountry?.id ? Number(indiaCountry.id) : '',
+        city_id: availableCities.length > 0 ? Number(availableCities[0].id) : '',
       });
     } catch (err: any) {
       toast.error(err.message || 'Failed to save venue');
@@ -292,15 +364,19 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
     setEditingVenue(null);
     setVenueForm({
       ...initialVenueForm,
-      city_id: availableCities.length > 0 ? Number(availableCities[0].id) : 1,
+      country_id: indiaCountry?.id ? Number(indiaCountry.id) : '',
+      city_id: availableCities.length > 0 ? Number(availableCities[0].id) : '',
     });
     setShowAddModal(true);
+    void loadCountry(true);
+    void loadCities(true, true);
   };
 
   const handleOpenEdit = (venue: VenueItem) => {
     setEditingVenue(venue);
     setVenueForm({
-      city_id: Number(venue.city_id || venue.city) || 1,
+      country_id: Number(venue.country_id || venue.country || indiaCountry?.id) || '',
+      city_id: Number(venue.city_id || venue.city) || '',
       venue_name: venue.venue_name || venue.name || '',
       description: venue.description || '',
       address: venue.address || '',
@@ -315,6 +391,8 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       image: null,
     });
     setShowAddModal(true);
+    void loadCountry(true);
+    void loadCities(false, true);
   };
 
   /**
@@ -543,22 +621,47 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
       placeholder: 'e.g. Apex Box Cricket Arena',
       required: true,
       icon: <Building2 size={15} />,
+      colSpan: 2,
+    },
+    {
+      name: 'country_id',
+      label: 'Country (India Only)',
+      type: 'select',
+      required: true,
+      disabled: true,
+      icon: <Globe2 size={15} />,
       colSpan: 1,
+      options: indiaCountry
+        ? [
+            {
+              value: String(indiaCountry.id),
+              label: `${indiaCountry.country_name || indiaCountry.name || 'India'} (${(indiaCountry.country_code || 'IN').toUpperCase()})`,
+            },
+          ]
+        : [],
+      placeholder: isLoadingCountry
+        ? 'Loading country...'
+        : 'India unavailable',
     },
     {
       name: 'city_id',
-      label: 'City (city_id)',
+      label: 'City',
       type: 'select',
       required: true,
       colSpan: 1,
-      options:
-        availableCities.length > 0
-          ? availableCities.map((c) => ({
-              value: String(c.id),
-              label: `${c.city_name} (ID: ${c.id})`,
-            }))
-          : [{ value: '1', label: 'Mumbai (Default ID: 1)' }],
-      placeholder: 'Select city',
+      options: availableCities.map((c) => {
+        const cityName = c.city_name || c.name || `City #${c.id}`;
+        const stateName = c.state_name || c.stateName || '';
+        return {
+          value: String(c.id),
+          label: stateName ? `${cityName}, ${stateName}` : cityName,
+        };
+      }),
+      placeholder: isLoadingCities
+        ? 'Loading cities...'
+        : availableCities.length === 0
+        ? 'No active cities loaded'
+        : 'Select city',
     },
     {
       name: 'address',
@@ -836,6 +939,47 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
         maxWidth="2xl"
         theme={tableTheme}
       >
+        {(isLoadingCountry || countryError || !indiaCountry || isLoadingCities || citiesError || availableCities.length === 0) && (
+          <div
+            className={`mb-4 px-3.5 py-2.5 rounded-[10px] border text-xs flex items-center justify-between gap-3 ${
+              countryError || citiesError
+                ? isLight
+                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                  : 'bg-[#F87171]/10 border-[#F87171]/25 text-[#F87171]'
+                : isLight
+                ? 'bg-slate-50 border-slate-200 text-slate-600'
+                : 'bg-[#141416] border-[#27272A] text-[#A1A1AA]'
+            }`}
+          >
+            <span>
+              {isLoadingCountry || isLoadingCities
+                ? 'Loading country and cities from location service...'
+                : countryError
+                ? `Could not load country: ${countryError}`
+                : citiesError
+                ? `Could not load cities: ${citiesError}`
+                : !indiaCountry
+                ? 'India country record was not returned. Retry loading locations.'
+                : 'No active cities found. Add a city in Admin Panel or retry.'}
+            </span>
+            {!isLoadingCountry && !isLoadingCities && (
+              <button
+                type="button"
+                onClick={() => {
+                  void loadCountry(true);
+                  void loadCities(!editingVenue, true);
+                }}
+                className={`px-2.5 py-1 rounded-[6px] border font-semibold cursor-pointer shrink-0 transition-colors ${
+                  isLight
+                    ? 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100'
+                    : 'bg-[#1C1C1F] border-[#3F3F46] text-[#FAFAFA] hover:bg-[#27272A]'
+                }`}
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
         <CommonForm
           fields={venueFormFields}
           formData={venueForm}
@@ -889,10 +1033,17 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
                   isLight ? 'bg-slate-50 border-slate-100' : 'bg-[#141416] border-[#27272A]'
                 }`}
               >
-                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>City</span>
+                <span className={`text-[11px] font-medium uppercase ${isLight ? 'text-slate-400 font-bold text-[10px]' : 'text-[#909099]'}`}>Country &amp; City</span>
                 <p className={`font-medium text-[14px] ${isLight ? 'text-slate-900 font-bold' : 'text-[#FAFAFA]'}`}>
                   {availableCities.find((c) => String(c.id) === String(selectedVenue.city_id || selectedVenue.city))
                     ?.city_name || `City #${selectedVenue.city_id || selectedVenue.city}`}
+                  {(selectedVenue.country_id || selectedVenue.country || indiaCountry) && (
+                    <span className={`ml-1.5 text-xs font-normal ${isLight ? 'text-slate-500' : 'text-[#A1A1AA]'}`}>
+                      • {indiaCountry && String(selectedVenue.country_id || selectedVenue.country || indiaCountry.id) === String(indiaCountry.id)
+                        ? `${indiaCountry.country_name || 'India'} (${(indiaCountry.country_code || 'IN').toUpperCase()})`
+                        : `Country #${selectedVenue.country_id || selectedVenue.country}`}
+                    </span>
+                  )}
                 </p>
               </div>
 

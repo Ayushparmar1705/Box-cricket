@@ -108,12 +108,12 @@ export const redirectByRole = (roles: string[] | string): string => {
     return roleStr.toUpperCase().replace(/^ROLE_/, '');
   });
 
-  if (cleanRoles.includes('OWNER') || cleanRoles.includes('TURF_OWNER')) {
-    return '/owner-dashboard';
-  }
-
   if (cleanRoles.includes('ADMIN') || cleanRoles.includes('SUPERADMIN') || cleanRoles.includes('SUPER_ADMIN')) {
     return '/admindashboard';
+  }
+
+  if (cleanRoles.includes('OWNER') || cleanRoles.includes('TURF_OWNER')) {
+    return '/owner-dashboard';
   }
 
   return '/player-dashboard';
@@ -302,8 +302,18 @@ export const getCurrentUserId = (): number | null => {
   return null;
 };
 
+const pickCanonicalSingleRole = (rawRoles: string[]): string[] => {
+  const normalized = rawRoles
+    .map((x) => (typeof x === 'string' ? x : '').toUpperCase().replace(/^ROLE_/, '').trim())
+    .filter(Boolean);
+  if (normalized.length === 0) return [];
+  const priority = ['SUPER_ADMIN', 'SUPERADMIN', 'ADMIN', 'OWNER', 'TURF_OWNER', 'STAFF', 'PLAYER'];
+  const picked = priority.find((p) => normalized.includes(p)) || normalized[0];
+  return [picked];
+};
+
 /**
- * Returns array of normalized uppercase roles for current user
+ * Returns the single canonical uppercase role wrapped in an array for compatibility.
  */
 export const getCurrentUserRoles = (): string[] => {
   const token = getValidToken();
@@ -312,9 +322,7 @@ export const getCurrentUserRoles = (): string[] => {
     const r = decoded.role || decoded.roles;
     if (r) {
       const rArr = Array.isArray(r) ? r : [r];
-      return rArr.map((x: any) =>
-        (typeof x === 'string' ? x : x?.name || '').toUpperCase().replace(/^ROLE_/, '')
-      );
+      return pickCanonicalSingleRole(rArr.map((x: any) => (typeof x === 'string' ? x : x?.name || '')));
     }
   }
 
@@ -323,9 +331,7 @@ export const getCurrentUserRoles = (): string[] => {
     try {
       const roles = JSON.parse(rolesStr);
       const rArr = Array.isArray(roles) ? roles : [roles];
-      return rArr.map((x: any) =>
-        (typeof x === 'string' ? x : x?.name || '').toUpperCase().replace(/^ROLE_/, '')
-      );
+      return pickCanonicalSingleRole(rArr.map((x: any) => (typeof x === 'string' ? x : x?.name || '')));
     } catch {
       // ignore
     }

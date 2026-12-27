@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, AlertTriangle, Globe2 } from 'lucide-react';
+import { Building2, AlertTriangle } from 'lucide-react';
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonForm from '../../Components/Common/CommonForm';
 import type { FormField } from '../../Components/Common/CommonForm';
@@ -18,7 +18,6 @@ import { fetchCountriesApi, type CountryItem } from '../services/countryService'
 import toast from 'react-hot-toast';
 
 const initialFormState: StatePayload = {
-  country: '',
   state_name: '',
   state_code: '',
   is_active: true
@@ -26,7 +25,7 @@ const initialFormState: StatePayload = {
 
 const StateManager: React.FC = () => {
   const [states, setStates] = useState<StateItem[]>([]);
-  const [countries, setCountries] = useState<CountryItem[]>([]);
+  const [indiaCountryId, setIndiaCountryId] = useState<number>(0);
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -38,32 +37,41 @@ const StateManager: React.FC = () => {
   const [formData, setFormData] = useState<StatePayload>(initialFormState);
   const [stateToDelete, setStateToDelete] = useState<StateItem>();
 
-  // Fetch States and Countries
+  // Fetch Indian states (silently resolve India's country ID for backend compatibility)
   const loadData = async (status: boolean = true) => {
     setLoadingData(true);
     setApiError(null);
 
     try {
       const [statesRes, countriesRes] = await Promise.all([
-        filterState(status), // Calls http://localhost:3035/api/state/status?status={true/false}
-        fetchCountriesApi(true)
+        filterState(status),
+        fetchCountriesApi(true).catch(() => ({ data: [] as CountryItem[] }))
       ]);
 
       // Extract states list from API response
       const stateList = Array.isArray(statesRes)
         ? statesRes
-        : (statesRes?.data || (statesRes as any)?.content || []);
+        : (statesRes?.data || (statesRes as { content?: StateItem[] })?.content || []);
       setStates(stateList);
 
-      // Extract countries list for the dropdown
+      // Silently resolve India's ID so requests work with both current and updated location-service
       const countryList = Array.isArray(countriesRes)
         ? countriesRes
         : (countriesRes?.data || []);
-      setCountries(countryList);
-    } catch (err: any) {
-      console.error('Error fetching data:', err);
-      setApiError(err?.message || 'Failed to fetch states');
-      toast.error(err?.message || 'Failed to load states');
+      const india = countryList.find(
+        (c) =>
+          (c.country_code || '').trim().toUpperCase() === 'IN' ||
+          (c.country_name || c.name || '').trim().toLowerCase() === 'india'
+      );
+      if (india?.id) {
+        setIndiaCountryId(Number(india.id));
+      } else if (countryList.length > 0 && countryList[0]?.id) {
+        setIndiaCountryId(Number(countryList[0].id));
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch states';
+      setApiError(message);
+      toast.error(message);
     } finally {
       setLoadingData(false);
     }
@@ -84,7 +92,6 @@ const StateManager: React.FC = () => {
   const openAddModal = () => {
     setEditingId(null);
     setFormData({
-      country: countries.length > 0 ? countries[0].id : '',
       state_name: '',
       state_code: '',
       is_active: true
@@ -100,14 +107,8 @@ const StateManager: React.FC = () => {
 
   const handleEditClick = (item: StateItem) => {
     setEditingId(item.id);
-    const matchedCountry = countries.find(
-      (c) =>
-        (c.country_name && item.country_name && c.country_name.trim().toLowerCase() === item.country_name.trim().toLowerCase()) ||
-        (c.country_name && item.country?.country_name && c.country_name.trim().toLowerCase() === item.country?.country_name.trim().toLowerCase()) ||
-        String(c.id) === String(item.country?.id || item.country || item.countryId)
-    );
     setFormData({
-      country: matchedCountry ? matchedCountry.id : (item.country?.id || item.country || (countries.length > 0 ? countries[0].id : '')),
+      country: Number(item.country?.id || item.countryId || item.country || indiaCountryId) || undefined,
       state_name: item.state_name || item.name || '',
       state_code: item.state_code || '',
       is_active: item.is_active ?? true
@@ -117,10 +118,6 @@ const StateManager: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!Number(formData.country)) {
-      toast.error('Please select a country');
-      return;
-    }
     if (!formData.state_name.trim() || !formData.state_code.trim()) {
       toast.error('State name and code are required');
       return;
@@ -128,8 +125,9 @@ const StateManager: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      const resolvedCountryId = Number(formData.country) || indiaCountryId || 0;
       const payload: StatePayload = {
-        country: Number(formData.country),
+        ...(resolvedCountryId > 0 ? { country: resolvedCountryId } : {}),
         state_name: formData.state_name.trim(),
         state_code: formData.state_code.trim().toUpperCase(),
         is_active: formData.is_active
@@ -155,21 +153,10 @@ const StateManager: React.FC = () => {
 
   const formFields: FormField[] = [
     {
-      name: 'country',
-      label: 'Select Country',
-      type: 'select',
-      options: countries.map((c) => ({
-        value: String(c.id),
-        label: `${c.country_code ? `[${c.country_code}] ` : ''}${c.country_name || c.name}`
-      })),
-      required: true,
-      placeholder: 'Select target country'
-    },
-    {
       name: 'state_name',
       label: 'State Name',
       type: 'text',
-      placeholder: 'e.g. Gujarat, Maharashtra, California',
+      placeholder: 'e.g. Gujarat, Maharashtra, Karnataka',
       required: true,
       icon: <Building2 size={16} />
     },
@@ -177,7 +164,7 @@ const StateManager: React.FC = () => {
       name: 'state_code',
       label: 'State Code',
       type: 'text',
-      placeholder: 'e.g. GJ, MH, CA',
+      placeholder: 'e.g. GJ, MH, KA',
       required: true
     },
     {
@@ -232,33 +219,6 @@ const StateManager: React.FC = () => {
       )
     },
     {
-      header: 'Country',
-      accessor: 'country_name',
-      render: (item) => {
-        const countryName =
-          item.country_name ||
-          item.country?.country_name ||
-          (typeof item.country === 'string' ? item.country : null) ||
-          countries.find((c) => String(c.id) === String(item.country?.id || item.countryId || item.country))?.country_name ||
-          'N/A';
-
-        const countryCode =
-          item.country?.country_code ||
-          countries.find(
-            (c) =>
-              (c.country_name && c.country_name.toLowerCase() === countryName.toLowerCase()) ||
-              String(c.id) === String(item.country?.id || item.countryId || item.country)
-          )?.country_code;
-
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#18181B] border border-[#27272A] text-[#D4D4D8] text-[12px] font-medium">
-            <Globe2 size={12} className="text-[#A1A1AA]" />
-            <span>{countryCode ? `[${countryCode}] ` : ''}{countryName}</span>
-          </span>
-        );
-      }
-    },
-    {
       header: 'Status',
       accessor: 'is_active',
       render: (item) => {
@@ -287,7 +247,7 @@ const StateManager: React.FC = () => {
       {/* Top Navbar */}
       <Navbar
         pageName="States"
-        subtitle="Manage regional states, territories, and linked countries."
+        subtitle="Manage Indian states and union territories."
         buttonText="Add New State"
         onButtonClick={openAddModal}
         dropdownValue={filterActive}

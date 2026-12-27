@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, AlertTriangle, Building2, Globe2 } from 'lucide-react';
+import { MapPin, AlertTriangle, Building2 } from 'lucide-react';
 import CommonModal from '../../Components/Common/CommonModal';
 import CommonForm from '../../Components/Common/CommonForm';
 import type { FormField } from '../../Components/Common/CommonForm';
@@ -180,7 +180,7 @@ const CityManager: React.FC = () => {
       name: 'name',
       label: 'City Name',
       type: 'text',
-      placeholder: 'e.g. Mumbai, Ahmedabad, Sydney, London',
+      placeholder: 'e.g. Mumbai, Ahmedabad, Bengaluru, Pune',
       required: true,
       icon: <MapPin size={16} />
     },
@@ -232,16 +232,6 @@ const CityManager: React.FC = () => {
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#18181B] border border-[#27272A] text-[#E4E4E7] text-[12px] font-medium">
           <Building2 size={12} className="text-[#A1A1AA]" />
           <span>{item.stateName || 'State Region'}</span>
-        </span>
-      )
-    },
-    {
-      header: 'Country',
-      accessor: 'countryName',
-      render: (item: CityData) => (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#18181B] border border-[#27272A] text-[#A1A1AA] text-[12px] font-medium">
-          <Globe2 size={12} className="text-[#909099]" />
-          <span>{item.countryName || 'Global'}</span>
         </span>
       )
     },

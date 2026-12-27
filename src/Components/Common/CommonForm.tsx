@@ -21,6 +21,7 @@ export interface FormField {
     | 'custom';
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
   icon?: React.ReactNode;
   options?: { value: string | number; label: string }[];
   rows?: number;
@@ -129,7 +130,10 @@ export const CommonForm: React.FC<CommonFormProps> = ({
               value={formData[field.name] ?? ''}
               onChange={(e) => onChange(field.name, e.target.value)}
               required={field.required}
-              className={`${inputClass} ${field.icon ? 'pl-10' : 'pl-3.5'} pr-10 appearance-none cursor-pointer`}
+              disabled={field.disabled}
+              className={`${inputClass} ${field.icon ? 'pl-10' : 'pl-3.5'} pr-10 appearance-none ${
+                field.disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+              }`}
             >
               <option value="" disabled className={isLight ? 'bg-white text-slate-400' : 'bg-[#1C1C1F] text-[#909099]'}>
                 {field.placeholder || 'Select an option'}

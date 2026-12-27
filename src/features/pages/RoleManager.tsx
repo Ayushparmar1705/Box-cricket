@@ -155,7 +155,7 @@ const RoleManager: React.FC = () => {
               Role & Permission Management
             </h1>
             <p className="text-[14px] text-[#A1A1AA] mt-0.5">
-              Manage available system roles and user assignments
+              Single-role access control — each user holds one active system role
             </p>
           </div>
         </div>
@@ -173,7 +173,7 @@ const RoleManager: React.FC = () => {
             className="h-10 flex items-center gap-2 px-4 rounded-[8px] bg-[#27272A] hover:bg-[#323236] text-[#FAFAFA] font-medium text-[14px] border border-[#3F3F46] transition-colors duration-[180ms] cursor-pointer"
           >
             <UserPlus size={16} />
-            Assign Role
+            Set User Role
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
@@ -393,7 +393,7 @@ const RoleManager: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-[#27272A]">
               <h3 className="text-[16px] font-semibold text-[#FAFAFA] flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[#A78BFA]" />
-                Assign Role to User
+                Set User Role (Single Role)
               </h3>
               <button
                 onClick={() => setIsAssignModalOpen(false)}
@@ -444,7 +444,7 @@ const RoleManager: React.FC = () => {
                   disabled={isSubmittingAssign}
                   className="h-10 px-4 rounded-[8px] text-[14px] font-medium bg-[#7C3AED] hover:bg-[#6D28D9] text-white transition-colors cursor-pointer"
                 >
-                  {isSubmittingAssign ? 'Assigning...' : 'Assign Role'}
+                  {isSubmittingAssign ? 'Updating...' : 'Set Role'}
                 </button>
               </div>
             </form>

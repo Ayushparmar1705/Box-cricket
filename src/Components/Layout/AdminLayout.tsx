@@ -49,7 +49,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Directory',
     items: [
-      { name: 'Countries', icon: Globe2, path: '/countries' },
+      { name: 'Country', icon: Globe2, path: '/countries' },
       { name: 'States', icon: MapPin, path: '/states' },
       { name: 'Cities', icon: Building2, path: '/cities' }
     ]
@@ -67,7 +67,7 @@ const ROUTE_META: Record<string, { title: string; section: string }> = {
   '/owner-requests': { title: 'Owner Requests', section: 'Operations' },
   '/venues': { title: 'Venues Management', section: 'Operations' },
   '/courts': { title: 'Courts & Pitches', section: 'Operations' },
-  '/countries': { title: 'Countries Directory', section: 'Directory' },
+  '/countries': { title: 'Country (India)', section: 'Directory' },
   '/states': { title: 'States Directory', section: 'Directory' },
   '/cities': { title: 'Cities Directory', section: 'Directory' },
   '/roles': { title: 'Roles & Permissions', section: 'Access Control' }

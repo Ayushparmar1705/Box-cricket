@@ -2,7 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AdminLogin from './features/pages/AdminLogin';
 import SuperAdminDashboard from './features/pages/SuperAdminDashboard';
-import CountryManager from './features/pages/CountryManager';
+import CountryView from './features/pages/CountryView';
 import StateManager from './features/pages/StateManager';
 import CityManager from './features/pages/CityManager';
 import OwnerRequestManager from './features/pages/OwnerRequestManager';
@@ -64,7 +64,7 @@ function App() {
         <Route element={<AdminLayout />}>
           <Route path="/admindashboard" element={<SuperAdminDashboard />} />
           <Route path="/owner-requests" element={<OwnerRequestManager />} />
-          <Route path="/countries" element={<CountryManager />} />
+          <Route path="/countries" element={<CountryView />} />
           <Route path="/states" element={<StateManager />} />
           <Route path="/cities" element={<CityManager />} />
           <Route path="/venues" element={<VenueManager />} />
