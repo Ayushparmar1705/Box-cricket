@@ -15,8 +15,7 @@ public class UserServiceClient {
     }
 
     /**
-     * Call auth-service to add the OWNER role to the user (adds entry into
-     * user_roles table)
+     * Call auth-service to set the user's single role to OWNER.
      */
     public void addOwnerRole(int userId) {
         addOwnerRole(userId, null);

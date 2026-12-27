@@ -51,36 +51,38 @@ public class Userrolesservice {
                 .collect(Collectors.toList());
     }
 
-    // ─── 3. Assign / Replace multiple roles for a user ─────────────────────
+    // ─── 3. Assign / Replace the single role for a user ─────────────────────
     @Transactional
     public Userroleresponsedto assignRolesToUser(Integer userId, Userrolerequestdto dto) {
+        if (dto.getRoles() == null || dto.getRoles().isEmpty()) {
+            throw new IllegalArgumentException("Exactly one role must be specified");
+        }
+        if (dto.getRoles().size() > 1) {
+            throw new IllegalArgumentException("Multi-role is disabled: assign only one role per user");
+        }
+
+        Role roleEnum = dto.getRoles().iterator().next();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
-        Set<Roles> newRoles = new HashSet<>();
-        for (Role roleEnum : dto.getRoles()) {
-            Roles roleEntity = roleRepository.findByName(roleEnum)
-                    .orElseGet(() -> roleRepository.save(new Roles(roleEnum, roleEnum.name() + " role")));
-            newRoles.add(roleEntity);
-        }
+        Roles roleEntity = roleRepository.findByName(roleEnum)
+                .orElseGet(() -> roleRepository.save(new Roles(roleEnum, roleEnum.name() + " role")));
 
-        user.setRoles(newRoles);
+        Set<Roles> singleRoleSet = new HashSet<>();
+        singleRoleSet.add(roleEntity);
+        user.setRoles(singleRoleSet);
         User updatedUser = userRepository.save(user);
-
-        Set<Role> assignedRoleEnums = updatedUser.getRoles().stream()
-                .map(Roles::getName)
-                .collect(Collectors.toSet());
 
         return new Userroleresponsedto(
                 updatedUser.getId(),
                 updatedUser.getEmail(),
                 updatedUser.getFullName(),
-                assignedRoleEnums,
-                "Roles updated successfully"
+                Set.of(roleEnum),
+                "Role updated successfully"
         );
     }
 
-    // ─── 4. Add a single role to user ───────────────────────────────────────
+    // ─── 4. Set / Replace a user's single role (kept endpoint for compatibility) ─
     @Transactional
     public Userroleresponsedto addRoleToUser(Integer userId, Role roleEnum) {
         User user = userRepository.findById(userId)
@@ -89,59 +91,64 @@ public class Userrolesservice {
         Roles roleEntity = roleRepository.findByName(roleEnum)
                 .orElseGet(() -> roleRepository.save(new Roles(roleEnum, roleEnum.name() + " role")));
 
-        user.getRoles().add(roleEntity);
+        Set<Roles> singleRoleSet = new HashSet<>();
+        singleRoleSet.add(roleEntity);
+        user.setRoles(singleRoleSet);
         User updatedUser = userRepository.save(user);
-
-        Set<Role> assignedRoleEnums = updatedUser.getRoles().stream()
-                .map(Roles::getName)
-                .collect(Collectors.toSet());
 
         return new Userroleresponsedto(
                 updatedUser.getId(),
                 updatedUser.getEmail(),
                 updatedUser.getFullName(),
-                assignedRoleEnums,
-                "Role '" + roleEnum + "' added successfully"
+                Set.of(roleEnum),
+                "Role set to '" + roleEnum + "' successfully"
         );
     }
 
-    // ─── 5. Remove a role from user ─────────────────────────────────────────
+    // ─── 5. Remove a role from user (reverts to PLAYER to preserve single role) ─
     @Transactional
     public Userroleresponsedto removeRoleFromUser(Integer userId, Role roleEnum) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
-        user.getRoles().removeIf(r -> r.getName() == roleEnum);
+        Roles fallbackPlayer = roleRepository.findByName(Role.PLAYER)
+                .orElseGet(() -> roleRepository.save(new Roles(Role.PLAYER, "PLAYER role")));
+        Set<Roles> singleRoleSet = new HashSet<>();
+        singleRoleSet.add(fallbackPlayer);
+        user.setRoles(singleRoleSet);
         User updatedUser = userRepository.save(user);
-
-        Set<Role> assignedRoleEnums = updatedUser.getRoles().stream()
-                .map(Roles::getName)
-                .collect(Collectors.toSet());
 
         return new Userroleresponsedto(
                 updatedUser.getId(),
                 updatedUser.getEmail(),
                 updatedUser.getFullName(),
-                assignedRoleEnums,
-                "Role '" + roleEnum + "' removed successfully"
+                Set.of(Role.PLAYER),
+                "Role '" + roleEnum + "' removed; reverted to PLAYER"
         );
     }
 
-    // ─── 6. View roles assigned to a user ──────────────────────────────────
+    // ─── 6. View the single role assigned to a user ─────────────────────────
     public Userroleresponsedto getUserRoles(Integer userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
         Set<Role> assignedRoleEnums = user.getRoles().stream()
                 .map(Roles::getName)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
+
+        List<Role> priority = List.of(Role.SUPER_ADMIN, Role.OWNER, Role.STAFF, Role.PLAYER);
+        Role singleRole = priority.stream()
+                .filter(assignedRoleEnums::contains)
+                .findFirst()
+                .orElse(assignedRoleEnums.isEmpty() ? Role.PLAYER : assignedRoleEnums.iterator().next());
 
         return new Userroleresponsedto(
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
-                assignedRoleEnums,
-                "User roles retrieved successfully"
+                Set.of(singleRole),
+                "User role retrieved successfully"
         );
     }
 }

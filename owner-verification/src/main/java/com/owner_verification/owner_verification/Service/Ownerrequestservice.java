@@ -271,8 +271,7 @@ public class Ownerrequestservice {
     /**
      * Approve Owner Request:
      * 1. Updates request status to APPROVED in DB.
-     * 2. Calls auth-service to assign/append OWNER role to the user so user has
-     * both PLAYER and OWNER roles.
+     * 2. Calls auth-service to replace the user's single role with OWNER.
      */
     public ApiResponse approveRequest(int id, String remark, int approvedBy) {
         return approveRequest(id, remark, approvedBy, null);

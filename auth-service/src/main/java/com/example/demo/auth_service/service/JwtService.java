@@ -22,12 +22,35 @@ public class JwtService {
                                 secretKey.getBytes(StandardCharsets.UTF_8));
         }
 
-        // Generate JWT Token with Set of roles
-        public String generateToken(String email, int userid, Set<String> role) {
+        private static final List<String> ROLE_PRIORITY = List.of("SUPER_ADMIN", "ADMIN", "OWNER", "STAFF", "PLAYER");
+
+        private String pickSingleRole(Set<String> roles) {
+                if (roles == null || roles.isEmpty()) {
+                        return "PLAYER";
+                }
+                for (String preferred : ROLE_PRIORITY) {
+                        for (String r : roles) {
+                                if (r != null && preferred.equalsIgnoreCase(r.trim())) {
+                                        return preferred;
+                                }
+                        }
+                }
+                return roles.stream()
+                                .filter(r -> r != null && !r.isBlank())
+                                .map(r -> r.trim().toUpperCase())
+                                .findFirst()
+                                .orElse("PLAYER");
+        }
+
+        // Generate JWT Token with a single canonical role string
+        public String generateToken(String email, int userid, String role) {
+                String canonicalRole = (role != null && !role.isBlank())
+                                ? role.trim().toUpperCase()
+                                : "PLAYER";
                 Map<String, Object> claims = new HashMap<>();
                 claims.put("userid", userid);
                 claims.put("email", email);
-                claims.put("role", role);
+                claims.put("role", canonicalRole);
 
                 return Jwts.builder()
                                 .claims(claims)
@@ -41,9 +64,9 @@ public class JwtService {
                                 .compact();
         }
 
-        // Overload to support single String role
-        public String generateToken(String email, int userid, String role) {
-                return generateToken(email, userid, Collections.singleton(role));
+        // Overload retained for callers passing a Set — emits only the single highest-priority role
+        public String generateToken(String email, int userid, Set<String> role) {
+                return generateToken(email, userid, pickSingleRole(role));
         }
 
         // Extract email from token

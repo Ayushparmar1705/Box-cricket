@@ -92,18 +92,17 @@ public class UserService {
             roleNames.add("PLAYER");
         }
         List<String> priority = List.of("SUPER_ADMIN", "ADMIN", "OWNER", "STAFF", "PLAYER");
-        String primaryRole = priority.stream()
+        String singleRole = priority.stream()
                 .filter(roleNames::contains)
                 .findFirst()
                 .orElse(roleNames.get(0));
-        Set<String> roleSet = new HashSet<>(roleNames);
-        String token = jwtService.generateToken(user.getEmail(), user.getId(), roleSet);
+        String token = jwtService.generateToken(user.getEmail(), user.getId(), singleRole);
 
         Loginresponsedto response = new Loginresponsedto();
         response.setStatus("200");
         response.setToken(token);
-        response.setRole(primaryRole);
-        response.setRoles(roleNames);
+        response.setRole(singleRole);
+        response.setRoles(List.of(singleRole));
         response.setUserId(user.getId());
         response.setFullName(user.getFullName());
         response.setEmail(user.getEmail());
@@ -165,10 +164,8 @@ public class UserService {
             Roles roleEntity = rolerepo.findByName(newRole)
                     .orElseGet(() -> rolerepo.save(new Roles(newRole)));
 
-            Set<Roles> roles = user.getRoles();
-            if (roles == null) {
-                roles = new HashSet<>();
-            }
+            // Single-role system: replace existing role instead of stacking multiple roles
+            Set<Roles> roles = new HashSet<>();
             roles.add(roleEntity);
             user.setRoles(roles);
             return userrepo.save(user);

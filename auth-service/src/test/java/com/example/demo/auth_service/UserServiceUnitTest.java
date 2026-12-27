@@ -126,11 +126,54 @@ class UserServiceUnitTest {
 
         when(userrepo.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
         when(passwordEncoder.matches("admin123", "hash")).thenReturn(true);
-        when(jwtService.generateToken(eq("admin@example.com"), eq(1), anySet())).thenReturn("jwt-token");
+        when(jwtService.generateToken("admin@example.com", 1, "SUPER_ADMIN")).thenReturn("jwt-token");
 
         Loginresponsedto res = userService.authenticateUser(new Loginrequestdto("admin@example.com", "admin123"));
         assertEquals("SUPER_ADMIN", res.getRole());
+        assertEquals(java.util.List.of("SUPER_ADMIN"), res.getRoles());
         assertEquals("jwt-token", res.getToken());
+    }
+
+    @Test
+    void changeRole_replacesExistingRoleInsteadOfStackingMultipleRoles() {
+        Roles ownerRole = new Roles(Role.OWNER);
+        User user = new User();
+        user.setId(5);
+        user.setRoles(new java.util.HashSet<>(Set.of(playerRole)));
+
+        when(userrepo.findById(Integer.valueOf(5))).thenReturn(Optional.of(user));
+        when(rolerepo.findByName(Role.OWNER)).thenReturn(Optional.of(ownerRole));
+        when(userrepo.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        User updated = userService.changeRole(5, "OWNER");
+        assertEquals(1, updated.getRoles().size());
+        assertTrue(updated.getRoles().contains(ownerRole));
+        assertFalse(updated.getRoles().contains(playerRole));
+    }
+
+    @Test
+    void userRolesService_enforcesSingleRoleAssignmentAndReplacement() {
+        com.example.demo.auth_service.service.Userrolesservice roleService =
+                new com.example.demo.auth_service.service.Userrolesservice(rolerepo, userrepo);
+
+        com.example.demo.auth_service.dto.Requestdto.Userrolerequestdto multiDto =
+                new com.example.demo.auth_service.dto.Requestdto.Userrolerequestdto();
+        multiDto.setRoles(Set.of(Role.PLAYER, Role.OWNER));
+        assertThrows(IllegalArgumentException.class, () -> roleService.assignRolesToUser(5, multiDto));
+
+        Roles ownerRole = new Roles(Role.OWNER);
+        User user = new User();
+        user.setId(5);
+        user.setEmail("u@example.com");
+        user.setFullName("Owner User");
+        user.setRoles(new java.util.HashSet<>(Set.of(playerRole)));
+
+        when(userrepo.findById(Integer.valueOf(5))).thenReturn(Optional.of(user));
+        when(rolerepo.findByName(Role.OWNER)).thenReturn(Optional.of(ownerRole));
+        when(userrepo.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var res = roleService.addRoleToUser(5, Role.OWNER);
+        assertEquals(Set.of(Role.OWNER), res.getRoles());
     }
 
     @Test
