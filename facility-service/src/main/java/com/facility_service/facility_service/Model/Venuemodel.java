@@ -34,6 +34,8 @@ public class Venuemodel implements java.io.Serializable {
 
     private int owner_id;
     private String name;
+    @Column(name = "country_id")
+    private Integer countryId;
     private String city;
     private String description;
     @jakarta.persistence.Column(columnDefinition = "TEXT")

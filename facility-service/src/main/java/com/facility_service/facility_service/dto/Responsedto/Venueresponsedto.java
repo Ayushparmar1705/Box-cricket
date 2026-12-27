@@ -24,6 +24,7 @@ public class Venueresponsedto implements java.io.Serializable {
     private int id;
     private int owner_id;
     private String name;
+    private Integer country;
     private String city;
     private String description;
     private String address;
@@ -54,6 +55,11 @@ public class Venueresponsedto implements java.io.Serializable {
     @JsonProperty("venue_name")
     public String getVenue_name() {
         return this.name;
+    }
+
+    @JsonProperty("country_id")
+    public Integer getCountry_id() {
+        return this.country;
     }
 
     @JsonProperty("city_id")

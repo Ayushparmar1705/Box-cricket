@@ -1,7 +1,6 @@
 package com.locationservice.locationservice.Dto.RequestDto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,7 +12,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class Staterequestdto {
 
-    @Positive(message = "Valid country id is required")
+    /** Optional in India-only mode; defaults to India (IN) when <= 0. */
     private int country;
 
     @NotBlank(message = "State name is required")

@@ -24,6 +24,7 @@ public class VenueMapper {
         Venuemodel model = new Venuemodel();
         model.setOwner_id(dto.getOwner_id());
         model.setName(dto.getName());
+        model.setCountryId(dto.getCountry());
         model.setCity(dto.getCity());
         model.setDescription(dto.getDescription());
         model.setAddress(dto.getAddress());
@@ -70,6 +71,7 @@ public class VenueMapper {
         responseDto.setId(model.getId());
         responseDto.setOwner_id(model.getOwner_id());
         responseDto.setName(model.getName());
+        responseDto.setCountry(model.getCountryId());
         responseDto.setCity(model.getCity());
         responseDto.setDescription(model.getDescription());
         responseDto.setAddress(model.getAddress());
@@ -114,6 +116,9 @@ public class VenueMapper {
         }
         if (dto.getName() != null) {
             model.setName(dto.getName());
+        }
+        if (dto.getCountry() != null && dto.getCountry() > 0) {
+            model.setCountryId(dto.getCountry());
         }
         if (dto.getCity() != null && !dto.getCity().isBlank()) {
             model.setCity(dto.getCity());

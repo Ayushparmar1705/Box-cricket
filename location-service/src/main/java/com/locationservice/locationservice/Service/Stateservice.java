@@ -26,12 +26,26 @@ public class Stateservice {
         this.countryrep = countryrep;
     }
 
+    private Countrymodel resolveDefaultIndiaCountry() {
+        return countryrep.findByCountry_code("IN")
+                .or(() -> countryrep.findByCountry_name("India"))
+                .orElseGet(() -> {
+                    Countrymodel india = new Countrymodel();
+                    india.setCountry_name("India");
+                    india.setCountry_code("IN");
+                    india.set_active(true);
+                    return countryrep.save(india);
+                });
+    }
+
     public ApiResponse<Void> create(Staterequestdto requestDto) {
         if (rep.existsByState_name(requestDto.getState_name())) {
             throw new DuplicateResourceException("State name already exists");
         }
-        Countrymodel country = countryrep.findById(requestDto.getCountry())
-                .orElseThrow(() -> new RuntimeException("Country not found"));
+        Countrymodel country = requestDto.getCountry() > 0
+                ? countryrep.findById(requestDto.getCountry())
+                        .orElseThrow(() -> new RuntimeException("Country not found"))
+                : resolveDefaultIndiaCountry();
         Statemodel model = mapper.toEntity(requestDto, country);
         rep.save(model);
 

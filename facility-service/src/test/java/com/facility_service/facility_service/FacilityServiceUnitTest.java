@@ -164,4 +164,33 @@ class FacilityServiceUnitTest {
         assertEquals(200, okResp.getStatusCode().value());
         assertEquals(1, okResp.getBody().get("totalItems"));
     }
+
+    @Test
+    void venueMapper_persistsAndMapsCountryId() {
+        VenueMapper realMapper = new VenueMapper();
+        com.facility_service.facility_service.dto.Requestdto.Venuerequestdto req =
+                new com.facility_service.facility_service.dto.Requestdto.Venuerequestdto();
+        req.setName("Ahmedabad Arena");
+        req.setCountry_id(1);
+        req.setCity_id("2");
+
+        Venuemodel entity = realMapper.toEntity(req);
+        assertEquals(Integer.valueOf(1), entity.getCountryId());
+
+        Venueresponsedto resp = realMapper.toResponseDto(entity);
+        assertEquals(Integer.valueOf(1), resp.getCountry());
+        assertEquals(Integer.valueOf(1), resp.getCountry_id());
+
+        com.facility_service.facility_service.dto.Requestdto.Updatevenuerequestdto update =
+                new com.facility_service.facility_service.dto.Requestdto.Updatevenuerequestdto();
+        update.setVenue_id(10);
+        update.setCountry_id(1);
+        Venuemodel existing = new Venuemodel();
+        existing.setId(10);
+        when(venueRepository.findById(10)).thenReturn(Optional.of(existing));
+        when(venueRepository.save(any(Venuemodel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Venuemodel saved = venueservice.update(update);
+        assertEquals(Integer.valueOf(1), saved.getCountryId());
+    }
 }

@@ -328,6 +328,9 @@ public class Venueservice {
         if (dto.getName() != null && !dto.getName().isBlank()) {
             model.setName(dto.getName());
         }
+        if (dto.getCountry() != null && dto.getCountry() > 0) {
+            model.setCountryId(dto.getCountry());
+        }
         if (dto.getCity() != null && !dto.getCity().isBlank()) {
             model.setCity(dto.getCity());
         }

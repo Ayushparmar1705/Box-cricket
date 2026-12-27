@@ -21,6 +21,8 @@ public class Venuerequestdto {
     @NotNull(message = "Venue name required")
     private String name;
 
+    private Integer country;
+
     @NotNull(message = "Venue city required")
     private String city;
 
@@ -66,6 +68,12 @@ public class Venuerequestdto {
     public void setVenue_name(String venue_name) {
         if (venue_name != null && !venue_name.isBlank()) {
             this.name = venue_name;
+        }
+    }
+
+    public void setCountry_id(Integer country_id) {
+        if (country_id != null && country_id > 0) {
+            this.country = country_id;
         }
     }
 

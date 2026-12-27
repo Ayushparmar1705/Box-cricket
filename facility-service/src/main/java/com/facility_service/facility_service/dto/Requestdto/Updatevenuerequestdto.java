@@ -19,6 +19,8 @@ public class Updatevenuerequestdto {
     @NotNull(message = "Venue name required")
     private String name;
 
+    private Integer country;
+
     @NotNull(message = "Venue city required")
     private String city;
 
@@ -59,5 +61,11 @@ public class Updatevenuerequestdto {
     private MultipartFile image;
 
     private String imageUrl;
+
+    public void setCountry_id(Integer country_id) {
+        if (country_id != null && country_id > 0) {
+            this.country = country_id;
+        }
+    }
 
 }
