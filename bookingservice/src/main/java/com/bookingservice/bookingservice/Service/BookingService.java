@@ -46,7 +46,7 @@ public class BookingService {
     private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
     private final Map<Integer, String> userNameCache = new ConcurrentHashMap<>();
 
-    @Value("${AUTH_SERVICE_URL:https://backend-auth-service-i2yw.onrender.com}")
+    @Value("${auth.service.url:https://backend-auth-service-i2yw.onrender.com}")
     private String authServiceUrl = "https://backend-auth-service-i2yw.onrender.com";
 
     private String fetchUserNameFromAuthService(Integer userId, String authHeader) {
