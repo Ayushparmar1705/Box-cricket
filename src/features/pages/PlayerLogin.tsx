@@ -7,16 +7,16 @@ import {
   EyeOff,
   ArrowRight,
   Loader2,
-  Trophy,
   Zap,
   ShieldCheck,
-  ChevronRight,
   CheckCircle2,
   KeyRound,
-  Building2
+  CalendarCheck,
+  Building2,
 } from 'lucide-react';
 import { usePlayerAuth } from '../hooks/usePlayerAuth';
 import CommonModal from '../../Components/Common/CommonModal';
+import { PublicNavbar, PublicFooter } from '../../Components/Layout/PublicNavbar';
 import toast from 'react-hot-toast';
 
 const PlayerLogin: React.FC = () => {
@@ -29,16 +29,14 @@ const PlayerLogin: React.FC = () => {
     setRememberMe,
     handleLoginChange,
     loginFormData,
-    handleLogin
+    handleLogin,
   } = usePlayerAuth();
 
-  // Interactive modal states
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotInput, setForgotInput] = useState('');
   const [isSubmittingForgot, setIsSubmittingForgot] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
 
-  // Forgot Password submit handler
   const handleForgotSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotInput.trim()) {
@@ -53,160 +51,94 @@ const PlayerLogin: React.FC = () => {
     }, 1200);
   };
 
-
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col justify-between font-sans selection:bg-emerald-500 selection:text-white relative">
-      {/* ── Top Navigation Bar ── */}
-      <header className="w-full border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 z-10 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          {/* Logo */}
-          <Link to="/player-login" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-sm text-white group-hover:bg-emerald-700 transition-colors">
-              <Trophy className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight text-slate-900 group-hover:text-emerald-700 transition-colors">
-                  BoxCricket
-                </span>
-                <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">
-                  Arena
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-500 tracking-wide block">Player Match & Turf Portal</span>
-            </div>
-          </Link>
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans selection:bg-emerald-600 selection:text-white">
+      <PublicNavbar />
 
-          {/* Right Navigation Links */}
-          <div className="flex items-center gap-2.5">
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs text-slate-700 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>42 Turfs Open Tonight</span>
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Blue Showcase Panel */}
+        <section className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white p-12 flex-col justify-between">
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute bottom-0 right-0 w-96 h-96 bg-emerald-500/20 rounded-full blur-[120px] pointer-events-none" />
+
+          <div className="relative space-y-6 max-w-lg">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-bold">
+              <Zap className="w-3.5 h-3.5" />
+              <span>PLAYER ACCESS PORTAL</span>
             </div>
 
-            <Link
-              to="/owner-register"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all shadow-xs cursor-pointer"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Register as Owner</span>
-              <span className="sm:hidden">Owner</span>
-            </Link>
+            <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.1]">
+              Step Onto The Turf. Own Every Over.
+            </h1>
 
-            <Link
-              to="/player-register"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer"
-            >
-              <span>Create Account</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
+            <p className="text-sm text-emerald-100 leading-relaxed">
+              Sign in to browse verified box cricket arenas across India, check real-time court slots, and lock matches with instant Razorpay confirmation.
+            </p>
+
+            <div className="rounded-2xl overflow-hidden border border-white/20 shadow-xl">
+              <img
+                src="/images/hero-arena.jpg"
+                alt="BoxCricket Floodlit Turf Arena"
+                className="w-full h-56 object-cover"
+              />
+            </div>
           </div>
-        </div>
-      </header>
 
-      {/* ── Main Content Area ── */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-14 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
-
-          {/* ════ LEFT COLUMN: Clean Basic Brand Side ════ */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-              <Zap className="w-3.5 h-3.5 text-emerald-600" />
-              <span>PLAYER PORTAL</span>
-            </div>
-
-            <div className="space-y-3">
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                Step Onto The Turf.{' '}
-                <span className="text-emerald-600">
-                  Own Every Ball.
-                </span>
-              </h1>
-              <p className="text-slate-600 text-sm leading-relaxed">
-                Sign in to your BoxCricket account to book courts in seconds, join weekend tournaments, and manage your team bookings.
+          <div className="relative grid grid-cols-2 gap-4 max-w-lg pt-6">
+            <div className="p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm space-y-1.5">
+              <CalendarCheck className="w-5 h-5 text-emerald-100" />
+              <h3 className="text-xs font-bold">Instant Confirmation</h3>
+              <p className="text-[11px] text-emerald-100/90">
+                Paid bookings confirm automatically without waiting.
               </p>
             </div>
-
-            {/* Quick basic highlights */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs">
-                <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <Zap className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900">Instant Turf Booking</h4>
-                  <p className="text-[11px] text-slate-500">Reserve slots in real time under floodlights</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs">
-                <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                  <Trophy className="w-4 h-4 text-blue-600" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900">Tournaments & Matches</h4>
-                  <p className="text-[11px] text-slate-500">Compete in box cricket leagues and view stats</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs">
-                <div className="w-9 h-9 rounded-lg bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-purple-600" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900">Verified Venues</h4>
-                  <p className="text-[11px] text-slate-500">Top-rated AstroTurf courts with pro amenities</p>
-                </div>
-              </div>
+            <div className="p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm space-y-1.5">
+              <ShieldCheck className="w-5 h-5 text-emerald-100" />
+              <h3 className="text-xs font-bold">Verified Indian Turfs</h3>
+              <p className="text-[11px] text-emerald-100/90">
+                KYC-verified AstroTurf, Mat, and Concrete pitches.
+              </p>
             </div>
           </div>
+        </section>
 
-          {/* ════ RIGHT COLUMN: Clean Elevated Login Card ════ */}
-          <div className="lg:col-span-7 w-full max-w-md mx-auto">
-            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-md relative overflow-hidden">
-              {/* Top Accent Line */}
-              <div className="absolute top-0 left-0 w-full h-1 bg-emerald-500" />
+        {/* Right Form Panel (White) */}
+        <section className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-slate-50">
+          <div className="w-full max-w-md space-y-5">
+            {/* Segmented Mode Switch */}
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+              <button
+                type="button"
+                className="flex-1 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs shadow-xs cursor-default"
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/player-register')}
+                className="flex-1 py-2 rounded-lg text-slate-600 hover:text-emerald-700 font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Create Account
+              </button>
+            </div>
 
-              {/* Segmented Tab Bar */}
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs w-full sm:w-auto">
-                  <button
-                    type="button"
-                    className="flex-1 sm:flex-none px-4 py-1.5 rounded-lg bg-white text-slate-900 font-bold shadow-xs text-xs cursor-default"
-                  >
-                    Player Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/player-register')}
-                    className="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 font-semibold transition-colors text-xs cursor-pointer"
-                  >
-                    Create Account
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Title */}
-              <div className="mb-5">
-                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                  <span>Welcome Back!</span>
-                  <span className="text-xl">🏏</span>
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                  Welcome back
                 </h2>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Sign in to manage your turf bookings, tournament passes, and match statistics.
+                <p className="text-xs text-slate-500">
+                  Enter your credentials to access your dashboard and bookings.
                 </p>
               </div>
 
-              {/* Login Form */}
               <form onSubmit={handleLogin} className="space-y-4">
-                {/* Email / Phone Field */}
                 <div className="space-y-1.5">
                   <label
                     htmlFor="player-email"
                     className="block text-xs font-bold text-slate-700"
                   >
-                    Email Address or Phone Number
+                    Email Address or Phone
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -219,13 +151,12 @@ const PlayerLogin: React.FC = () => {
                       value={loginFormData.email}
                       onChange={handleLoginChange}
                       required
-                      placeholder="player@boxcricket.com or 9876543210"
-                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
+                      placeholder="player@boxcricket.in or 9876543210"
+                      className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
                     />
                   </div>
                 </div>
 
-                {/* Password Field */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label
@@ -257,7 +188,7 @@ const PlayerLogin: React.FC = () => {
                       onChange={handleLoginChange}
                       required
                       placeholder="••••••••"
-                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
+                      className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
                     />
                     <button
                       type="button"
@@ -270,16 +201,15 @@ const PlayerLogin: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Remember Me & Security Badge */}
                 <div className="flex items-center justify-between pt-0.5">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/20 focus:ring-offset-0 transition-colors accent-emerald-600 cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/20 accent-emerald-600 cursor-pointer"
                     />
-                    <span className="text-xs text-slate-700 font-medium">Keep me signed in</span>
+                    <span className="text-xs text-slate-600 font-medium">Keep me signed in</span>
                   </label>
                   <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -287,50 +217,56 @@ const PlayerLogin: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Primary CTA Submit Button */}
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isLoading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Authenticating Player...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Signing In...</span>
                     </>
                   ) : (
                     <>
-                      <span>Enter Arena & Book Slots</span>
+                      <span>Sign In to BoxCricket</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
               </form>
 
-              {/* Bottom Footer Switch */}
-              <div className="mt-6 pt-4 border-t border-slate-200 text-center">
-                <p className="text-xs text-slate-600">
-                  Don't have a player account yet?{' '}
+              <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+                <span>
+                  New player?{' '}
                   <Link
                     to="/player-register"
-                    className="font-bold text-emerald-600 hover:text-emerald-700 underline underline-offset-2 ml-1"
+                    className="font-bold text-emerald-600 hover:text-emerald-700"
                   >
-                    Create Profile →
+                    Create account →
                   </Link>
-                </p>
+                </span>
+                <Link
+                  to="/owner-register"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>Register as Owner</span>
+                </Link>
               </div>
             </div>
           </div>
-
-        </div>
+        </section>
       </main>
+
+      <PublicFooter />
 
       {/* ── MODAL: Forgot Password Recovery ── */}
       <CommonModal
         isOpen={showForgotModal}
         onClose={() => setShowForgotModal(false)}
-        title="Reset Player Password"
-        subtitle="We'll send you an encrypted recovery code or magic link."
+        title="Reset Password"
+        subtitle="We'll send a recovery link to your registered email or phone."
         icon={<KeyRound className="w-5 h-5 text-emerald-600" />}
         maxWidth="sm"
         theme="light"
@@ -343,7 +279,7 @@ const PlayerLogin: React.FC = () => {
             <div>
               <h4 className="text-sm font-bold text-slate-900 mb-1">Check Your Inbox / SMS</h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Instructions have been sent to <span className="text-slate-900 font-semibold">{forgotInput}</span>. Click the link to update your credentials.
+                Instructions have been sent to <span className="text-slate-900 font-semibold">{forgotInput}</span>.
               </p>
             </div>
             <button
@@ -368,7 +304,7 @@ const PlayerLogin: React.FC = () => {
                   type="text"
                   value={forgotInput}
                   onChange={(e) => setForgotInput(e.target.value)}
-                  placeholder="e.g. player@boxcricket.com or 9876543210"
+                  placeholder="player@boxcricket.in or 9876543210"
                   required
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
                 />
@@ -386,7 +322,7 @@ const PlayerLogin: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmittingForgot}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 {isSubmittingForgot ? (
                   <>

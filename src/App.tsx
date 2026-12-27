@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AdminLogin from './features/pages/AdminLogin';
 import SuperAdminDashboard from './features/pages/SuperAdminDashboard';
@@ -25,14 +26,29 @@ import StaffManager from './features/pages/StaffManager';
 import OwnerReviews from './features/pages/OwnerReviews';
 import TermsOfService from './features/pages/TermsOfService';
 import SupportPage from './features/pages/SupportPage';
+import HomePage from './features/pages/HomePage';
+import AboutUsPage from './features/pages/AboutUsPage';
+import ContactUsPage from './features/pages/ContactUsPage';
 
 function App() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [location.pathname]);
+
   return (
     <div className="app-container">
       <Toaster position="top-right" />
-      <Routes>
+      <div key={location.pathname} className="page-transition">
+        <Routes location={location}>
         {/* Public & Player Authentication Routes */}
-        <Route path="/" element={<Navigate to="/player-login" replace />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/about" element={<AboutUsPage />} />
+        <Route path="/about-us" element={<AboutUsPage />} />
+        <Route path="/contact" element={<ContactUsPage />} />
+        <Route path="/contact-us" element={<ContactUsPage />} />
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/player-login" element={<PlayerLogin />} />
         <Route path="/player-register" element={<PlayerRegister />} />
@@ -71,7 +87,8 @@ function App() {
           <Route path="/courts" element={<CourtManager />} />
           <Route path="/roles" element={<RoleManager />} />
         </Route>
-      </Routes>
+        </Routes>
+      </div>
     </div>
   );
 }
