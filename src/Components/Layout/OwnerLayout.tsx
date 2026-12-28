@@ -87,7 +87,7 @@ export default function OwnerLayout() {
   useEffect(() => {
     const token = getValidToken();
     if (!token || !isOwner()) {
-      toast.error('Owner access required. Please sign in with an Owner account.');
+      toast.error('Owner access required. Please sign in with an Owner account.', { id: 'owner-guard' });
       navigate('/player-login', { replace: true });
       return;
     }

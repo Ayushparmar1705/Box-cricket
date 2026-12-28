@@ -61,7 +61,7 @@ const PlayerProfile: React.FC = () => {
 
   useEffect(() => {
     if (!getValidToken()) {
-      toast.error('Please login to view your profile');
+      toast.error('Please login to view your profile', { id: 'player-profile-guard' });
       navigate('/player-login', { replace: true });
       return;
     }

@@ -71,10 +71,10 @@ export default function AboutUsPage() {
 
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  to="/player-register"
+                  to="/player-login"
                   className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm shadow-emerald-600/20 transition-all"
                 >
-                  <span>Join as Player</span>
+                  <span>Sign In</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -82,7 +82,7 @@ export default function AboutUsPage() {
                   className="px-5 py-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200 inline-flex items-center gap-2 transition-all"
                 >
                   <Building2 className="w-4 h-4" />
-                  <span>Partner as Turf Owner</span>
+                  <span>Register as Turf Owner</span>
                 </Link>
               </div>
             </div>
@@ -190,11 +190,11 @@ export default function AboutUsPage() {
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link
-                to="/player-register"
+                to="/owner-register"
                 className="px-5 py-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs inline-flex items-center gap-1.5 transition-all"
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>Create Player Account</span>
+                <span>Register as Turf Owner</span>
               </Link>
               <Link
                 to="/contact"

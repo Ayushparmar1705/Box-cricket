@@ -15,15 +15,12 @@ import {
   ShieldCheck,
   BadgeCheck,
   CheckCircle2,
-  FileText,
-  CreditCard,
   Lock,
   Save,
   Clock,
   Layers,
   Sparkles,
   RefreshCw,
-  ExternalLink,
   AlertCircle,
   XCircle,
   Calendar
@@ -54,7 +51,7 @@ export default function OwnerProfile() {
   const [initialCache] = useState(() => readOwnerProfileCache(uid));
 
   // Active Tab state
-  const [activeTab, setActiveTab] = useState<'personal' | 'business' | 'documents' | 'payout' | 'security'>('personal');
+  const [activeTab, setActiveTab] = useState<'personal' | 'business' | 'security'>('personal');
 
   // Loading & action states (false immediately if cached personal info exists)
   const [isLoading, setIsLoading] = useState(
@@ -62,7 +59,6 @@ export default function OwnerProfile() {
   );
   const [refreshing, setRefreshing] = useState(false);
   const [savingPersonal, setSavingPersonal] = useState(false);
-  const [savingPayout, setSavingPayout] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // Stats state
@@ -86,26 +82,6 @@ export default function OwnerProfile() {
   const [verificationData, setVerificationData] = useState<OwnerVerificationData | null>(
     () => initialCache.verification ?? null
   );
-
-  // Payout / Bank Settings state (stored locally)
-  const [payoutForm, setPayoutForm] = useState(() => {
-    const fallbackHolder = initialCache.personal?.name || '';
-    try {
-      const savedPayout = localStorage.getItem('owner_payout_settings');
-      if (savedPayout) {
-        return JSON.parse(savedPayout);
-      }
-    } catch {
-      // ignore
-    }
-    return {
-      accountHolder: fallbackHolder,
-      bankName: 'HDFC Bank',
-      accountNumber: '',
-      ifscCode: '',
-      upiId: '',
-    };
-  });
 
   // Password Change state
   const [passwordForm, setPasswordForm] = useState({
@@ -140,11 +116,6 @@ export default function OwnerProfile() {
             setPersonalForm(personal);
             setAccountMeta(meta);
             setIsLoading(false);
-            if (!localStorage.getItem('owner_payout_settings') && personal.name) {
-              setPayoutForm((prev: typeof payoutForm) =>
-                prev.accountHolder ? prev : { ...prev, accountHolder: personal.name }
-              );
-            }
           },
           onVerification: (verification) => {
             if (!active) return;
@@ -181,11 +152,6 @@ export default function OwnerProfile() {
           setPersonalForm(personal);
           setAccountMeta(meta);
           setIsLoading(false);
-          if (!localStorage.getItem('owner_payout_settings') && personal.name) {
-            setPayoutForm((prev: typeof payoutForm) =>
-              prev.accountHolder ? prev : { ...prev, accountHolder: personal.name }
-            );
-          }
         },
         onVerification: (verification) => {
           if (!isMounted) return;
@@ -258,15 +224,6 @@ export default function OwnerProfile() {
     }
   };
 
-  // Handle Payout Settings Form Submit
-  const handleSavePayout = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingPayout(true);
-    localStorage.setItem('owner_payout_settings', JSON.stringify(payoutForm));
-    setSavingPayout(false);
-    toast.success('Settlement bank details saved!');
-  };
-
   // Handle Password Update Form Submit
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -311,19 +268,6 @@ export default function OwnerProfile() {
   const isVerified = verificationStatus === 'APPROVED' || verificationStatus === 'ACCEPT';
   const isPending = verificationStatus === 'PENDING';
   const isRejected = verificationStatus === 'REJECTED' || verificationStatus === 'REJECT';
-
-  const getDocumentLabel = (docType: string) => {
-    switch ((docType || '').toUpperCase()) {
-      case 'ADHAR_CARD':
-        return { title: 'Aadhaar Card (Identity Proof)', subtitle: 'Government of India National ID' };
-      case 'PAN_CARD':
-        return { title: 'Permanent Account Number (PAN)', subtitle: 'Income Tax Department TDS compliance' };
-      case 'GST_NUMBER':
-        return { title: 'GST Registration Certificate', subtitle: 'Goods & Services Tax verification' };
-      default:
-        return { title: docType || 'Verification Document', subtitle: 'Uploaded partner document' };
-    }
-  };
 
   return (
     <div className="space-y-8 pb-12 antialiased">
@@ -486,30 +430,6 @@ export default function OwnerProfile() {
         >
           <Building className="w-4 h-4" />
           <span>Turf & Business</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('documents')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
-            activeTab === 'documents'
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>KYC & Documents</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('payout')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
-            activeTab === 'payout'
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Settlement & Bank</span>
         </button>
 
         <button
@@ -766,218 +686,7 @@ export default function OwnerProfile() {
         )}
 
         {/* ================================================================ */}
-        {/* 3. KYC DOCUMENTS & COMPLIANCE TAB                               */}
-        {/* ================================================================ */}
-        {activeTab === 'documents' && (
-          <div className="space-y-6">
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
-              <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>KYC & Identity Verification Vault</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Documents submitted and stored in the owner-verification service.
-                  </p>
-                </div>
-                {verificationData && (
-                  <span
-                    className={`text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 border ${
-                      isVerified
-                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                        : 'text-amber-700 bg-amber-50 border-amber-200'
-                    }`}
-                  >
-                    <BadgeCheck className="w-3.5 h-3.5" />
-                    {isVerified ? 'KYC Verified' : verificationStatus}
-                  </span>
-                )}
-              </div>
-
-              {verificationData?.documents && verificationData.documents.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {verificationData.documents.map((doc) => {
-                    const meta = getDocumentLabel(doc.document_type);
-                    return (
-                      <div
-                        key={doc.id}
-                        className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-4"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              <span>{meta.title}</span>
-                            </div>
-                            <p className="text-[11px] text-slate-500">{meta.subtitle}</p>
-                          </div>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-2.5 py-0.5 rounded-full uppercase shrink-0">
-                            {isVerified ? 'Verified' : 'Uploaded'}
-                          </span>
-                        </div>
-
-                        <div className="p-3 bg-white rounded-xl border border-slate-200/80 flex items-center justify-between text-xs gap-2">
-                          <span className="text-slate-500 text-[11px] truncate">
-                            Uploaded: {formatDate(doc.uploaded_at)}
-                          </span>
-                          {doc.document_url && (
-                            <a
-                              href={doc.document_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-bold text-xs shrink-0"
-                            >
-                              <span>View Document</span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
-                  <FileText className="w-8 h-8 text-slate-400 mx-auto" />
-                  <h3 className="text-sm font-bold text-slate-800">No Uploaded Documents Returned</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    No KYC document files were found for this owner request yet.
-                  </p>
-                </div>
-              )}
-
-              {/* Compliance Box */}
-              <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-900 space-y-2">
-                <div className="font-bold flex items-center gap-1.5 text-emerald-950">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Platform Partner Agreement</span>
-                </div>
-                <p className="text-[11px] text-emerald-800 leading-relaxed">
-                  Verified BoxCricket Turf Facility Providers can list venues, configure courts and pricing rules, and receive automated player booking settlements.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================ */}
-        {/* 4. SETTLEMENT & BANK ACCOUNT TAB                                */}
-        {/* ================================================================ */}
-        {activeTab === 'payout' && (
-          <form onSubmit={handleSavePayout} className="space-y-6">
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
-              <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-sky-600" />
-                    <span>Direct Bank Settlement & Disbursement Details</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Player booking payments collected via Razorpay are settled directly into this bank account.
-                  </p>
-                </div>
-                <span className="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
-                  Razorpay Route Active
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Account Holder Name */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Beneficiary Account Holder Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={payoutForm.accountHolder}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, accountHolder: e.target.value })}
-                    placeholder="Exact name as in bank account"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
-                  />
-                </div>
-
-                {/* Bank Name */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Bank Name</label>
-                  <select
-                    value={payoutForm.bankName}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, bankName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
-                  >
-                    <option value="HDFC Bank">HDFC Bank</option>
-                    <option value="ICICI Bank">ICICI Bank</option>
-                    <option value="State Bank of India">State Bank of India (SBI)</option>
-                    <option value="Axis Bank">Axis Bank</option>
-                    <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                    <option value="Bank of Baroda">Bank of Baroda</option>
-                    <option value="Other">Other Scheduled Bank</option>
-                  </select>
-                </div>
-
-                {/* Account Number */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Bank Account Number</label>
-                  <input
-                    type="password"
-                    required
-                    value={payoutForm.accountNumber}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, accountNumber: e.target.value })}
-                    placeholder="Enter bank account number"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-mono"
-                  />
-                </div>
-
-                {/* IFSC Code */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">IFSC Code</label>
-                  <input
-                    type="text"
-                    required
-                    value={payoutForm.ifscCode}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, ifscCode: e.target.value.toUpperCase() })}
-                    placeholder="e.g. HDFC0001234"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all uppercase font-mono"
-                  />
-                </div>
-
-                {/* UPI ID */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Instant UPI VPA (Optional)</label>
-                  <input
-                    type="text"
-                    value={payoutForm.upiId}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, upiId: e.target.value })}
-                    placeholder="e.g. yourturf@okaxis"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all"
-                  />
-                </div>
-
-                {/* Settlement Frequency */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Settlement Frequency</label>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-bold flex items-center justify-between">
-                    <span>Weekly on Monday (Standard T+2)</span>
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                <button
-                  type="submit"
-                  disabled={savingPayout}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{savingPayout ? 'Saving...' : 'Save Bank Details'}</span>
-                </button>
-              </div>
-            </div>
-          </form>
-        )}
-
-        {/* ================================================================ */}
-        {/* 5. SECURITY & PASSWORD TAB                                       */}
+        {/* 3. SECURITY & PASSWORD TAB                                       */}
         {/* ================================================================ */}
         {activeTab === 'security' && (
           <form onSubmit={handleUpdatePassword} className="space-y-6">

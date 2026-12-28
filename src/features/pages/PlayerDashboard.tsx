@@ -31,7 +31,7 @@ const PlayerDashboard: React.FC = () => {
   useEffect(() => {
     const token = getValidToken();
     if (!token) {
-      toast.error('Please login to access your player dashboard.');
+      toast.error('Please login to access your player dashboard.', { id: 'player-dashboard-guard' });
       navigate('/player-login', { replace: true });
       return;
     }

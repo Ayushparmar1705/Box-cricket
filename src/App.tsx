@@ -10,7 +10,6 @@ import OwnerRequestManager from './features/pages/OwnerRequestManager';
 import AdminLayout from './Components/Layout/AdminLayout';
 import OwnerLayout from './Components/Layout/OwnerLayout';
 import PlayerLogin from './features/pages/PlayerLogin';
-import PlayerRegister from './features/pages/PlayerRegister';
 import PlayerDashboard from './features/pages/PlayerDashboard';
 import PlayerProfile from './features/pages/PlayerProfile';
 import OwnerDashboard from './features/pages/OwnerDashboard';
@@ -51,10 +50,10 @@ function App() {
         <Route path="/contact-us" element={<ContactUsPage />} />
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/player-login" element={<PlayerLogin />} />
-        <Route path="/player-register" element={<PlayerRegister />} />
+        <Route path="/player-register" element={<Navigate to="/owner-register" replace />} />
         <Route path="/owner-register" element={<OwnerRegister />} />
         <Route path="/login" element={<Navigate to="/player-login" replace />} />
-        <Route path="/register" element={<Navigate to="/player-register" replace />} />
+        <Route path="/register" element={<Navigate to="/owner-register" replace />} />
         <Route path="/terms-service" element={<TermsOfService />} />
         <Route path="/support" element={<SupportPage />} />
 
@@ -87,6 +86,9 @@ function App() {
           <Route path="/courts" element={<CourtManager />} />
           <Route path="/roles" element={<RoleManager />} />
         </Route>
+
+        {/* Fallback for unmatched routes */}
+        <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
     </div>

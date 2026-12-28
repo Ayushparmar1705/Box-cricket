@@ -177,7 +177,7 @@ export default function SupportPage() {
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
               <h2 className="text-base font-extrabold text-slate-900">Reach Out Directly</h2>
               <a
-                href="tel:18004208873"
+                href="tel:+919876543210"
                 className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 transition-colors"
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -185,11 +185,11 @@ export default function SupportPage() {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900">Call Us</div>
-                  <div className="text-xs text-slate-500">1800-420-TURF</div>
+                  <div className="text-xs text-slate-500">+91 98765 43210</div>
                 </div>
               </a>
               <a
-                href="mailto:support@boxcricket.com"
+                href="mailto:support@boxcricket.in"
                 className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 transition-colors"
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -197,7 +197,7 @@ export default function SupportPage() {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900">Email Us</div>
-                  <div className="text-xs text-slate-500">support@boxcricket.com</div>
+                  <div className="text-xs text-slate-500">support@boxcricket.in</div>
                 </div>
               </a>
             </div>

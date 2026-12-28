@@ -104,7 +104,7 @@ const PlayerLogin: React.FC = () => {
 
         {/* Right Form Panel (White) */}
         <section className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-slate-50">
-          <div className="w-full max-w-md space-y-5">
+          <div className="w-full max-w-lg space-y-5">
             {/* Segmented Mode Switch */}
             <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shadow-xs">
               <button
@@ -115,7 +115,7 @@ const PlayerLogin: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/player-register')}
+                onClick={() => navigate('/owner-register')}
                 className="flex-1 py-2 rounded-lg text-slate-600 hover:text-emerald-700 font-semibold text-xs transition-colors cursor-pointer"
               >
                 Create Account
@@ -123,10 +123,15 @@ const PlayerLogin: React.FC = () => {
             </div>
 
             <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-              <div className="space-y-1.5">
-                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-                  Welcome back
-                </h2>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                    Welcome back
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                    Portal Login
+                  </span>
+                </div>
                 <p className="text-xs text-slate-500">
                   Enter your credentials to access your dashboard and bookings.
                 </p>
@@ -236,22 +241,14 @@ const PlayerLogin: React.FC = () => {
                 </button>
               </form>
 
-              <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-                <span>
-                  New player?{' '}
-                  <Link
-                    to="/player-register"
-                    className="font-bold text-emerald-600 hover:text-emerald-700"
-                  >
-                    Create account →
-                  </Link>
-                </span>
+              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-600">
+                Want to list your turf?{' '}
                 <Link
                   to="/owner-register"
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                  className="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
                 >
                   <Building2 className="w-3.5 h-3.5" />
-                  <span>Register as Owner</span>
+                  <span>Register as Owner →</span>
                 </Link>
               </div>
             </div>

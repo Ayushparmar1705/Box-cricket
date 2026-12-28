@@ -62,23 +62,17 @@ export const PublicNavbar: React.FC = () => {
         {/* Desktop Actions */}
         <div className="hidden sm:flex items-center gap-2">
           <Link
-            to="/owner-register"
-            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all"
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Register as Owner</span>
-          </Link>
-          <Link
             to="/player-login"
             className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-all"
           >
             Sign In
           </Link>
           <Link
-            to="/player-register"
+            to="/owner-register"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20 transition-all"
           >
-            <span>Get Started</span>
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Create Account</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -120,18 +114,11 @@ export const PublicNavbar: React.FC = () => {
               Sign In
             </Link>
             <Link
-              to="/player-register"
+              to="/owner-register"
               onClick={() => setMobileOpen(false)}
               className="py-2.5 text-center rounded-xl text-xs font-bold bg-emerald-600 text-white"
             >
-              Get Started
-            </Link>
-            <Link
-              to="/owner-register"
-              onClick={() => setMobileOpen(false)}
-              className="col-span-2 py-2.5 text-center rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-            >
-              Register as Turf Owner
+              Create Account
             </Link>
           </div>
         </div>
@@ -168,8 +155,7 @@ export const PublicFooter: React.FC = () => (
       <div className="space-y-2.5 text-xs">
         <p className="font-bold text-white uppercase tracking-wider text-[11px]">Portals</p>
         <ul className="space-y-2">
-          <li><Link to="/player-login" className="hover:text-emerald-400 transition-colors">Player Sign In</Link></li>
-          <li><Link to="/player-register" className="hover:text-emerald-400 transition-colors">Player Registration</Link></li>
+          <li><Link to="/player-login" className="hover:text-emerald-400 transition-colors">Sign In</Link></li>
           <li><Link to="/owner-register" className="hover:text-emerald-400 transition-colors">Turf Owner Onboarding</Link></li>
           <li><Link to="/terms-service" className="hover:text-emerald-400 transition-colors">Terms of Service</Link></li>
         </ul>

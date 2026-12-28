@@ -143,10 +143,10 @@ export default function HomePage() {
 
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <Link
-                  to="/player-register"
+                  to="/player-login"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all"
                 >
-                  <span>Book Your First Slot</span>
+                  <span>Sign In &amp; Book Slot</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -154,7 +154,7 @@ export default function HomePage() {
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-sm border border-emerald-200 transition-all"
                 >
                   <Building2 className="w-4 h-4" />
-                  <span>Partner as Turf Owner</span>
+                  <span>Register as Turf Owner</span>
                 </Link>
               </div>
 
@@ -356,10 +356,10 @@ export default function HomePage() {
 
               <div className="pt-1">
                 <Link
-                  to="/player-register"
+                  to="/player-login"
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all"
                 >
-                  <span>Create Player Account</span>
+                  <span>Sign In to Book</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -581,10 +581,10 @@ export default function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link
-                to="/player-register"
+                to="/owner-register"
                 className="px-6 py-3.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs inline-flex items-center gap-2 transition-all"
               >
-                <span>Get Started Free</span>
+                <span>Register as Turf Owner</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link

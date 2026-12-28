@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 import { useLogin } from '../hooks/useLogin';
 
@@ -93,6 +92,7 @@ const AdminLogin: React.FC = () => {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full h-[42px] bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] pl-10 pr-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] transition-all duration-[180ms] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
@@ -112,6 +112,7 @@ const AdminLogin: React.FC = () => {
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full h-[42px] bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] pl-10 pr-11 text-[14px] text-[#D4D4D8] placeholder-[#909099] transition-all duration-[180ms] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
@@ -120,6 +121,7 @@ const AdminLogin: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#909099] hover:text-[#FAFAFA] transition-colors duration-[180ms] focus:outline-none cursor-pointer"
                 >
                   {showPassword ? (
@@ -167,12 +169,7 @@ const AdminLogin: React.FC = () => {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-[12px] text-[#909099]">
-            Protected by reCAPTCHA and subject to the{' '}
-            <Link to="/terms-service" className="font-medium text-[#D4D4D8] hover:text-[#FAFAFA] underline-offset-2 hover:underline">Privacy Policy</Link>{' '}
-            and{' '}
-            <Link to="/terms-service" className="font-medium text-[#D4D4D8] hover:text-[#FAFAFA] underline-offset-2 hover:underline">Terms of Service</Link>.
-          </p>
+
         </div>
       </div>
     </div>

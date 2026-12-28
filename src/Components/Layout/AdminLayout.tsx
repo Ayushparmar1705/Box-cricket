@@ -96,7 +96,7 @@ const AdminLayout: React.FC = () => {
   useEffect(() => {
     const token = getValidToken();
     if (!token || !isAdmin()) {
-      toast.error('Super Admin access required. Please sign in.');
+      toast.error('Super Admin access required. Please sign in.', { id: 'admin-guard' });
       navigate('/admin-login', { replace: true });
       return;
     }
