@@ -42,7 +42,6 @@ export default function SignupScreen() {
     confirmPassword: '',
   });
 
-  const [selectedRole, setSelectedRole] = useState<'PLAYER' | 'OWNER'>('PLAYER');
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -144,7 +143,7 @@ export default function SignupScreen() {
         email: trimmedEmail,
         phone: trimmedPhone,
         password: formData.password,
-        roles: [selectedRole],
+        roles: ['PLAYER'],
       });
 
       // After successful registration, automatically log in
@@ -251,58 +250,6 @@ export default function SignupScreen() {
                 <Text style={styles.subtitle}>
                   Join our box cricket community to book turfs, challenge teams & schedule matches.
                 </Text>
-              </View>
-
-              {/* Role Selection Chips */}
-              <View style={styles.roleSelectionContainer}>
-                <Text style={styles.roleLabel}>I WANT TO JOIN AS:</Text>
-                <View style={styles.roleTabs}>
-                  <TouchableOpacity
-                    style={[styles.roleTab, selectedRole === 'PLAYER' && styles.roleTabActive]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-                      setSelectedRole('PLAYER');
-                    }}
-                  >
-                    <MaterialCommunityIcons
-                      name="account-cowboy-hat"
-                      size={18}
-                      color={selectedRole === 'PLAYER' ? '#FFFFFF' : '#475569'}
-                    />
-                    <Text
-                      style={[
-                        styles.roleTabText,
-                        selectedRole === 'PLAYER' && styles.roleTabTextActive,
-                      ]}
-                    >
-                      Player / Team
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.roleTab, selectedRole === 'OWNER' && styles.roleTabActive]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-                      setSelectedRole('OWNER');
-                    }}
-                  >
-                    <Ionicons
-                      name="business-outline"
-                      size={18}
-                      color={selectedRole === 'OWNER' ? '#FFFFFF' : '#475569'}
-                    />
-                    <Text
-                      style={[
-                        styles.roleTabText,
-                        selectedRole === 'OWNER' && styles.roleTabTextActive,
-                      ]}
-                    >
-                      Turf Owner
-                    </Text>
-                  </TouchableOpacity>
-                </View>
               </View>
 
               {/* Main Signup Card - Pure White with Clean Border */}
@@ -717,47 +664,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     marginTop: 6,
-  },
-
-  /* Role Selection Chips */
-  roleSelectionContainer: {
-    marginBottom: 16,
-  },
-  roleLabel: {
-    color: '#475569',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.7,
-    marginBottom: 8,
-  },
-  roleTabs: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  roleTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingVertical: 10,
-  },
-  roleTabActive: {
-    backgroundColor: '#059669',
-    borderColor: '#059669',
-  },
-  roleTabText: {
-    color: '#475569',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  roleTabTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
 
   /* Signup Card - Clean White */

@@ -96,13 +96,14 @@ export const login = async (formData: LoginFormData): Promise<LoginResponse> => 
         formData.email;
 
       const rawRole =
+        result?.role ||
         decoded?.role ||
         decoded?.roles ||
         result?.user?.role ||
         result?.data?.role ||
         'PLAYER';
 
-      const role = Array.isArray(rawRole) ? rawRole[0] : rawRole;
+      const role = String(Array.isArray(rawRole) ? rawRole[0] : rawRole || 'PLAYER').toUpperCase();
 
       const enhancedUserData = {
         ...result,
