@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard,
   Globe2,
@@ -543,7 +543,9 @@ const AdminLayout: React.FC = () => {
         {/* Main Content Canvas */}
         <main className="flex-1 p-6 lg:p-8 bg-[#09090B]">
           <div className="max-w-7xl mx-auto">
-            <Outlet />
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

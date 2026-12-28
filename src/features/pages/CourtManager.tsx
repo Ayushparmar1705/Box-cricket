@@ -244,6 +244,7 @@ export default function CourtManager({
     }, 250);
     return () => {
       clearTimeout(timer);
+      isFirstFilterRun.current = true;
     };
   }, [selectedVenueFilter, selectedCategoryFilter, statusFilter, searchTerm, fetchFilteredCourts]);
 
@@ -309,13 +310,23 @@ export default function CourtManager({
     // Status Filter
     if (statusFilter !== 'ALL' && crt.status !== statusFilter) return false;
 
-    // Venue Filter
-    if (selectedVenueFilter !== 'ALL' && String(crt.venue_id) !== String(selectedVenueFilter)) {
+    // Venue Filter (only enforce client-side when court carries venue_id)
+    if (
+      selectedVenueFilter !== 'ALL' &&
+      crt.venue_id !== undefined &&
+      crt.venue_id !== null &&
+      String(crt.venue_id) !== String(selectedVenueFilter)
+    ) {
       return false;
     }
 
-    // Sports Category Filter
-    if (selectedCategoryFilter !== 'ALL' && String(crt.category_id) !== String(selectedCategoryFilter)) {
+    // Sports Category Filter (only enforce client-side when court carries category_id)
+    if (
+      selectedCategoryFilter !== 'ALL' &&
+      crt.category_id !== undefined &&
+      crt.category_id !== null &&
+      String(crt.category_id) !== String(selectedCategoryFilter)
+    ) {
       return false;
     }
 

@@ -96,10 +96,15 @@ const normalizeCourt = (raw: any): CourtItem => {
 
   return {
     id: raw.id,
-    venue_id: raw.venue_id || raw.venueId,
-    venue_name: raw.venue?.name || raw.venue?.venue_name || raw.venue_name || 'Arena Ground',
-    category_id: raw.category_id || raw.categoryId,
-    category_name: raw.category_name || 'Sport Category',
+    venue_id: raw.venue_id ?? raw.venueId ?? raw.venue?.id,
+    venue_name: raw.venue?.name || raw.venue?.venue_name || raw.venue_name || raw.venueName || 'Arena Ground',
+    category_id: raw.category_id ?? raw.categoryId ?? raw.category?.id,
+    category_name:
+      raw.category_name ||
+      raw.categoryName ||
+      raw.category?.category_name ||
+      raw.category?.name ||
+      'Sport Category',
     court_name: raw.court_name || raw.courtName || raw.courtNumber || 'Court',
     surface_type: raw.surface_type || raw.surfaceType || 'TURF',
     max_players: Number(raw.max_players || raw.maxPlayers || 12),
@@ -218,9 +223,19 @@ export const fetchCourtsApi = async (
   }
 
   const result = await response.json();
-  const rawList = Array.isArray(result) ? result : result.data || [];
+  const rawList = Array.isArray(result)
+    ? result
+    : Array.isArray(result?.data)
+    ? result.data
+    : Array.isArray(result?.data?.content)
+    ? result.data.content
+    : Array.isArray(result?.content)
+    ? result.content
+    : Array.isArray(result?.courts)
+    ? result.courts
+    : [];
 
-  return Array.isArray(rawList) ? rawList.map(normalizeCourt) : [];
+  return rawList.map(normalizeCourt);
 };
 
 /**

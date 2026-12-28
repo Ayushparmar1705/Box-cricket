@@ -1,31 +1,43 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import AdminLogin from './features/pages/AdminLogin';
-import SuperAdminDashboard from './features/pages/SuperAdminDashboard';
-import CountryView from './features/pages/CountryView';
-import StateManager from './features/pages/StateManager';
-import CityManager from './features/pages/CityManager';
-import OwnerRequestManager from './features/pages/OwnerRequestManager';
-import AdminLayout from './Components/Layout/AdminLayout';
-import OwnerLayout from './Components/Layout/OwnerLayout';
-import PlayerLogin from './features/pages/PlayerLogin';
-import OwnerDashboard from './features/pages/OwnerDashboard';
-import VenueManager from './features/pages/VenueManager';
-import CourtManager from './features/pages/CourtManager';
-import RoleManager from './features/pages/RoleManager';
-import SlotManager from './features/pages/SlotManager';
-import PricingManager from './features/pages/PricingManager';
-import OwnerProfile from './features/pages/OwnerProfile';
-import OwnerRegister from './features/pages/OwnerRegister';
-import OwnerPayouts from './features/pages/OwnerPayouts';
-import StaffManager from './features/pages/StaffManager';
-import OwnerReviews from './features/pages/OwnerReviews';
-import TermsOfService from './features/pages/TermsOfService';
-import SupportPage from './features/pages/SupportPage';
-import HomePage from './features/pages/HomePage';
-import AboutUsPage from './features/pages/AboutUsPage';
-import ContactUsPage from './features/pages/ContactUsPage';
+
+const AdminLayout = lazy(() => import('./Components/Layout/AdminLayout'));
+const OwnerLayout = lazy(() => import('./Components/Layout/OwnerLayout'));
+
+const HomePage = lazy(() => import('./features/pages/HomePage'));
+const AboutUsPage = lazy(() => import('./features/pages/AboutUsPage'));
+const ContactUsPage = lazy(() => import('./features/pages/ContactUsPage'));
+const AdminLogin = lazy(() => import('./features/pages/AdminLogin'));
+const PlayerLogin = lazy(() => import('./features/pages/PlayerLogin'));
+const OwnerRegister = lazy(() => import('./features/pages/OwnerRegister'));
+const TermsOfService = lazy(() => import('./features/pages/TermsOfService'));
+const SupportPage = lazy(() => import('./features/pages/SupportPage'));
+
+const OwnerDashboard = lazy(() => import('./features/pages/OwnerDashboard'));
+const VenueManager = lazy(() => import('./features/pages/VenueManager'));
+const CourtManager = lazy(() => import('./features/pages/CourtManager'));
+const SlotManager = lazy(() => import('./features/pages/SlotManager'));
+const PricingManager = lazy(() => import('./features/pages/PricingManager'));
+const StaffManager = lazy(() => import('./features/pages/StaffManager'));
+const OwnerReviews = lazy(() => import('./features/pages/OwnerReviews'));
+const OwnerPayouts = lazy(() => import('./features/pages/OwnerPayouts'));
+const OwnerProfile = lazy(() => import('./features/pages/OwnerProfile'));
+
+const SuperAdminDashboard = lazy(() => import('./features/pages/SuperAdminDashboard'));
+const OwnerRequestManager = lazy(() => import('./features/pages/OwnerRequestManager'));
+const CountryView = lazy(() => import('./features/pages/CountryView'));
+const StateManager = lazy(() => import('./features/pages/StateManager'));
+const CityManager = lazy(() => import('./features/pages/CityManager'));
+const RoleManager = lazy(() => import('./features/pages/RoleManager'));
+
+function TopProgressBar() {
+  return (
+    <div className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-emerald-100 overflow-hidden pointer-events-none">
+      <div className="h-full w-1/3 bg-emerald-600 animate-pulse rounded-r-full" />
+    </div>
+  );
+}
 
 function App() {
   const location = useLocation();
@@ -38,7 +50,8 @@ function App() {
     <div className="app-container">
       <Toaster position="top-right" />
       <div key={location.pathname} className="page-transition">
-        <Routes location={location}>
+        <Suspense fallback={<TopProgressBar />}>
+          <Routes location={location}>
         {/* Public & Player Authentication Routes */}
         <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomePage />} />
@@ -83,7 +96,8 @@ function App() {
 
         {/* Fallback for unmatched routes */}
         <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@
 // Uses React Router's <Outlet /> to render child pages
 // ============================================================================
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -274,7 +274,9 @@ export default function OwnerLayout() {
 
         {/* Page Content - Rendered by React Router */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
