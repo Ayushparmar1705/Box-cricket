@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { createAccount, loginUser, redirectByRole } from '../services/authService';
+import { createAccount, loginUser, logoutUser, redirectByRole } from '../services/authService';
 
 export const usePlayerAuth = () => {
 
@@ -70,7 +70,7 @@ export const usePlayerAuth = () => {
 
       if (result.success || result.status === 200 || result.status === 201) {
         toast.success(result.message || 'Account created successfully!');
-        navigate('/player-login');
+        navigate('/owner-login');
       } else {
         toast.error(result.message || 'Registration failed');
       }
@@ -116,11 +116,33 @@ export const usePlayerAuth = () => {
       );
 
       if (isSuccess) {
+        const rawRoles = result?.roles || result?.role || result?.user?.roles || result?.user?.role || ['PLAYER'];
+        const roles = (Array.isArray(rawRoles) ? rawRoles : [rawRoles])
+          .map((r: unknown) =>
+            (typeof r === 'string' ? r : (r as { name?: string })?.name || '')
+              .toUpperCase()
+              .replace(/^ROLE_/, '')
+              .trim()
+          )
+          .filter(Boolean);
+
+        const isAllowedWebPortalRole = roles.some((r: string) =>
+          ['OWNER', 'TURF_OWNER', 'ADMIN', 'SUPERADMIN', 'SUPER_ADMIN'].includes(r)
+        );
+
+        if (!isAllowedWebPortalRole) {
+          logoutUser();
+          toast.error(
+            'This web portal is for Turf Owners only. Players can book on the mobile app, or wait for Owner KYC approval.',
+            { id: 'owner-only-login' }
+          );
+          return;
+        }
+
         if (result?.token) {
           localStorage.setItem('token', result.token);
         }
 
-        const roles = result?.roles || result?.user?.roles || ['PLAYER'];
         localStorage.setItem('roles', JSON.stringify(roles));
 
         const uId = result?.userId || result?.user?.id || result?.id;

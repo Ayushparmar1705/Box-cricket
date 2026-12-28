@@ -99,7 +99,7 @@ export const createProfile = createAccount;
  * Checks the roles array from DB/login response and returns the dashboard URL.
  * - If contains OWNER -> '/owner-dashboard'
  * - If contains ADMIN -> '/admindashboard'
- * - Default -> '/player-dashboard'
+ * - Default -> '/owner-dashboard'
  */
 export const redirectByRole = (roles: string[] | string): string => {
   const roleArray = Array.isArray(roles) ? roles : [roles];
@@ -116,7 +116,7 @@ export const redirectByRole = (roles: string[] | string): string => {
     return '/owner-dashboard';
   }
 
-  return '/player-dashboard';
+  return '/owner-dashboard';
 };
 
 // ============================================================================

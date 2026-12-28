@@ -61,20 +61,20 @@ export default function AboutUsPage() {
               </span>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
-                Powering Every Match Across{' '}
-                <span className="text-emerald-600">India&apos;s Box Cricket Turfs</span>
+                Built for India&apos;s{' '}
+                <span className="text-emerald-600">Box Cricket Turf Owners</span>
               </h1>
 
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                BoxCricket started with a simple goal: replace phone-call bookings, double-booked slots, and unclear turf rates with a fast, transparent platform built for Indian cricket lovers and arena owners.
+                BoxCricket started with a clear mission: replace manual phone-call bookings, double-booked slots, and spreadsheet payouts with a dedicated Owner Operations Portal—while players discover and book your turfs on the BoxCricket Mobile App.
               </p>
 
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  to="/player-login"
+                  to="/owner-login"
                   className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm shadow-emerald-600/20 transition-all"
                 >
-                  <span>Sign In</span>
+                  <span>Owner Sign In</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -182,10 +182,10 @@ export default function AboutUsPage() {
                 <span>Trusted Platform • Instant Confirmation</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-extrabold">
-                Ready to Play or List Your Arena?
+                Ready to List &amp; Manage Your Arena?
               </h3>
               <p className="text-xs sm:text-sm text-emerald-100 max-w-xl">
-                Join thousands of box cricket players and verified turf owners across India.
+                Onboard your box cricket turf in minutes and manage courts, slots, pricing, staff, and payouts from one portal.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">

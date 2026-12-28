@@ -88,7 +88,7 @@ export default function OwnerLayout() {
     const token = getValidToken();
     if (!token || !isOwner()) {
       toast.error('Owner access required. Please sign in with an Owner account.', { id: 'owner-guard' });
-      navigate('/player-login', { replace: true });
+      navigate('/owner-login', { replace: true });
       return;
     }
 
@@ -114,7 +114,7 @@ export default function OwnerLayout() {
   const handleLogout = () => {
     logoutUser();
     toast.success('Logged out successfully');
-    navigate('/player-login');
+    navigate('/owner-login');
   };
 
   const ownerName = user?.fullName || user?.username || 'Turf Owner';

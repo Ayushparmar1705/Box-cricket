@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Mail,
   Lock,
@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   KeyRound,
   CalendarCheck,
-  Building2,
 } from 'lucide-react';
 import { usePlayerAuth } from '../hooks/usePlayerAuth';
 import CommonModal from '../../Components/Common/CommonModal';
@@ -64,15 +63,15 @@ const PlayerLogin: React.FC = () => {
           <div className="relative space-y-6 max-w-lg">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-bold">
               <Zap className="w-3.5 h-3.5" />
-              <span>PLAYER ACCESS PORTAL</span>
+              <span>TURF OWNER PORTAL</span>
             </div>
 
             <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.1]">
-              Step Onto The Turf. Own Every Over.
+              Manage Your Turf. Grow Every Slot.
             </h1>
 
             <p className="text-sm text-emerald-100 leading-relaxed">
-              Sign in to browse verified box cricket arenas across India, check real-time court slots, and lock matches with instant Razorpay confirmation.
+              Sign in to your BoxCricket Owner account to manage venues, courts, dynamic pricing rules, walk-in slot blocks, staff, and live Razorpay payouts.
             </p>
 
             <div className="rounded-2xl overflow-hidden border border-white/20 shadow-xl">
@@ -126,14 +125,14 @@ const PlayerLogin: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-                    Welcome back
+                    Owner Sign In
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                    Portal Login
+                    Owner Portal
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Enter your credentials to access your dashboard and bookings.
+                  Enter your credentials to access your Owner Dashboard, venues, and slots.
                 </p>
               </div>
 
@@ -156,7 +155,7 @@ const PlayerLogin: React.FC = () => {
                       value={loginFormData.email}
                       onChange={handleLoginChange}
                       required
-                      placeholder="player@boxcricket.in or 9876543210"
+                      placeholder="owner@boxcricket.in or 9876543210"
                       className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
                     />
                   </div>
@@ -234,23 +233,12 @@ const PlayerLogin: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <span>Sign In to BoxCricket</span>
+                      <span>Sign In to Owner Portal</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
               </form>
-
-              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-600">
-                Want to list your turf?{' '}
-                <Link
-                  to="/owner-register"
-                  className="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
-                >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Register as Owner →</span>
-                </Link>
-              </div>
             </div>
           </div>
         </section>

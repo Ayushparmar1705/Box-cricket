@@ -243,7 +243,7 @@ const OwnerRegister: React.FC = () => {
             <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shadow-xs">
               <button
                 type="button"
-                onClick={() => navigate('/player-login')}
+                onClick={() => navigate('/owner-login')}
                 className="flex-1 py-2 rounded-lg text-slate-600 hover:text-emerald-700 font-semibold text-xs transition-colors cursor-pointer"
               >
                 Sign In
@@ -597,32 +597,19 @@ const OwnerRegister: React.FC = () => {
                   <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <button
                       type="button"
-                      onClick={() => navigate('/player-login')}
+                      onClick={() => navigate('/owner-login')}
                       className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer"
                     >
-                      Go to Sign In
+                      Go to Owner Sign In
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('/player-profile')}
+                      onClick={() => navigate('/')}
                       className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-all cursor-pointer"
                     >
-                      Check Application Status
+                      Back to Home
                     </button>
                   </div>
-                </div>
-              )}
-
-              {step !== 3 && (
-                <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-600">
-                  Already have an owner account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => navigate('/player-login')}
-                    className="font-bold text-emerald-700 hover:underline cursor-pointer"
-                  >
-                    Sign In →
-                  </button>
                 </div>
               )}
             </div>

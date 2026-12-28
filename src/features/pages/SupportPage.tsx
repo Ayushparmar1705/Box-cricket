@@ -55,7 +55,7 @@ export default function SupportPage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
-          <Link to="/player-login" className="flex items-center gap-2.5">
+          <Link to="/owner-login" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-amber-500 flex items-center justify-center text-white shadow-sm">
               <Building2 className="w-5 h-5" />
             </div>
@@ -67,7 +67,7 @@ export default function SupportPage() {
               Terms of Service
             </Link>
             <Link
-              to="/player-login"
+              to="/owner-login"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

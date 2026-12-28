@@ -17,7 +17,7 @@
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
-    const [topic, setTopic] = useState('Booking & Payments');
+    const [topic, setTopic] = useState('Turf Owner Onboarding & KYC');
     const [message, setMessage] = useState('');
     const [submitted, setSubmitted] = useState(false);
 
@@ -44,10 +44,10 @@
               <span>CONTACT US</span>
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
-              We&apos;re Here to Help You Play
+              Partner &amp; Owner Support
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
-              Have questions about slot bookings, Razorpay refunds, or onboarding your box cricket turf in India? Reach out to our support team anytime.
+              Questions about Turf Owner KYC verification, setting up venues &amp; courts, dynamic pricing, or Razorpay payouts? Reach out to our partner support team.
             </p>
           </div>
         </section>
@@ -183,10 +183,10 @@
                       onChange={(e) => setTopic(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white"
                     >
-                      <option value="Booking & Payments">Booking &amp; Payments</option>
-                      <option value="Turf Owner Onboarding">Turf Owner Onboarding</option>
+                      <option value="Turf Owner Onboarding & KYC">Turf Owner Onboarding &amp; KYC</option>
+                      <option value="Venue & Court Setup">Venue &amp; Court Setup</option>
+                      <option value="Payouts & Razorpay Settlement">Payouts &amp; Razorpay Settlement</option>
                       <option value="Technical Support">Technical Support</option>
-                      <option value="Partnerships">Partnerships</option>
                     </select>
                   </div>
                 </div>
