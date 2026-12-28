@@ -32,6 +32,11 @@ interface DocumentState {
   fileSize: string;
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
+const NAME_REGEX = /^[a-zA-Z\s.'-]+$/;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
 const OwnerRegister: React.FC = () => {
   const navigate = useNavigate();
 
@@ -40,6 +45,21 @@ const OwnerRegister: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const getInputBorderClass = (field: string) =>
+    errors[field]
+      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+      : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20';
 
   const [accountForm, setAccountForm] = useState({
     name: '',
@@ -61,27 +81,47 @@ const OwnerRegister: React.FC = () => {
 
   const handleAccountNext = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accountForm.name.trim()) {
-      toast.error('Please enter your full name');
-      return;
+    const nextErrors: Record<string, string> = {};
+    const trimmedName = accountForm.name.trim();
+    const trimmedEmail = accountForm.email.trim();
+    const normalizedPhone = accountForm.phone.replace(/\D/g, '');
+
+    if (!trimmedName) {
+      nextErrors.name = 'Please enter your full name';
+    } else if (trimmedName.length < 3) {
+      nextErrors.name = 'Full name must be at least 3 characters';
+    } else if (!NAME_REGEX.test(trimmedName)) {
+      nextErrors.name = 'Full name can only contain letters and spaces';
     }
-    if (!accountForm.email.trim()) {
-      toast.error('Please enter your email address');
-      return;
+
+    if (!trimmedEmail) {
+      nextErrors.email = 'Please enter your email address';
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      nextErrors.email = 'Please enter a valid email address';
     }
-    if (!accountForm.phone.trim()) {
-      toast.error('Please enter your phone number');
-      return;
+
+    if (!normalizedPhone) {
+      nextErrors.phone = 'Please enter your phone number';
+    } else if (!INDIAN_PHONE_REGEX.test(normalizedPhone)) {
+      nextErrors.phone = 'Enter a valid 10-digit Indian mobile number';
     }
-    if (accountForm.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+
+    if (!accountForm.password.trim()) {
+      nextErrors.password = 'Please enter a password';
+    } else if (accountForm.password.trim().length < 6) {
+      nextErrors.password = 'Password must be at least 6 characters';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     setBusinessForm((prev) => ({
       ...prev,
-      contact_email: prev.contact_email || accountForm.email,
-      contact_number: prev.contact_number || accountForm.phone,
+      contact_email: prev.contact_email || trimmedEmail,
+      contact_number: prev.contact_number || normalizedPhone,
     }));
     setStep(2);
   };
@@ -90,15 +130,17 @@ const OwnerRegister: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const errorKey = docType === 'adhar' ? 'adharDoc' : 'panDoc';
+
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('File size must be less than 5 MB');
+      setErrors((prev) => ({ ...prev, [errorKey]: 'File size must be less than 5 MB' }));
       e.target.value = '';
       return;
     }
 
     const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
-      toast.error('Only PDF, JPG, and PNG files are allowed');
+      setErrors((prev) => ({ ...prev, [errorKey]: 'Only PDF, JPG, and PNG files are allowed' }));
       e.target.value = '';
       return;
     }
@@ -109,34 +151,73 @@ const OwnerRegister: React.FC = () => {
       fileSize: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
     };
 
-    if (docType === 'adhar') setAdharDoc(docData);
-    else setPanDoc(docData);
+    if (docType === 'adhar') {
+      setAdharDoc(docData);
+      clearError('adharDoc');
+    } else {
+      setPanDoc(docData);
+      clearError('panDoc');
+    }
 
     e.target.value = '';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!businessForm.business_name.trim()) {
-      toast.error('Please enter your turf / business name');
-      return;
+    const nextErrors: Record<string, string> = {};
+    const trimmedBusinessName = businessForm.business_name.trim();
+    const normalizedGstin = businessForm.gstn_number.trim().toUpperCase();
+    const trimmedContactEmail = businessForm.contact_email.trim();
+    const normalizedContactPhone = businessForm.contact_number.replace(/\D/g, '');
+
+    if (!trimmedBusinessName) {
+      nextErrors.business_name = 'Please enter your turf / business name';
+    } else if (trimmedBusinessName.length < 3) {
+      nextErrors.business_name = 'Business name must be at least 3 characters';
     }
-    if (!businessForm.gstn_number.trim()) {
-      toast.error('Please enter your GSTN number');
-      return;
+
+    if (!['SOLO', 'PARTNERSHIP'].includes(businessForm.business_type)) {
+      nextErrors.business_type = 'Please select a valid business type';
     }
+
+    if (!normalizedGstin) {
+      nextErrors.gstn_number = 'Please enter your 15-character GSTIN number';
+    } else if (!GSTIN_REGEX.test(normalizedGstin)) {
+      nextErrors.gstn_number = 'Enter a valid 15-character GSTIN (e.g. 24ABCDE1234F1Z5)';
+    }
+
+    if (!trimmedContactEmail) {
+      nextErrors.contact_email = 'Please enter your business contact email';
+    } else if (!EMAIL_REGEX.test(trimmedContactEmail)) {
+      nextErrors.contact_email = 'Please enter a valid contact email address';
+    }
+
+    if (!normalizedContactPhone) {
+      nextErrors.contact_number = 'Please enter your business contact phone';
+    } else if (!INDIAN_PHONE_REGEX.test(normalizedContactPhone)) {
+      nextErrors.contact_number = 'Enter a valid 10-digit Indian mobile number';
+    }
+
     if (!adharDoc.file) {
-      toast.error('Please upload your Aadhaar Card document');
-      return;
+      nextErrors.adharDoc = 'Please upload your Aadhaar Card document';
     }
     if (!panDoc.file) {
-      toast.error('Please upload your PAN Card document');
-      return;
+      nextErrors.panDoc = 'Please upload your PAN Card document';
     }
     if (!termsAccepted) {
-      toast.error('Please accept the Partner Terms & Conditions');
+      nextErrors.terms = 'Please accept the Partner Terms & Conditions';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
+
+    setErrors({});
+
+    const adharFile = adharDoc.file;
+    const panFile = panDoc.file;
+    if (!adharFile || !panFile) return;
 
     setIsSubmitting(true);
     try {
@@ -163,8 +244,8 @@ const OwnerRegister: React.FC = () => {
         gstn_number: businessForm.gstn_number.trim().toUpperCase(),
         contact_email: businessForm.contact_email.trim(),
         contact_number: businessForm.contact_number.trim(),
-        pan_card: panDoc.file,
-        adhar_card: adharDoc.file,
+        pan_card: panFile,
+        adhar_card: adharFile,
         userId: userId ? Number(userId) : undefined,
       };
 
@@ -258,7 +339,7 @@ const OwnerRegister: React.FC = () => {
 
             <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
               {step === 1 && (
-                <form onSubmit={handleAccountNext} className="space-y-4">
+                <form onSubmit={handleAccountNext} noValidate className="space-y-4">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
@@ -281,13 +362,16 @@ const OwnerRegister: React.FC = () => {
                       </div>
                       <input
                         type="text"
-                        required
                         value={accountForm.name}
-                        onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
+                        onChange={(e) => {
+                          setAccountForm({ ...accountForm, name: e.target.value });
+                          clearError('name');
+                        }}
                         placeholder="e.g. Rajesh Patel"
-                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                        className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('name')}`}
                       />
                     </div>
+                    {errors.name && <p className="text-[11px] font-medium text-rose-600">{errors.name}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -299,13 +383,16 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="email"
-                          required
                           value={accountForm.email}
-                          onChange={(e) => setAccountForm({ ...accountForm, email: e.target.value })}
+                          onChange={(e) => {
+                            setAccountForm({ ...accountForm, email: e.target.value });
+                            clearError('email');
+                          }}
                           placeholder="owner@turf.in"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('email')}`}
                         />
                       </div>
+                      {errors.email && <p className="text-[11px] font-medium text-rose-600">{errors.email}</p>}
                     </div>
 
                     <div className="space-y-1.5">
@@ -316,13 +403,18 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="tel"
-                          required
+                          maxLength={10}
                           value={accountForm.phone}
-                          onChange={(e) => setAccountForm({ ...accountForm, phone: e.target.value })}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                            setAccountForm({ ...accountForm, phone: digits });
+                            clearError('phone');
+                          }}
                           placeholder="9876543210"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('phone')}`}
                         />
                       </div>
+                      {errors.phone && <p className="text-[11px] font-medium text-rose-600">{errors.phone}</p>}
                     </div>
                   </div>
 
@@ -334,11 +426,13 @@ const OwnerRegister: React.FC = () => {
                       </div>
                       <input
                         type={showPassword ? 'text' : 'password'}
-                        required
                         value={accountForm.password}
-                        onChange={(e) => setAccountForm({ ...accountForm, password: e.target.value })}
+                        onChange={(e) => {
+                          setAccountForm({ ...accountForm, password: e.target.value });
+                          clearError('password');
+                        }}
                         placeholder="Minimum 6 characters"
-                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                        className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('password')}`}
                       />
                       <button
                         type="button"
@@ -349,6 +443,7 @@ const OwnerRegister: React.FC = () => {
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
+                    {errors.password && <p className="text-[11px] font-medium text-rose-600">{errors.password}</p>}
                   </div>
 
                   <button
@@ -362,7 +457,7 @@ const OwnerRegister: React.FC = () => {
               )}
 
               {step === 2 && (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
                       <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
@@ -391,13 +486,18 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="text"
-                          required
                           value={businessForm.business_name}
-                          onChange={(e) => setBusinessForm({ ...businessForm, business_name: e.target.value })}
+                          onChange={(e) => {
+                            setBusinessForm({ ...businessForm, business_name: e.target.value });
+                            clearError('business_name');
+                          }}
                           placeholder="e.g. Apex Box Cricket"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('business_name')}`}
                         />
                       </div>
+                      {errors.business_name && (
+                        <p className="text-[11px] font-medium text-rose-600">{errors.business_name}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -408,13 +508,19 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <select
                           value={businessForm.business_type}
-                          onChange={(e) => setBusinessForm({ ...businessForm, business_type: e.target.value })}
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          onChange={(e) => {
+                            setBusinessForm({ ...businessForm, business_type: e.target.value });
+                            clearError('business_type');
+                          }}
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('business_type')}`}
                         >
                           <option value="SOLO">Solo Proprietorship</option>
                           <option value="PARTNERSHIP">Partnership</option>
                         </select>
                       </div>
+                      {errors.business_type && (
+                        <p className="text-[11px] font-medium text-rose-600">{errors.business_type}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5 sm:col-span-2">
@@ -425,13 +531,22 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="text"
-                          required
+                          maxLength={15}
                           value={businessForm.gstn_number}
-                          onChange={(e) => setBusinessForm({ ...businessForm, gstn_number: e.target.value.toUpperCase() })}
+                          onChange={(e) => {
+                            setBusinessForm({
+                              ...businessForm,
+                              gstn_number: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15),
+                            });
+                            clearError('gstn_number');
+                          }}
                           placeholder="e.g. 24ABCDE1234F1Z5"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 uppercase focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 uppercase focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('gstn_number')}`}
                         />
                       </div>
+                      {errors.gstn_number && (
+                        <p className="text-[11px] font-medium text-rose-600">{errors.gstn_number}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -442,13 +557,18 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="email"
-                          required
                           value={businessForm.contact_email}
-                          onChange={(e) => setBusinessForm({ ...businessForm, contact_email: e.target.value })}
+                          onChange={(e) => {
+                            setBusinessForm({ ...businessForm, contact_email: e.target.value });
+                            clearError('contact_email');
+                          }}
                           placeholder="billing@turf.in"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('contact_email')}`}
                         />
                       </div>
+                      {errors.contact_email && (
+                        <p className="text-[11px] font-medium text-rose-600">{errors.contact_email}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -459,19 +579,30 @@ const OwnerRegister: React.FC = () => {
                         </div>
                         <input
                           type="tel"
-                          required
+                          maxLength={10}
                           value={businessForm.contact_number}
-                          onChange={(e) => setBusinessForm({ ...businessForm, contact_number: e.target.value })}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                            setBusinessForm({ ...businessForm, contact_number: digits });
+                            clearError('contact_number');
+                          }}
                           placeholder="9876543210"
-                          className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${getInputBorderClass('contact_number')}`}
                         />
                       </div>
+                      {errors.contact_number && (
+                        <p className="text-[11px] font-medium text-rose-600">{errors.contact_number}</p>
+                      )}
                     </div>
                   </div>
 
                   {/* Document Uploads */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div
+                      className={`p-3.5 rounded-2xl bg-slate-50 border space-y-2 ${
+                        errors.adharDoc ? 'border-rose-400' : 'border-slate-200'
+                      }`}
+                    >
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                         <span>Aadhaar Card *</span>
                         <span className="text-[10px] text-rose-500">Required</span>
@@ -503,9 +634,14 @@ const OwnerRegister: React.FC = () => {
                           />
                         </label>
                       )}
+                      {errors.adharDoc && <p className="text-[11px] font-medium text-rose-600">{errors.adharDoc}</p>}
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div
+                      className={`p-3.5 rounded-2xl bg-slate-50 border space-y-2 ${
+                        errors.panDoc ? 'border-rose-400' : 'border-slate-200'
+                      }`}
+                    >
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                         <span className="flex items-center gap-1">
                           <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -540,20 +676,27 @@ const OwnerRegister: React.FC = () => {
                           />
                         </label>
                       )}
+                      {errors.panDoc && <p className="text-[11px] font-medium text-rose-600">{errors.panDoc}</p>}
                     </div>
                   </div>
 
-                  <label className="flex items-start gap-2.5 cursor-pointer select-none pt-1">
-                    <input
-                      type="checkbox"
-                      checked={termsAccepted}
-                      onChange={(e) => setTermsAccepted(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 rounded border-slate-300 text-emerald-600 accent-emerald-600 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-600 leading-relaxed">
-                      I confirm I am the authorized owner of this turf business and the uploaded Aadhaar &amp; PAN documents are authentic.
-                    </span>
-                  </label>
+                  <div className="space-y-1 pt-1">
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={termsAccepted}
+                        onChange={(e) => {
+                          setTermsAccepted(e.target.checked);
+                          if (e.target.checked) clearError('terms');
+                        }}
+                        className="w-4 h-4 mt-0.5 rounded border-slate-300 text-emerald-600 accent-emerald-600 cursor-pointer"
+                      />
+                      <span className="text-xs text-slate-600 leading-relaxed">
+                        I confirm I am the authorized owner of this turf business and the uploaded Aadhaar &amp; PAN documents are authentic.
+                      </span>
+                    </label>
+                    {errors.terms && <p className="text-[11px] font-medium text-rose-600">{errors.terms}</p>}
+                  </div>
 
                   <button
                     type="submit"

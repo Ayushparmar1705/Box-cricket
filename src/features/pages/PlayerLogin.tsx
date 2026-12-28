@@ -18,6 +18,8 @@ import CommonModal from '../../Components/Common/CommonModal';
 import { PublicNavbar, PublicFooter } from '../../Components/Layout/PublicNavbar';
 import toast from 'react-hot-toast';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const PlayerLogin: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -33,20 +35,56 @@ const PlayerLogin: React.FC = () => {
 
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotInput, setForgotInput] = useState('');
+  const [forgotError, setForgotError] = useState('');
   const [isSubmittingForgot, setIsSubmittingForgot] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [loginErrors, setLoginErrors] = useState<{ email?: string; password?: string }>({});
+
+  const validateIdentifier = (value: string): string | undefined => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return 'Please enter your email address';
+    }
+    if (!EMAIL_REGEX.test(trimmed)) {
+      return 'Please enter a valid email address';
+    }
+    return undefined;
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrors: { email?: string; password?: string } = {};
+    const emailErr = validateIdentifier(loginFormData.email);
+    if (emailErr) nextErrors.email = emailErr;
+
+    if (!loginFormData.password.trim()) {
+      nextErrors.password = 'Please enter your password';
+    } else if (loginFormData.password.trim().length < 6) {
+      nextErrors.password = 'Password must be at least 6 characters';
+    }
+
+    if (nextErrors.email || nextErrors.password) {
+      setLoginErrors(nextErrors);
+      return;
+    }
+
+    setLoginErrors({});
+    handleLogin(e);
+  };
 
   const handleForgotSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotInput.trim()) {
-      toast.error('Please enter your registered email or phone');
+    const err = validateIdentifier(forgotInput);
+    if (err) {
+      setForgotError(err);
       return;
     }
+    setForgotError('');
     setIsSubmittingForgot(true);
     setTimeout(() => {
       setIsSubmittingForgot(false);
       setForgotSent(true);
-      toast.success(`Password reset link sent to ${forgotInput}`);
+      toast.success(`Password reset link sent to ${forgotInput.trim()}`);
     }, 1200);
   };
 
@@ -136,13 +174,13 @@ const PlayerLogin: React.FC = () => {
                 </p>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
                 <div className="space-y-1.5">
                   <label
                     htmlFor="player-email"
                     className="block text-xs font-bold text-slate-700"
                   >
-                    Email Address or Phone
+                    Email Address
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -150,15 +188,26 @@ const PlayerLogin: React.FC = () => {
                     </div>
                     <input
                       id="player-email"
-                      type="text"
+                      type="email"
                       name="email"
                       value={loginFormData.email}
-                      onChange={handleLoginChange}
-                      required
-                      placeholder="owner@boxcricket.in or 9876543210"
-                      className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      onChange={(e) => {
+                        handleLoginChange(e);
+                        if (loginErrors.email) {
+                          setLoginErrors((prev) => ({ ...prev, email: undefined }));
+                        }
+                      }}
+                      placeholder="owner@boxcricket.in"
+                      className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                        loginErrors.email
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                          : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                      }`}
                     />
                   </div>
+                  {loginErrors.email && (
+                    <p className="text-[11px] font-medium text-rose-600">{loginErrors.email}</p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -173,6 +222,7 @@ const PlayerLogin: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setForgotSent(false);
+                        setForgotError('');
                         setShowForgotModal(true);
                       }}
                       className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold transition-colors cursor-pointer"
@@ -189,10 +239,18 @@ const PlayerLogin: React.FC = () => {
                       type={showPassword ? 'text' : 'password'}
                       name="password"
                       value={loginFormData.password}
-                      onChange={handleLoginChange}
-                      required
+                      onChange={(e) => {
+                        handleLoginChange(e);
+                        if (loginErrors.password) {
+                          setLoginErrors((prev) => ({ ...prev, password: undefined }));
+                        }
+                      }}
                       placeholder="••••••••"
-                      className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl py-3 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      className={`w-full bg-slate-50 focus:bg-white border rounded-xl py-3 pl-10 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                        loginErrors.password
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                          : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                      }`}
                     />
                     <button
                       type="button"
@@ -203,6 +261,9 @@ const PlayerLogin: React.FC = () => {
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {loginErrors.password && (
+                    <p className="text-[11px] font-medium text-rose-600">{loginErrors.password}</p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-0.5">
@@ -251,7 +312,7 @@ const PlayerLogin: React.FC = () => {
         isOpen={showForgotModal}
         onClose={() => setShowForgotModal(false)}
         title="Reset Password"
-        subtitle="We'll send a recovery link to your registered email or phone."
+        subtitle="We'll send a recovery link to your registered email address."
         icon={<KeyRound className="w-5 h-5 text-emerald-600" />}
         maxWidth="sm"
         theme="light"
@@ -262,7 +323,7 @@ const PlayerLogin: React.FC = () => {
               <CheckCircle2 size={26} />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-slate-900 mb-1">Check Your Inbox / SMS</h4>
+              <h4 className="text-sm font-bold text-slate-900 mb-1">Check Your Inbox</h4>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Instructions have been sent to <span className="text-slate-900 font-semibold">{forgotInput}</span>.
               </p>
@@ -276,24 +337,29 @@ const PlayerLogin: React.FC = () => {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleForgotSubmit} className="space-y-4 text-left pt-1">
+          <form onSubmit={handleForgotSubmit} noValidate className="space-y-4 text-left pt-1">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 block">
-                Registered Email or Phone
+                Registered Email Address
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
-                  type="text"
+                  type="email"
                   value={forgotInput}
-                  onChange={(e) => setForgotInput(e.target.value)}
-                  placeholder="player@boxcricket.in or 9876543210"
-                  required
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
+                  onChange={(e) => {
+                    setForgotInput(e.target.value);
+                    if (forgotError) setForgotError('');
+                  }}
+                  placeholder="owner@boxcricket.in"
+                  className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white ${
+                    forgotError ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                  }`}
                 />
               </div>
+              {forgotError && <p className="text-[11px] font-medium text-rose-600">{forgotError}</p>}
             </div>
 
             <div className="flex items-center gap-2 pt-2">

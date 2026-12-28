@@ -216,103 +216,79 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
    * API CALL #2: Add New Venue
    * Calls: POST http://localhost:3040/api/venues
    */
+  const [venueFormErrors, setVenueFormErrors] = useState<Record<string, string>>({});
+
   const handleCreateVenue = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Step 1: Toast Validation (Clear, low-toughness checks with helpful error messages)
-    // 1. Venue Name
+    const nextErrors: Record<string, string> = {};
     const venueName = venueForm.venue_name.trim();
     if (!venueName) {
-      toast.error('Please enter a Venue Name');
-      return;
-    }
-    if (venueName.length < 3) {
-      toast.error('Venue Name must be at least 3 characters');
-      return;
-    }
-    if (venueName.length > 150) {
-      toast.error('Venue Name cannot exceed 150 characters');
-      return;
+      nextErrors.venue_name = 'Please enter a Venue Name';
+    } else if (venueName.length < 3) {
+      nextErrors.venue_name = 'Venue Name must be at least 3 characters';
+    } else if (venueName.length > 150) {
+      nextErrors.venue_name = 'Venue Name cannot exceed 150 characters';
     }
 
-    // 2. Country (India only, locked from API)
     const resolvedCountryId = Number(venueForm.country_id || indiaCountry?.id || 0);
     if (!resolvedCountryId) {
-      toast.error('Country (India) could not be loaded. Please click Retry and try again.');
-      return;
+      nextErrors.country_id = 'Country (India) could not be loaded. Please click Retry and try again.';
     }
 
-    // 3. City
     if (!venueForm.city_id || Number(venueForm.city_id) <= 0) {
-      toast.error('Please select a City from the dropdown');
-      return;
+      nextErrors.city_id = 'Please select a City from the dropdown';
     }
 
-    // 3. Street Address
     const address = venueForm.address.trim();
     if (!address) {
-      toast.error('Please enter the street address');
-      return;
-    }
-    if (address.length < 5) {
-      toast.error('Please enter a complete address (at least 5 characters)');
-      return;
+      nextErrors.address = 'Please enter the street address';
+    } else if (address.length < 5) {
+      nextErrors.address = 'Please enter a complete address (at least 5 characters)';
     }
 
-    // 4. Coordinates (Latitude & Longitude)
     const lat = Number(venueForm.latitude);
     const lng = Number(venueForm.longitude);
     if (isNaN(lat) || lat < -90 || lat > 90) {
-      toast.error('Please enter a valid Latitude between -90 and 90');
-      return;
+      nextErrors.latitude = 'Please enter a valid Latitude between -90 and 90';
     }
     if (isNaN(lng) || lng < -180 || lng > 180) {
-      toast.error('Please enter a valid Longitude between -180 and 180');
-      return;
+      nextErrors.longitude = 'Please enter a valid Longitude between -180 and 180';
     }
 
-    // 5. Contact Phone Number
     const contactNumber = venueForm.contact_number.trim();
-    if (!contactNumber) {
-      toast.error('Please enter a contact phone number');
-      return;
-    }
     const cleanPhone = contactNumber.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      toast.error('Phone number must have at least 10 digits');
-      return;
+    if (!contactNumber) {
+      nextErrors.contact_number = 'Please enter a contact phone number';
+    } else if (cleanPhone.length < 10) {
+      nextErrors.contact_number = 'Phone number must have at least 10 digits';
     }
 
-    // 6. Contact Email
     const email = venueForm.email.trim();
-    if (!email) {
-      toast.error('Please enter a contact email address');
-      return;
-    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      toast.error('Please enter a valid email address (e.g. owner@example.com)');
-      return;
+    if (!email) {
+      nextErrors.email = 'Please enter a contact email address';
+    } else if (!emailRegex.test(email)) {
+      nextErrors.email = 'Please enter a valid email address (e.g. owner@example.com)';
     }
 
-    // 7. Operating Timings
     if (!venueForm.opening_time) {
-      toast.error('Please set an opening time');
-      return;
+      nextErrors.opening_time = 'Please set an opening time';
     }
     if (!venueForm.closing_time) {
-      toast.error('Please set a closing time');
-      return;
+      nextErrors.closing_time = 'Please set a closing time';
+    } else if (venueForm.opening_time && venueForm.opening_time === venueForm.closing_time) {
+      nextErrors.closing_time = 'Opening time and closing time cannot be the same';
+    } else if (venueForm.opening_time && venueForm.opening_time > venueForm.closing_time) {
+      nextErrors.closing_time = 'Opening time must be earlier than closing time';
     }
-    if (venueForm.opening_time === venueForm.closing_time) {
-      toast.error('Opening time and closing time cannot be the same');
-      return;
-    }
-    if (venueForm.opening_time > venueForm.closing_time) {
-      toast.error('Opening time must be earlier than closing time');
+
+    if (Object.keys(nextErrors).length > 0) {
+      setVenueFormErrors(nextErrors);
       return;
     }
 
+    setVenueFormErrors({});
     setIsSubmitting(true);
     try {
       const payload = {
@@ -611,6 +587,12 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
 
   const handleVenueFormChange = (fieldName: string, value: any) => {
     setVenueForm((prev) => ({ ...prev, [fieldName]: value }));
+    setVenueFormErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
   };
 
   const venueFormFields: FormField[] = [
@@ -985,6 +967,7 @@ export default function VenueManager({ onVenuesUpdated, showTitle = true }: Venu
           formData={venueForm}
           onChange={handleVenueFormChange}
           onSubmit={handleCreateVenue}
+          errors={venueFormErrors}
           submitText={
             isSubmitting
               ? 'Saving Venue...'

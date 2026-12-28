@@ -390,14 +390,28 @@ export default function CourtManager({
     setShowAddModal(true);
   };
 
+  const [courtErrors, setCourtErrors] = useState<Record<string, string>>({});
+  const [categoryError, setCategoryError] = useState('');
+
+  const clearCourtError = (field: string) => {
+    setCourtErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   // Inline Category Creation inside Court Form Modal
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const trimmedName = newCatName.trim();
     if (!trimmedName) {
-      return toast.error('Please enter a category name');
+      setCategoryError('Please enter a category name');
+      return;
     }
+    setCategoryError('');
 
     setIsAddingCategory(true);
     try {
@@ -442,15 +456,25 @@ export default function CourtManager({
   // Submit Handler (Create or Edit Court with multipart images via http://localhost:3040/api/court/create)
   const handleSubmitCourt = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.court_name.trim()) {
-      return toast.error('Please enter court name/label');
-    }
+    const nextErrors: Record<string, string> = {};
     if (!formData.venue_id) {
-      return toast.error('Please select a parent venue');
+      nextErrors.venue_id = 'Please select a parent venue';
     }
     if (!formData.category_id) {
-      return toast.error('Please select a sport category');
+      nextErrors.category_id = 'Please select a sport category';
     }
+    if (!formData.court_name.trim()) {
+      nextErrors.court_name = 'Please enter court name/label';
+    }
+    if (!formData.max_players || Number(formData.max_players) < 2 || Number(formData.max_players) > 100) {
+      nextErrors.max_players = 'Player capacity must be between 2 and 100';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setCourtErrors(nextErrors);
+      return;
+    }
+    setCourtErrors({});
 
     setIsSubmitting(true);
     try {
@@ -999,7 +1023,7 @@ export default function CourtManager({
         maxWidth="xl"
         theme={modalTheme}
       >
-        <form onSubmit={handleSubmitCourt} className="space-y-4 text-[13px]">
+        <form onSubmit={handleSubmitCourt} noValidate className="space-y-4 text-[13px]">
           {/* Parent Venue (venue_id FK -> venues) */}
           <div className="space-y-2">
             <label className={`block font-medium ${isLight ? 'text-slate-700 font-bold text-xs' : 'text-[#E4E4E7]'}`}>
@@ -1014,8 +1038,8 @@ export default function CourtManager({
                   venue_id: e.target.value,
                   venue_name: selected ? (selected.venue_name || selected.name) : '',
                 });
+                clearCourtError('venue_id');
               }}
-              required
               className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
                 isLight
                   ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 font-medium focus:border-emerald-500 focus:bg-white text-xs'
@@ -1033,6 +1057,7 @@ export default function CourtManager({
                 <option value="1" className={isLight ? '' : 'bg-[#1C1C1F] text-[#FAFAFA]'}>Apex Arena Ground (Default Venue)</option>
               )}
             </select>
+            {courtErrors.venue_id && <p className="text-[11px] font-medium text-rose-500">{courtErrors.venue_id}</p>}
           </div>
 
           {/* Sport Category (category_id FK -> categories) with inline Owner Add */}
@@ -1072,8 +1097,8 @@ export default function CourtManager({
                   category_id: e.target.value,
                   category_name: selected ? (selected.category_name || selected.name || '') : '',
                 });
+                clearCourtError('category_id');
               }}
-              required
               className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
                 isLight
                   ? 'bg-white border-slate-200 rounded-xl py-2.5 text-slate-900 font-medium focus:border-emerald-500 text-xs'
@@ -1087,6 +1112,7 @@ export default function CourtManager({
                 </option>
               ))}
             </select>
+            {courtErrors.category_id && <p className="text-[11px] font-medium text-rose-500">{courtErrors.category_id}</p>}
 
             {/* Inline Category Creator */}
             {showAddCategoryInline && (
@@ -1115,7 +1141,10 @@ export default function CourtManager({
                     type="text"
                     placeholder="e.g. Pickleball, Box Cricket, Football"
                     value={newCatName}
-                    onChange={(e) => setNewCatName(e.target.value)}
+                    onChange={(e) => {
+                      setNewCatName(e.target.value);
+                      if (categoryError) setCategoryError('');
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -1129,6 +1158,7 @@ export default function CourtManager({
                     }`}
                     autoFocus
                   />
+                  {categoryError && <p className="text-[11px] font-medium text-rose-500 mt-1">{categoryError}</p>}
                 </div>
 
                 <div className="flex justify-end gap-2 pt-1">
@@ -1168,16 +1198,19 @@ export default function CourtManager({
             </label>
             <input
               type="text"
-              required
               placeholder="e.g. Court #1 (Night Arena) or Pitch A"
               value={formData.court_name}
-              onChange={(e) => setFormData({ ...formData, court_name: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, court_name: e.target.value });
+                clearCourtError('court_name');
+              }}
               className={`w-full border rounded-[8px] px-3.5 focus:outline-none ${
                 isLight
                   ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:bg-white font-medium text-xs'
                   : 'h-[42px] bg-[#141416] border-[#27272A] hover:border-[#3F3F46] text-[#D4D4D8] placeholder-[#909099] focus:border-[#A78BFA] focus:ring-2 focus:ring-[#8B5CF6]/20 text-[14px]'
               }`}
             />
+            {courtErrors.court_name && <p className="text-[11px] font-medium text-rose-500">{courtErrors.court_name}</p>}
           </div>
 
           {/* Surface Type ENUM & Max Players */}
@@ -1212,10 +1245,12 @@ export default function CourtManager({
                   type="number"
                   min="2"
                   max="100"
-                  required
                   placeholder="e.g. 14"
                   value={formData.max_players}
-                  onChange={(e) => setFormData({ ...formData, max_players: parseInt(e.target.value) || 0 })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, max_players: parseInt(e.target.value) || 0 });
+                    clearCourtError('max_players');
+                  }}
                   className={`w-full border rounded-[8px] pl-3.5 pr-16 focus:outline-none ${
                     isLight
                       ? 'bg-slate-50 border-slate-200 rounded-xl py-2.5 text-slate-900 focus:border-emerald-500 focus:bg-white font-medium text-xs'
@@ -1226,6 +1261,7 @@ export default function CourtManager({
                   Players
                 </span>
               </div>
+              {courtErrors.max_players && <p className="text-[11px] font-medium text-rose-500">{courtErrors.max_players}</p>}
             </div>
           </div>
 

@@ -41,8 +41,16 @@ const CityManager: React.FC = () => {
     is_active: true
   });
 
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
   const handleFormChange = (fieldName: string, value: any) => {
     setFormData((prev) => ({ ...prev, [fieldName]: value }));
+    setFormErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
   };
 
   const cancelDelete = () => {
@@ -81,6 +89,7 @@ const CityManager: React.FC = () => {
 
   const openAddModel = () => {
     setEditingId(null);
+    setFormErrors({});
     setFormData({
       id: 0,
       name: '',
@@ -91,6 +100,7 @@ const CityManager: React.FC = () => {
   };
 
   const closeModal = () => {
+    setFormErrors({});
     setIsModelOpen(false);
   };
 
@@ -122,14 +132,21 @@ const CityManager: React.FC = () => {
 
   const handleSubmit = async () => {
     const trimmedName = formData.name.trim();
+    const nextErrors: Record<string, string> = {};
     if (!Number(formData.stateId)) {
-      toast.error('Please select a parent state');
-      return;
+      nextErrors.stateId = 'Please select a parent state';
     }
     if (!trimmedName) {
-      toast.error('City name is required');
+      nextErrors.name = 'City name is required';
+    } else if (trimmedName.length < 2) {
+      nextErrors.name = 'City name must be at least 2 characters';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
       return;
     }
+    setFormErrors({});
 
     const isActiveBool = typeof formData.is_active === 'string'
       ? formData.is_active === 'Active'
@@ -198,6 +215,7 @@ const CityManager: React.FC = () => {
 
   const handleEditClick = (city: CityData) => {
     setEditingId(city.id);
+    setFormErrors({});
     const foundState = states.find((s: any) =>
       s.id === city.stateId ||
       s.id === city.state?.id ||
@@ -336,6 +354,7 @@ const CityManager: React.FC = () => {
           }}
           onChange={handleFormChange}
           onSubmit={handleSubmit}
+          errors={formErrors}
           submitText={editingId ? 'Update City' : 'Save City'}
           onCancel={closeModal}
           theme="dark"

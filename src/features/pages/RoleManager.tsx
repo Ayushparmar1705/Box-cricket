@@ -52,10 +52,17 @@ const RoleManager: React.FC = () => {
     loadRoles();
   }, []);
 
+  const [createRoleError, setCreateRoleError] = useState('');
+  const [assignErrors, setAssignErrors] = useState<{ userId?: string; roleId?: string }>({});
+
   // Handle Create Role
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRoleName.trim()) return toast.error('Role name is required');
+    if (!newRoleName.trim()) {
+      setCreateRoleError('Role name is required');
+      return;
+    }
+    setCreateRoleError('');
 
     setIsSubmittingRole(true);
     try {
@@ -87,8 +94,14 @@ const RoleManager: React.FC = () => {
   // Handle Assign Role
   const handleAssignRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignUserId.trim()) return toast.error('User ID is required');
-    if (!assignRoleId) return toast.error('Please select a role');
+    const nextErrors: { userId?: string; roleId?: string } = {};
+    if (!assignUserId.trim()) nextErrors.userId = 'User ID is required';
+    if (!assignRoleId) nextErrors.roleId = 'Please select a role';
+    if (nextErrors.userId || nextErrors.roleId) {
+      setAssignErrors(nextErrors);
+      return;
+    }
+    setAssignErrors({});
 
     setIsSubmittingAssign(true);
     try {
@@ -342,16 +355,24 @@ const RoleManager: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateRole} className="space-y-4">
+            <form onSubmit={handleCreateRole} noValidate className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[13px] font-medium text-[#E4E4E7] block">Role Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. SUPER_ADMIN, OWNER, STAFF, PLAYER"
                   value={newRoleName}
-                  onChange={(e) => setNewRoleName(e.target.value)}
-                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
+                  onChange={(e) => {
+                    setNewRoleName(e.target.value);
+                    if (createRoleError) setCreateRoleError('');
+                  }}
+                  className={`w-full h-[42px] bg-[#141416] border rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 ${
+                    createRoleError
+                      ? 'border-[#F87171] focus:ring-[#F87171]/20 focus:border-[#F87171]'
+                      : 'border-[#27272A] hover:border-[#3F3F46] focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]'
+                  }`}
                 />
+                {createRoleError && <p className="text-[11px] font-medium text-[#F87171]">{createRoleError}</p>}
               </div>
 
               <div className="space-y-2">
@@ -403,24 +424,39 @@ const RoleManager: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleAssignRole} className="space-y-4">
+            <form onSubmit={handleAssignRole} noValidate className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[13px] font-medium text-[#E4E4E7] block">User ID *</label>
                 <input
                   type="number"
                   placeholder="Enter User ID (e.g. 1)"
                   value={assignUserId}
-                  onChange={(e) => setAssignUserId(e.target.value)}
-                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]"
+                  onChange={(e) => {
+                    setAssignUserId(e.target.value);
+                    if (assignErrors.userId) setAssignErrors((prev) => ({ ...prev, userId: undefined }));
+                  }}
+                  className={`w-full h-[42px] bg-[#141416] border rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] placeholder-[#909099] focus:outline-none focus:ring-2 ${
+                    assignErrors.userId
+                      ? 'border-[#F87171] focus:ring-[#F87171]/20 focus:border-[#F87171]'
+                      : 'border-[#27272A] hover:border-[#3F3F46] focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]'
+                  }`}
                 />
+                {assignErrors.userId && <p className="text-[11px] font-medium text-[#F87171]">{assignErrors.userId}</p>}
               </div>
 
               <div className="space-y-2">
                 <label className="text-[13px] font-medium text-[#E4E4E7] block">Select Role *</label>
                 <select
                   value={assignRoleId}
-                  onChange={(e) => setAssignRoleId(e.target.value)}
-                  className="w-full h-[42px] bg-[#141416] border border-[#27272A] hover:border-[#3F3F46] rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA] cursor-pointer"
+                  onChange={(e) => {
+                    setAssignRoleId(e.target.value);
+                    if (assignErrors.roleId) setAssignErrors((prev) => ({ ...prev, roleId: undefined }));
+                  }}
+                  className={`w-full h-[42px] bg-[#141416] border rounded-[8px] px-3.5 text-[14px] text-[#D4D4D8] focus:outline-none focus:ring-2 cursor-pointer ${
+                    assignErrors.roleId
+                      ? 'border-[#F87171] focus:ring-[#F87171]/20 focus:border-[#F87171]'
+                      : 'border-[#27272A] hover:border-[#3F3F46] focus:ring-[#8B5CF6]/20 focus:border-[#A78BFA]'
+                  }`}
                 >
                   <option value="" className="bg-[#1C1C1F] text-[#909099]">-- Choose a Role --</option>
                   {roles.map((r) => (
@@ -429,6 +465,7 @@ const RoleManager: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                {assignErrors.roleId && <p className="text-[11px] font-medium text-[#F87171]">{assignErrors.roleId}</p>}
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-[#27272A]">

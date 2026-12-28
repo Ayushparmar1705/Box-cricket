@@ -217,19 +217,37 @@ export default function PricingManager() {
     setShowAddModal(true);
   };
 
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const clearFormError = (field: string) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   // ── 11. Submit Handler (Create or Update Rule) ──────────────────────────────
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const nextErrors: Record<string, string> = {};
     if (!formData.court_id) {
-      return toast.error('Please select a target court');
+      nextErrors.court_id = 'Please select a target court';
     }
     if (!formData.price || formData.price <= 0) {
-      return toast.error('Price must be greater than 0');
+      nextErrors.price = 'Price must be greater than 0';
     }
     if (formData.valid_from && formData.valid_to && formData.valid_from > formData.valid_to) {
-      return toast.error('Valid from date cannot be after valid to date');
+      nextErrors.valid_to = 'Valid from date cannot be after valid to date';
     }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      return;
+    }
+    setFormErrors({});
 
     setIsSubmitting(true);
     setIsActionLoading(true);
@@ -624,7 +642,7 @@ export default function PricingManager() {
         maxWidth="lg"
         theme="light"
       >
-        <form onSubmit={handleSubmitForm} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmitForm} noValidate className="space-y-4 text-xs">
           {/* Target Court */}
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700">
@@ -632,8 +650,13 @@ export default function PricingManager() {
             </label>
             <select
               value={formData.court_id}
-              onChange={(e) => setFormData({ ...formData, court_id: Number(e.target.value) })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-slate-900 font-semibold focus:outline-none focus:border-emerald-500"
+              onChange={(e) => {
+                setFormData({ ...formData, court_id: Number(e.target.value) });
+                clearFormError('court_id');
+              }}
+              className={`w-full bg-slate-50 border rounded-xl py-2.5 px-3 text-slate-900 font-semibold focus:outline-none ${
+                formErrors.court_id ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+              }`}
             >
               {courts.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -641,6 +664,7 @@ export default function PricingManager() {
                 </option>
               ))}
             </select>
+            {formErrors.court_id && <p className="text-[11px] font-medium text-rose-600">{formErrors.court_id}</p>}
           </div>
 
           {/* Day Type Selection (Cards/Pills) */}
@@ -680,12 +704,17 @@ export default function PricingManager() {
                 min={1}
                 step="0.5"
                 value={formData.price || ''}
-                onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) || 0 })}
+                onChange={(e) => {
+                  setFormData({ ...formData, price: Number(e.target.value) || 0 });
+                  clearFormError('price');
+                }}
                 placeholder="e.g. 850"
-                required
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-8 pr-3 text-slate-900 font-extrabold text-sm focus:outline-none focus:border-emerald-500"
+                className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-8 pr-3 text-slate-900 font-extrabold text-sm focus:outline-none ${
+                  formErrors.price ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               />
             </div>
+            {formErrors.price && <p className="text-[11px] font-medium text-rose-600">{formErrors.price}</p>}
 
             {/* Quick Price Suggestion Chips */}
             <div className="flex items-center gap-1.5 pt-1 flex-wrap">
@@ -710,7 +739,10 @@ export default function PricingManager() {
               <input
                 type="date"
                 value={formData.valid_from || ''}
-                onChange={(e) => setFormData({ ...formData, valid_from: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, valid_from: e.target.value });
+                  clearFormError('valid_to');
+                }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-slate-800 font-medium focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -720,9 +752,15 @@ export default function PricingManager() {
               <input
                 type="date"
                 value={formData.valid_to || ''}
-                onChange={(e) => setFormData({ ...formData, valid_to: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-slate-800 font-medium focus:outline-none focus:border-emerald-500"
+                onChange={(e) => {
+                  setFormData({ ...formData, valid_to: e.target.value });
+                  clearFormError('valid_to');
+                }}
+                className={`w-full bg-slate-50 border rounded-xl py-2 px-3 text-slate-800 font-medium focus:outline-none ${
+                  formErrors.valid_to ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               />
+              {formErrors.valid_to && <p className="text-[11px] font-medium text-rose-600">{formErrors.valid_to}</p>}
             </div>
           </div>
 

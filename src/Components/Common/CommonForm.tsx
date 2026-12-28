@@ -43,6 +43,7 @@ export interface CommonFormProps {
   submitText?: string;
   isLoading?: boolean;
   error?: string | null;
+  errors?: Record<string, string>;
   theme?: 'dark' | 'light';
   gridCols?: 1 | 2;
   children?: React.ReactNode;
@@ -60,6 +61,7 @@ export const CommonForm: React.FC<CommonFormProps> = ({
   submitText = 'Submit',
   isLoading = false,
   error = null,
+  errors = {},
   theme = 'light',
   gridCols = 1,
   children,
@@ -226,7 +228,7 @@ export const CommonForm: React.FC<CommonFormProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {error && (
           <div className={`p-3 rounded-[8px] text-[13px] font-medium border ${
             isLight
@@ -251,6 +253,11 @@ export const CommonForm: React.FC<CommonFormProps> = ({
                 </label>
               )}
               {renderField(field)}
+              {errors[field.name] && (
+                <p className={`text-[11px] font-medium ${isLight ? 'text-rose-600' : 'text-[#F87171]'}`}>
+                  {errors[field.name]}
+                </p>
+              )}
             </div>
           ))}
         </div>

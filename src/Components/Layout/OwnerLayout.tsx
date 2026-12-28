@@ -35,7 +35,7 @@ import { warmOwnerProfileCache } from '../../features/services/ownerProfileCache
 
 const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/owner-dashboard' },
-  { label: 'Venues & Grounds', icon: Building2, path: '/owner-venues' },
+  { label: 'Venues', icon: Building2, path: '/owner-venues' },
   { label: 'Courts & Arena', icon: Layers, path: '/owner-courts' },
   { label: 'Slot Bookings', icon: Calendar, path: '/owner-slots' },
   { label: 'Pricing Rules', icon: DollarSign, path: '/owner-pricing' },
@@ -51,7 +51,7 @@ const NAV_ITEMS = [
 
 const getPageTitle = (pathname: string): string => {
   const p = pathname.toLowerCase();
-  if (p.includes('venue')) return 'Venues & Grounds';
+  if (p.includes('venue')) return 'Venues';
   if (p.includes('court')) return 'Courts & Arena';
   if (p.includes('slot')) return 'Slot Bookings';
   if (p.includes('pricing')) return 'Pricing Rules';

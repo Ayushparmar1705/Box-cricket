@@ -231,12 +231,37 @@ export default function SlotManager() {
     }
   };
 
+  const [blockErrors, setBlockErrors] = useState<Record<string, string>>({});
+
+  const clearBlockError = (field: string) => {
+    setBlockErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleCreateSlotBlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!blockForm.venueId || !blockForm.courtId) {
-      toast.error('Please select a venue and court');
+    const nextErrors: Record<string, string> = {};
+    if (!blockForm.venueId) nextErrors.venueId = 'Please select a venue';
+    if (!blockForm.courtId) nextErrors.courtId = 'Please select a court';
+    if (!blockForm.bookingDate) nextErrors.bookingDate = 'Please select a date';
+    if (!blockForm.startTime) nextErrors.startTime = 'Please select a start time';
+    if (blockForm.type === 'WALK_IN') {
+      if (blockForm.amount === '' || Number(blockForm.amount) < 0) {
+        nextErrors.amount = 'Enter a valid walk-in fee (0 or more)';
+      }
+    } else if (!blockForm.reason.trim()) {
+      nextErrors.reason = 'Please enter a maintenance reason';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setBlockErrors(nextErrors);
       return;
     }
+    setBlockErrors({});
 
     setIsSubmittingBlock(true);
     const uid = getCurrentUserId() || 1;
@@ -517,12 +542,15 @@ export default function SlotManager() {
         maxWidth="lg"
         theme="light"
       >
-        <form onSubmit={handleCreateSlotBlock} className="space-y-4">
+        <form onSubmit={handleCreateSlotBlock} noValidate className="space-y-4">
           {/* Type Switcher */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
-              onClick={() => setBlockForm((p) => ({ ...p, type: 'WALK_IN' }))}
+              onClick={() => {
+                setBlockForm((p) => ({ ...p, type: 'WALK_IN' }));
+                clearBlockError('reason');
+              }}
               className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 blockForm.type === 'WALK_IN'
                   ? 'bg-emerald-600 text-white shadow-xs'
@@ -534,7 +562,10 @@ export default function SlotManager() {
             </button>
             <button
               type="button"
-              onClick={() => setBlockForm((p) => ({ ...p, type: 'MAINTENANCE', amount: '0' }))}
+              onClick={() => {
+                setBlockForm((p) => ({ ...p, type: 'MAINTENANCE', amount: '0' }));
+                clearBlockError('amount');
+              }}
               className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 blockForm.type === 'MAINTENANCE'
                   ? 'bg-slate-800 text-white shadow-xs'
@@ -550,7 +581,6 @@ export default function SlotManager() {
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Select Venue *</label>
               <select
-                required
                 value={blockForm.venueId}
                 onChange={(e) => {
                   const newVid = e.target.value;
@@ -560,8 +590,12 @@ export default function SlotManager() {
                     venueId: newVid,
                     courtId: firstCourt ? String(firstCourt.id) : '',
                   }));
+                  clearBlockError('venueId');
+                  clearBlockError('courtId');
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                  blockErrors.venueId ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               >
                 <option value="">-- Choose Venue --</option>
                 {venues.map((v) => (
@@ -570,15 +604,20 @@ export default function SlotManager() {
                   </option>
                 ))}
               </select>
+              {blockErrors.venueId && <p className="text-[11px] font-medium text-rose-600">{blockErrors.venueId}</p>}
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Select Court *</label>
               <select
-                required
                 value={blockForm.courtId}
-                onChange={(e) => setBlockForm((p) => ({ ...p, courtId: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                onChange={(e) => {
+                  setBlockForm((p) => ({ ...p, courtId: e.target.value }));
+                  clearBlockError('courtId');
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                  blockErrors.courtId ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               >
                 <option value="">-- Choose Court --</option>
                 {availableCourtsForSelectedVenue.map((c) => (
@@ -587,28 +626,39 @@ export default function SlotManager() {
                   </option>
                 ))}
               </select>
+              {blockErrors.courtId && <p className="text-[11px] font-medium text-rose-600">{blockErrors.courtId}</p>}
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Date *</label>
               <input
                 type="date"
-                required
                 value={blockForm.bookingDate}
-                onChange={(e) => setBlockForm((p) => ({ ...p, bookingDate: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                onChange={(e) => {
+                  setBlockForm((p) => ({ ...p, bookingDate: e.target.value }));
+                  clearBlockError('bookingDate');
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                  blockErrors.bookingDate ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               />
+              {blockErrors.bookingDate && <p className="text-[11px] font-medium text-rose-600">{blockErrors.bookingDate}</p>}
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Start Time *</label>
               <input
                 type="time"
-                required
                 value={blockForm.startTime}
-                onChange={(e) => setBlockForm((p) => ({ ...p, startTime: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                onChange={(e) => {
+                  setBlockForm((p) => ({ ...p, startTime: e.target.value }));
+                  clearBlockError('startTime');
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                  blockErrors.startTime ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                }`}
               />
+              {blockErrors.startTime && <p className="text-[11px] font-medium text-rose-600">{blockErrors.startTime}</p>}
             </div>
 
             <div className="space-y-1">
@@ -632,23 +682,33 @@ export default function SlotManager() {
                 <input
                   type="number"
                   min={0}
-                  required
                   value={blockForm.amount}
-                  onChange={(e) => setBlockForm((p) => ({ ...p, amount: e.target.value }))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                  onChange={(e) => {
+                    setBlockForm((p) => ({ ...p, amount: e.target.value }));
+                    clearBlockError('amount');
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                    blockErrors.amount ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                  }`}
                 />
+                {blockErrors.amount && <p className="text-[11px] font-medium text-rose-600">{blockErrors.amount}</p>}
               </div>
             ) : (
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700">Maintenance Reason *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Turf cleaning / Floodlight repair"
                   value={blockForm.reason}
-                  onChange={(e) => setBlockForm((p) => ({ ...p, reason: e.target.value }))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+                  onChange={(e) => {
+                    setBlockForm((p) => ({ ...p, reason: e.target.value }));
+                    clearBlockError('reason');
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                    blockErrors.reason ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+                  }`}
                 />
+                {blockErrors.reason && <p className="text-[11px] font-medium text-rose-600">{blockErrors.reason}</p>}
               </div>
             )}
           </div>

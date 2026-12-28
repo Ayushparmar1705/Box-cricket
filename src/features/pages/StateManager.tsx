@@ -87,10 +87,19 @@ const StateManager: React.FC = () => {
         ? value === 'Active' || value === true
         : value;
     setFormData((prev) => ({ ...prev, [fieldName]: normalized }));
+    setFormErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
   };
+
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const openAddModal = () => {
     setEditingId(null);
+    setFormErrors({});
     setFormData({
       state_name: '',
       state_code: '',
@@ -102,11 +111,13 @@ const StateManager: React.FC = () => {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
+    setFormErrors({});
     setFormData(initialFormState);
   };
 
   const handleEditClick = (item: StateItem) => {
     setEditingId(item.id);
+    setFormErrors({});
     setFormData({
       country: Number(item.country?.id || item.countryId || item.country || indiaCountryId) || undefined,
       state_name: item.state_name || item.name || '',
@@ -118,10 +129,27 @@ const StateManager: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.state_name.trim() || !formData.state_code.trim()) {
-      toast.error('State name and code are required');
+    const nextErrors: Record<string, string> = {};
+    const trimmedName = formData.state_name.trim();
+    const trimmedCode = formData.state_code.trim().toUpperCase();
+
+    if (!trimmedName) {
+      nextErrors.state_name = 'State name is required';
+    } else if (trimmedName.length < 2) {
+      nextErrors.state_name = 'State name must be at least 2 characters';
+    }
+
+    if (!trimmedCode) {
+      nextErrors.state_code = 'State code is required';
+    } else if (!/^[A-Z]{2,5}$/.test(trimmedCode)) {
+      nextErrors.state_code = 'State code must be 2–5 letters (e.g. GJ, MH)';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
       return;
     }
+    setFormErrors({});
     setIsSubmitting(true);
 
     try {
@@ -322,6 +350,7 @@ const StateManager: React.FC = () => {
           }}
           onChange={handleFormChange}
           onSubmit={handleSubmit}
+          errors={formErrors}
           isLoading={isSubmitting}
           submitText={editingId ? 'Update State' : 'Save State'}
           onCancel={closeModal}

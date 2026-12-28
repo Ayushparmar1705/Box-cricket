@@ -10,6 +10,7 @@ export const usePlayerAuth = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   // Login fields
+
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -94,12 +95,7 @@ export const usePlayerAuth = () => {
       e.preventDefault();
     }
 
-    if (!loginFormData.email.trim()) {
-      toast.error('Please enter your email or phone number');
-      return;
-    }
-    if (!loginFormData.password.trim()) {
-      toast.error('Please enter your password');
+    if (!loginFormData.email.trim() || !loginFormData.password.trim()) {
       return;
     }
 

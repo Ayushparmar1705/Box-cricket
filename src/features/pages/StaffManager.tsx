@@ -101,12 +101,23 @@ export default function StaffManager() {
     loadData();
   }, []);
 
+  const [staffErrors, setStaffErrors] = useState<Record<string, string>>({});
+
   const handleAddStaff = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.userId.trim()) {
-      toast.error('Please enter the Staff User ID');
+    const nextErrors: Record<string, string> = {};
+    const trimmedUserId = form.userId.trim();
+    if (!trimmedUserId) {
+      nextErrors.userId = 'Please enter the Staff User ID';
+    } else if (!/^\d+$/.test(trimmedUserId) || Number(trimmedUserId) <= 0) {
+      nextErrors.userId = 'Staff User ID must be a positive number';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setStaffErrors(nextErrors);
       return;
     }
+    setStaffErrors({});
 
     const ownerId = getCurrentUserId() || 1;
     setIsSubmitting(true);
@@ -374,17 +385,22 @@ export default function StaffManager() {
         maxWidth="md"
         theme="light"
       >
-        <form onSubmit={handleAddStaff} className="space-y-4">
+        <form onSubmit={handleAddStaff} noValidate className="space-y-4">
           <div className="space-y-1">
             <label className="block text-xs font-bold text-slate-700">Staff User ID *</label>
             <input
               type="number"
-              required
               placeholder="Enter registered user ID (e.g. 12)"
               value={form.userId}
-              onChange={(e) => setForm((p) => ({ ...p, userId: e.target.value }))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
+              onChange={(e) => {
+                setForm((p) => ({ ...p, userId: e.target.value }));
+                if (staffErrors.userId) setStaffErrors({});
+              }}
+              className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-xs font-medium text-slate-900 focus:outline-none ${
+                staffErrors.userId ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-emerald-500'
+              }`}
             />
+            {staffErrors.userId && <p className="text-[11px] font-medium text-rose-600">{staffErrors.userId}</p>}
           </div>
 
           <div className="space-y-1">
